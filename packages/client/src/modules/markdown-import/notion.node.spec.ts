@@ -133,6 +133,23 @@ it('stores date property values as the calendar day written in the source', () =
     expect(normalizePropertyValue('not a date', 'date')).toBe('not a date');
 });
 
+it('reads dates written in Korean, Japanese and numeric Notion formats', () => {
+    expect(parseImportDate('2024년 1월 9일')).toBe('2024-01-09T00:00:00.000Z');
+    expect(parseImportDate('2023년 6월 20일 오후 4:48 (GMT+9)')).toBe('2023-06-20T07:48:00.000Z');
+    expect(parseImportDate('2023년 6월 20일 오전 12:34 (GMT+9)')).toBe('2023-06-19T15:34:00.000Z');
+    expect(parseImportDate('2023년 6월 20일 오후 12:15 (GMT+9)')).toBe('2023-06-20T03:15:00.000Z');
+    expect(parseImportDate('December 4, 2024 8:45 AM (GMT-8)')).toBe('2024-12-04T16:45:00.000Z');
+    expect(parseImportDate('2026/10/05')).toBe('2026-10-05T00:00:00.000Z');
+    expect(parseImportDate('2024년 2월 30일')).toBeUndefined();
+    expect(parseImportDate('2023년 3월 27일 → 2023년 3월 28일')).toBeUndefined();
+    expect(normalizePropertyValue('2023년 6월 20일 오후 11:30', 'date')).toBe('2023-06-20');
+    expect(normalizePropertyValue('2024年6月29日 11:07', 'date')).toBe('2024-06-29');
+    expect(normalizePropertyValue('2024/05/27 9:00 (JST)', 'date')).toBe('2024-05-27');
+    expect(normalizePropertyValue('2023년 3월 27일 → 2023년 3월 28일', 'date')).toBe(
+        '2023년 3월 27일 → 2023년 3월 28일',
+    );
+});
+
 it('keeps backslashes, pipes and brackets inside their CSV table cells', () => {
     const plan = analyzeImport([
         { path: `Paths ${id}_all.csv`, text: 'Name,Location\n[Draft] notes,"C:\\temp|logs"\n' },

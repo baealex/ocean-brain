@@ -150,6 +150,22 @@ it('reads dates written in Korean, Japanese and numeric Notion formats', () => {
     );
 });
 
+it('uses Notion created and last edited time columns as the note dates', () => {
+    const page = `할 일/결정 ${rowId}.md`;
+    const plan = analyzeImport([
+        { path: `할 일 ${id}_all.csv`, text: '이름,상태,생성 일시,최종 편집 일시\n결정,완료,,\n' },
+        {
+            path: page,
+            text: '# 결정\n\n상태: 완료\n생성 일시: 2023년 6월 20일 오후 4:48 (GMT+9)\n최종 편집 일시: 2024년 1월 8일 오전 6:00 (GMT+9)',
+        },
+    ]);
+
+    const row = plan.notes.find((note) => note.path === page);
+    expect(row?.createdAt).toBe('2023-06-20T07:48:00.000Z');
+    expect(row?.updatedAt).toBe('2024-01-07T21:00:00.000Z');
+    expect(row?.properties).toEqual({ 이름: '결정', 상태: '완료' });
+});
+
 it('keeps backslashes, pipes and brackets inside their CSV table cells', () => {
     const plan = analyzeImport([
         { path: `Paths ${id}_all.csv`, text: 'Name,Location\n[Draft] notes,"C:\\temp|logs"\n' },

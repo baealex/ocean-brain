@@ -3,6 +3,7 @@ import { OCEAN_BRAIN_RELEASES_URL } from '~/modules/app-version';
 import type { GraphQueryRequest, GraphQueryResponse } from '../graph-query-types';
 import { cacheLocalPlugin } from './plugins/cache';
 import { imagesLocalPlugin } from './plugins/images';
+import { noteListLocalPlugin } from './plugins/note-list';
 import { notesLocalPlugin } from './plugins/notes';
 import { placeholdersLocalPlugin } from './plugins/placeholders';
 import { remindersLocalPlugin } from './plugins/reminders';
@@ -17,6 +18,7 @@ import { createLocalId, now } from './utils';
 const localDemoPlugins = [
     workspacesLocalPlugin,
     notesLocalPlugin,
+    noteListLocalPlugin,
     tagsLocalPlugin,
     remindersLocalPlugin,
     viewsLocalPlugin,

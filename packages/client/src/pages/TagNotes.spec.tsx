@@ -17,7 +17,12 @@ import { TAG_NOTES_ROUTE, TAG_ROUTE } from '~/modules/url';
 import { createTestQueryClient } from '~/test/test-utils';
 import TagNotes from './TagNotes';
 
-const workspaceState = vi.hoisted(() => ({ workspaceId: '1', multiple: false }));
+const workspaceState = vi.hoisted(() => ({
+    workspaceId: '1',
+    multiple: false,
+    isAll: false,
+    scopeSearch: {} as { workspace?: string },
+}));
 
 vi.mock('~/apis/note.api', () => ({ fetchTagNotes: vi.fn() }));
 vi.mock('~/store/workspace', () => ({ useWorkspace: () => workspaceState }));
@@ -63,6 +68,7 @@ describe('<TagNotes />', () => {
     beforeEach(() => {
         workspaceState.workspaceId = '1';
         workspaceState.multiple = false;
+        workspaceState.scopeSearch = {};
         vi.mocked(fetchTagNotes).mockResolvedValue({
             type: 'success',
             tagNotes: { notes: [], totalCount: 0 },
@@ -81,6 +87,7 @@ describe('<TagNotes />', () => {
         const user = userEvent.setup();
         workspaceState.workspaceId = '2';
         workspaceState.multiple = true;
+        workspaceState.scopeSearch = { workspace: '2' };
         await renderPage();
 
         await user.click(await screen.findByRole('link', { name: 'Tags' }));

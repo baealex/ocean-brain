@@ -19,6 +19,8 @@ const titleLinkClassName = classNames(
 const raisedClassName = 'relative z-[1]';
 
 interface Props extends Note {
+    /** Shown when the list mixes workspaces, so each note says where it lives. */
+    workspaceName?: string;
     onPinned?: () => void;
     onDelete?: () => void;
 }
@@ -30,11 +32,12 @@ export default function NoteListCard({
     tags,
     pinned,
     updatedAt,
+    workspaceName,
     onPinned,
     onDelete,
 }: Props) {
     const context = useWorkspace();
-    const tagSearch = { page: 1, ...(context.multiple ? { workspace: context.workspaceId } : {}) };
+    const tagSearch = { page: 1, ...context.scopeSearch };
     const updatedTimeSince = timeSince(Number(updatedAt));
 
     return (
@@ -50,6 +53,17 @@ export default function NoteListCard({
             <div className="flex h-full flex-col gap-2.5">
                 <div className="flex items-center justify-between gap-2.5">
                     <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+                        {workspaceName && (
+                            <Text
+                                as="span"
+                                variant="label"
+                                weight="semibold"
+                                tone="secondary"
+                                className="inline-flex max-w-[140px] items-center rounded-full bg-muted px-2 py-0.5"
+                            >
+                                <span className="truncate">{workspaceName}</span>
+                            </Text>
+                        )}
                         <Text as="span" variant="label" weight="medium" tone="secondary">
                             Updated {updatedTimeSince}
                         </Text>

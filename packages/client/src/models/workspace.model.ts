@@ -4,11 +4,15 @@ export interface Workspace {
     id: string;
     name: string;
     archivedAt: string | null;
+    /** Whether this workspace's notes appear in the combined note list. */
+    includedInAll: boolean;
     createdAt: string;
     updatedAt: string;
 }
 
-export type WorkspaceScope = { kind: 'all' } | { kind: 'workspace'; workspaceId: string };
+export type WorkspaceScope =
+    /** `listedOnly` leaves out workspaces that are archived or hidden from the combined list. */
+    { kind: 'all'; listedOnly?: boolean } | { kind: 'workspace'; workspaceId: string };
 export interface PropertyWorkspaceMapping {
     sourceKey: string;
     targetKey: string;

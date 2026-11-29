@@ -15,14 +15,14 @@ const iconWrapClassName =
 
 const SidebarSearchLauncher = () => {
     const navigate = useNavigate();
-    const { workspaceId, multiple } = useWorkspace();
+    const { scopeSearch } = useWorkspace();
     const isCurrent = useLocation({ select: (location) => location.pathname === SEARCH_ROUTE });
     const searchShortcutLabel = getSearchShortcutLabel();
     const handleOpen = () => {
         navigate({
             to: SEARCH_ROUTE,
             search: {
-                ...(multiple ? { workspace: workspaceId } : {}),
+                ...scopeSearch,
                 query: '',
                 page: 1,
                 mode: 'hybrid',

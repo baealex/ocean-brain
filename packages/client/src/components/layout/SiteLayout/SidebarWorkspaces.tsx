@@ -36,12 +36,31 @@ export const moveWorkspace = (workspaces: Workspace[], activeId: string, overId:
     return next;
 };
 
+/**
+ * Switching scope keeps the page the user is on. Notes and settings belong to one workspace,
+ * so from there the switch lands on the note list instead.
+ */
+const scopeLink = (staysOnPage: boolean, workspaceId?: string) =>
+    staysOnPage
+        ? ({
+              to: '.',
+              // Paging and workspace fields do not carry over to another scope.
+              search: (prev: Record<string, unknown>) => ({
+                  ...prev,
+                  workspace: workspaceId,
+                  page: undefined,
+                  fields: undefined,
+              }),
+          } as const)
+        : ({ to: HOME_ROUTE, search: { ...validateHomeSearch({}), workspace: workspaceId } } as const);
+
 interface SortableWorkspaceProps {
     workspace: Workspace;
     isCurrent: boolean;
+    staysOnPage: boolean;
 }
 
-function SortableWorkspace({ workspace, isCurrent }: SortableWorkspaceProps) {
+function SortableWorkspace({ workspace, isCurrent, staysOnPage }: SortableWorkspaceProps) {
     const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
         id: workspace.id,
     });
@@ -54,8 +73,7 @@ function SortableWorkspace({ workspace, isCurrent }: SortableWorkspaceProps) {
         >
             <div {...listeners} className={classNames(headerClassName, isDragging && 'cursor-grabbing')}>
                 <Link
-                    to={HOME_ROUTE}
-                    search={{ ...validateHomeSearch({}), workspace: workspace.id }}
+                    {...scopeLink(staysOnPage, workspace.id)}
                     aria-current={isCurrent ? 'true' : undefined}
                     className={classNames(
                         nameLinkClassName,
@@ -109,14 +127,14 @@ function SortableWorkspace({ workspace, isCurrent }: SortableWorkspaceProps) {
                 </Link>
             </div>
             <div className="ml-[15px]">
-                <PinnedNotesPanel workspaceId={workspace.id} emptyMessage="No pinned notes" />
+                <PinnedNotesPanel workspaceId={workspace.id} emptyMessage={null} />
             </div>
         </section>
     );
 }
 
 const SidebarWorkspaces = () => {
-    const { workspaceId, workspaces } = useWorkspace();
+    const { workspaceId, workspaces, isAll, isScopedPage } = useWorkspace();
     const queryClient = useQueryClient();
     const visibleWorkspaces = workspaces.filter((workspace) => !workspace.archivedAt || workspace.id === workspaceId);
     const reorder = useMutation({
@@ -142,6 +160,25 @@ const SidebarWorkspaces = () => {
     return (
         <nav className="p-3" aria-label="Workspaces">
             <div className="flex flex-col gap-2">
+                <div className={headerClassName}>
+                    <Link
+                        {...scopeLink(isScopedPage)}
+                        aria-current={isAll ? 'true' : undefined}
+                        className={classNames(
+                            nameLinkClassName,
+                            isAll ? 'text-fg-default' : 'text-fg-secondary hover:text-fg-default',
+                        )}
+                    >
+                        <Icon.ListBullets
+                            className={classNames('size-4 shrink-0', isAll ? 'text-fg-default' : 'text-fg-tertiary')}
+                            weight={isAll ? 'fill' : 'regular'}
+                            aria-hidden="true"
+                        />
+                        <Text as="span" truncate variant="meta" weight={isAll ? 'semibold' : 'medium'} tone="current">
+                            All workspaces
+                        </Text>
+                    </Link>
+                </div>
                 <VerticalSortable
                     items={visibleWorkspaces.map((workspace) => workspace.id)}
                     longPressOnTouch
@@ -152,7 +189,8 @@ const SidebarWorkspaces = () => {
                         <SortableWorkspace
                             key={workspace.id}
                             workspace={workspace}
-                            isCurrent={workspace.id === workspaceId}
+                            isCurrent={!isAll && workspace.id === workspaceId}
+                            staysOnPage={isScopedPage}
                         />
                     ))}
                 </VerticalSortable>

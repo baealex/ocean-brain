@@ -28,6 +28,7 @@ const createSeedState = (): LocalDemoState => {
                 id: '1',
                 name: 'Notes',
                 archivedAt: null,
+                includedInAll: true,
                 createdAt: new Date().toISOString(),
                 updatedAt: new Date().toISOString(),
             },
@@ -103,7 +104,10 @@ const mergeState = (raw: unknown): LocalDemoState => {
         version: CURRENT_VERSION,
         workspaces:
             Array.isArray(value.workspaces) && value.workspaces.some((workspace) => workspace.id === '1')
-                ? value.workspaces
+                ? value.workspaces.map((workspace) => ({
+                      ...workspace,
+                      includedInAll: workspace.includedInAll !== false,
+                  }))
                 : seed.workspaces,
         viewActiveGroupIds: value.viewActiveGroupIds ?? {},
         notes: (Array.isArray(value.notes) ? value.notes : seed.notes).map((note) => ({

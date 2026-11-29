@@ -6,7 +6,15 @@ export type WorkspaceDb = typeof models | Prisma.TransactionClient;
 export interface WorkspaceScopeInput {
     kind: 'all' | 'workspace';
     workspaceId?: string | number | null;
+    /**
+     * With `all`, leave out workspaces that are archived or opted out of the combined list.
+     * The app's own pages ask for this; connected tools keep reading every workspace.
+     */
+    listedOnly?: boolean | null;
 }
+
+/** One workspace, or the set of workspaces the combined list shows. */
+export type WorkspaceIdFilter = number | { in: number[] };
 
 export class WorkspaceError extends AppError {
     extensions: { code: string };
@@ -46,9 +54,19 @@ export const requireWorkspace = async (id: unknown, db: WorkspaceDb = models, wr
     return workspace;
 };
 
-export const resolveWorkspaceWhere = async (scope?: WorkspaceScopeInput | null, db: WorkspaceDb = models) => {
+export const resolveWorkspaceWhere = async (
+    scope?: WorkspaceScopeInput | null,
+    db: WorkspaceDb = models,
+): Promise<{ workspaceId?: WorkspaceIdFilter }> => {
     const workspaceId = normalizeWorkspaceScope(scope);
-    if (workspaceId === null) return {};
+    if (workspaceId === null) {
+        if (!scope?.listedOnly) return {};
+        const listed = await db.workspace.findMany({
+            where: { includedInAll: true, archivedAt: null },
+            select: { id: true },
+        });
+        return { workspaceId: { in: listed.map(({ id }) => id) } };
+    }
     await requireWorkspace(workspaceId, db);
     return { workspaceId };
 };
@@ -78,7 +96,7 @@ export const requireWritableNote = async (id: number, db: WorkspaceDb = models) 
     return note;
 };
 
-export const resolvedWorkspaceScope = (where: { workspaceId?: number }) =>
-    where.workspaceId === undefined
+export const resolvedWorkspaceScope = (where: { workspaceId?: WorkspaceIdFilter }) =>
+    typeof where.workspaceId !== 'number'
         ? { kind: 'all' as const, workspaceId: null }
         : { kind: 'workspace' as const, workspaceId: String(where.workspaceId) };

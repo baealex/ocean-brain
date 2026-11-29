@@ -81,6 +81,10 @@ export const viewType = gql`
         tagNames: [String!]!
         mode: TagMatchMode!
         propertyFilters: [ViewPropertyFilter!]!
+        allWorkspaces: Boolean!
+        query: String!
+        pinned: Boolean!
+        updatedWithinDays: Int
         sortBy: ViewSortBy!
         sortOrder: ViewSortOrder!
         limit: Int!
@@ -180,6 +184,10 @@ export const viewType = gql`
         tagNames: [String!]
         mode: TagMatchMode
         propertyFilters: [ViewPropertyFilterInput!]
+        allWorkspaces: Boolean
+        query: String
+        pinned: Boolean
+        updatedWithinDays: Int
         sortBy: ViewSortBy
         sortOrder: ViewSortOrder
         limit: Int

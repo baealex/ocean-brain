@@ -5,6 +5,7 @@ import type {
     FetchNotesParams,
     FetchTagNotesParams,
 } from '~/apis/note.api';
+import type { FetchNoteListParams } from '~/apis/note-list.api';
 import type { FetchPlaceholdersParams } from '~/apis/placeholder.api';
 import type {
     FetchOpenReminderOverviewParams,
@@ -70,6 +71,8 @@ export const queryKeys = {
                     fields: normalizeFields(params.fields),
                 },
             ] as const,
+        // Shares the list prefix so every note change refreshes filtered lists too.
+        filteredList: (params: FetchNoteListParams) => ['notes', 'list', 'filtered', params] as const,
         tagListAll: () => ['notes', 'tag-list'] as const,
         tagList: (params: FetchTagNotesParams = {}) =>
             [

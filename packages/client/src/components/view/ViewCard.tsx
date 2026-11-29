@@ -76,7 +76,13 @@ const ViewCard = ({
         updateViewSort,
     } = useViewNotes(view, navigationState, onNavigationStateChange);
     const tagMatchToken = getViewTagFilterMatchToken(view.mode);
-    const hasFilters = view.tagNames.length > 0 || view.propertyFilters.length > 0;
+    const conditionLabels = [
+        ...(view.allWorkspaces ? ['All workspaces'] : []),
+        ...(view.query ? [`Words: ${view.query}`] : []),
+        ...(view.pinned ? ['Pinned only'] : []),
+        ...(view.updatedWithinDays ? [`Updated in the last ${view.updatedWithinDays} days`] : []),
+    ];
+    const hasFilters = view.tagNames.length > 0 || view.propertyFilters.length > 0 || conditionLabels.length > 0;
     const boardGroupProperty = isBoard
         ? availableProperties.find((property) => property.key === view.displayOptions.boardGroupByPropertyKey)
         : null;
@@ -173,6 +179,15 @@ const ViewCard = ({
                                     className="max-w-full border-border-subtle bg-subtle/55 text-fg-secondary"
                                 >
                                     {formatViewPropertyFilter(filter)}
+                                </ViewChip>
+                            ))}
+                            {conditionLabels.map((label) => (
+                                <ViewChip
+                                    key={label}
+                                    size="compact"
+                                    className="max-w-full border-border-subtle bg-subtle/55 text-fg-secondary"
+                                >
+                                    {label}
                                 </ViewChip>
                             ))}
                         </div>

@@ -24,7 +24,7 @@ const revealLink = (link: HTMLAnchorElement | null) => {
 };
 
 const TopNavigation = () => {
-    const { workspaceId, multiple } = useWorkspace();
+    const { scopeSearch } = useWorkspace();
     const pathname = useLocation({ select: (location) => location.pathname });
     const searchShortcutLabel = getSearchShortcutLabel();
     const { data: settings } = useQuery({
@@ -83,7 +83,7 @@ const TopNavigation = () => {
                         <Link
                             ref={item.id === revealedItemId ? revealedLinkRef : undefined}
                             to={item.path}
-                            search={multiple ? { workspace: workspaceId } : undefined}
+                            search={scopeSearch}
                             params={connectionId ? { connectionId } : undefined}
                             aria-keyshortcuts={shortcut ? 'Meta+K Control+K' : undefined}
                             title={

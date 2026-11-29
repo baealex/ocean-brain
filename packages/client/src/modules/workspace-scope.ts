@@ -13,6 +13,9 @@ export const validateWorkspaceId = (value: unknown): string => {
     return String(value);
 };
 
+/** Every workspace the user has not archived or hidden from the combined list. */
+export const ALL_LISTED_WORKSPACES: WorkspaceScope = { kind: 'all', listedOnly: true };
+
 export const workspaceScope = (id: string): WorkspaceScope => ({
     kind: 'workspace',
     workspaceId: validateWorkspaceId(id),

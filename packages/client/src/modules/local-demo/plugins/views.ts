@@ -231,7 +231,7 @@ export const viewsLocalPlugin: LocalDemoPlugin = {
             const notes = view
                 ? sortViewNotes(
                       applyPropertyFilters(
-                          listNotesByTags(localViewNotes(state, view.workspaceId), view.tagNames, view.mode),
+                          listNotesByTags(localViewNotes(state, view), view.tagNames, view.mode),
                           view.propertyFilters,
                       ),
                       view,
@@ -276,7 +276,7 @@ export const viewsLocalPlugin: LocalDemoPlugin = {
             }
 
             const calendarNotes = applyPropertyFilters(
-                listNotesByTags(localViewNotes(state, view.workspaceId), view.tagNames, view.mode),
+                listNotesByTags(localViewNotes(state, view), view.tagNames, view.mode),
                 view.propertyFilters,
             )
                 .flatMap((note) => {
@@ -319,7 +319,7 @@ export const viewsLocalPlugin: LocalDemoPlugin = {
             const optionValue = typeof variables.optionValue === 'string' ? variables.optionValue : null;
             const notes = sortViewNotes(
                 applyPropertyFilters(
-                    listNotesByTags(localViewNotes(state, view.workspaceId), view.tagNames, view.mode),
+                    listNotesByTags(localViewNotes(state, view), view.tagNames, view.mode),
                     view.propertyFilters,
                 ),
                 view,
@@ -425,6 +425,10 @@ export const viewsLocalPlugin: LocalDemoPlugin = {
                 tagNames: input.tagNames ?? [],
                 mode: input.mode ?? 'and',
                 propertyFilters: input.propertyFilters ?? [],
+                allWorkspaces: input.allWorkspaces ?? false,
+                query: input.query ?? '',
+                pinned: input.pinned ?? false,
+                updatedWithinDays: input.updatedWithinDays ?? null,
                 sortBy: input.sortBy ?? 'updatedAt',
                 sortOrder: input.sortOrder ?? 'desc',
                 limit: input.limit ?? 25,

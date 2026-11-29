@@ -4,21 +4,21 @@ import { graphQuery } from '~/modules/graph-query';
 
 export const fetchWorkspaces = () =>
     graphQuery<{ workspaces: Workspace[] }>(`query FetchWorkspaces {
-    workspaces { id name archivedAt createdAt updatedAt }
+    workspaces { id name archivedAt includedInAll createdAt updatedAt }
 }`);
 
 export const createWorkspace = (name: string) =>
     graphQuery<{ createWorkspace: Workspace }>(
         `mutation CreateWorkspace($name: String!) {
-    createWorkspace(name: $name) { id name archivedAt createdAt updatedAt }
+    createWorkspace(name: $name) { id name archivedAt includedInAll createdAt updatedAt }
 }`,
         { name },
     );
 
-export const updateWorkspace = (id: string, input: { name?: string; archived?: boolean }) =>
+export const updateWorkspace = (id: string, input: { name?: string; archived?: boolean; includedInAll?: boolean }) =>
     graphQuery<{ updateWorkspace: Workspace }>(
         `mutation UpdateWorkspace($id: ID!, $input: WorkspaceUpdateInput!) {
-    updateWorkspace(id: $id, input: $input) { id name archivedAt createdAt updatedAt }
+    updateWorkspace(id: $id, input: $input) { id name archivedAt includedInAll createdAt updatedAt }
 }`,
         { id, input },
     );
@@ -26,7 +26,7 @@ export const updateWorkspace = (id: string, input: { name?: string; archived?: b
 export const reorderWorkspaces = (ids: string[]) =>
     graphQuery<{ reorderWorkspaces: Workspace[] }>(
         `mutation ReorderWorkspaces($ids: [ID!]!) {
-    reorderWorkspaces(ids: $ids) { id name archivedAt createdAt updatedAt }
+    reorderWorkspaces(ids: $ids) { id name archivedAt includedInAll createdAt updatedAt }
 }`,
         { ids },
     );
@@ -36,8 +36,8 @@ export const fetchNoteWorkspaceMovePreview = (id: string, targetWorkspaceId: str
         `query PreviewNoteWorkspaceMove($id: ID!, $targetWorkspaceId: ID!) {
     previewNoteWorkspaceMove(id: $id, targetWorkspaceId: $targetWorkspaceId) {
         noteId expectedUpdatedAt
-        sourceWorkspace { id name archivedAt createdAt updatedAt }
-        targetWorkspace { id name archivedAt createdAt updatedAt }
+        sourceWorkspace { id name archivedAt includedInAll createdAt updatedAt }
+        targetWorkspace { id name archivedAt includedInAll createdAt updatedAt }
         sourceProperties { key name value valueType createdAt updatedAt }
         targetProperties { key name valueType options { id value label } }
         templateViews { id title }
@@ -51,8 +51,8 @@ export const fetchNoteSnapshotRestoreContext = (id: string) =>
         `query NoteSnapshotRestoreContext($id: ID!) {
     noteSnapshotRestoreContext(id: $id) {
         noteId expectedUpdatedAt
-        sourceWorkspace { id name archivedAt createdAt updatedAt }
-        targetWorkspace { id name archivedAt createdAt updatedAt }
+        sourceWorkspace { id name archivedAt includedInAll createdAt updatedAt }
+        targetWorkspace { id name archivedAt includedInAll createdAt updatedAt }
         sourceProperties { key name value valueType createdAt updatedAt }
         targetProperties { key name valueType options { id value label } }
         templateViews { id title }

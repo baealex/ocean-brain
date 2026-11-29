@@ -168,7 +168,8 @@ function PinnedNotesList({
 
 interface PinnedNotesPanelProps {
     workspaceId?: string;
-    emptyMessage?: string;
+    /** `null` leaves the empty state blank, for lists that stack several of these panels. */
+    emptyMessage?: string | null;
 }
 
 const PinnedNotesPanel = ({
@@ -245,11 +246,11 @@ const PinnedNotesPanel = ({
                                 setPinnedItems={setPinnedItems}
                                 handleDragEnd={handleDragEnd}
                             />
-                        ) : (
+                        ) : emptyMessage ? (
                             <Text as="div" variant="meta" tone="tertiary" className="px-2 py-2.5 leading-6">
                                 {emptyMessage}
                             </Text>
-                        )
+                        ) : null
                     }
                 />
             </QueryBoundary>

@@ -22,7 +22,7 @@ const isShortcutBlockedTarget = (target: EventTarget | null) => {
 
 const GlobalSearchShortcut = () => {
     const navigate = useNavigate();
-    const { workspaceId, multiple } = useWorkspace();
+    const { scopeSearch } = useWorkspace();
 
     useEffect(() => {
         const handleKeyDown = (event: KeyboardEvent) => {
@@ -39,7 +39,7 @@ const GlobalSearchShortcut = () => {
             navigate({
                 to: SEARCH_ROUTE,
                 search: {
-                    ...(multiple ? { workspace: workspaceId } : {}),
+                    ...scopeSearch,
                     query: '',
                     page: 1,
                     mode: 'hybrid',
@@ -49,7 +49,7 @@ const GlobalSearchShortcut = () => {
 
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [navigate, workspaceId, multiple]);
+    }, [navigate, scopeSearch]);
 
     return null;
 };

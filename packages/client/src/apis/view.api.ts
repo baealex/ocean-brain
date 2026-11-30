@@ -19,6 +19,11 @@ export interface ViewInput {
     tagNames?: string[];
     mode?: 'and' | 'or';
     propertyFilters?: Array<Pick<ViewPropertyFilter, 'key' | 'valueType' | 'operator' | 'value'>>;
+    /** Omit these four to keep what the view already saved. */
+    allWorkspaces?: boolean;
+    query?: string;
+    pinned?: boolean;
+    updatedWithinDays?: number | null;
     sortBy?: ViewSortBy;
     sortOrder?: ViewSortOrder;
     limit?: number;
@@ -47,6 +52,10 @@ const VIEW_FIELDS = `
         operator
         value
     }
+    allWorkspaces
+    query
+    pinned
+    updatedWithinDays
     sortBy
     sortOrder
     limit

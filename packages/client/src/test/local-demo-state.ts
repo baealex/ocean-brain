@@ -7,6 +7,7 @@ export const createLocalDemoState = (): LocalDemoState => ({
             id: '1',
             name: 'Notes',
             archivedAt: null,
+            includedInAll: true,
             createdAt: '2026-10-29T00:00:00Z',
             updatedAt: '2026-10-29T00:00:00Z',
         },

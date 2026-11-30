@@ -3,7 +3,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { createWorkspace, updateWorkspace } from '~/apis/workspace.api';
 import { PageLayout } from '~/components/shared';
-import { Button, Input, Label, Text, useConfirm, useToast } from '~/components/ui';
+import { Button, Input, Label, Switch, Text, useConfirm, useToast } from '~/components/ui';
 import type { Workspace } from '~/models/workspace.model';
 import { queryKeys } from '~/modules/query-key-factory';
 import { validateHomeSearch } from '~/modules/route-search';
@@ -11,13 +11,15 @@ import { HOME_ROUTE } from '~/modules/url';
 import { DEFAULT_WORKSPACE_ID } from '~/modules/workspace-scope';
 import { useWorkspace } from '~/store/workspace';
 
+type WorkspaceUpdate = { name?: string; archived?: boolean; includedInAll?: boolean };
+
 const WorkspaceRow = ({
     workspace,
     onSave,
     busy,
 }: {
     workspace: Workspace;
-    onSave: (workspace: Workspace, input: { name?: string; archived?: boolean }) => void;
+    onSave: (workspace: Workspace, input: WorkspaceUpdate) => void;
     busy: boolean;
 }) => {
     const [name, setName] = useState(workspace.name);
@@ -35,10 +37,25 @@ const WorkspaceRow = ({
                         Default for existing connections and quick capture.
                     </Text>
                 )}
-                {workspace.archivedAt && (
+                {workspace.archivedAt ? (
                     <Text variant="meta" tone="secondary">
                         Archived · records and references are preserved.
                     </Text>
+                ) : (
+                    <div className="mt-1 flex items-center gap-2">
+                        <Switch
+                            id={`workspace-all-${workspace.id}`}
+                            aria-label={`Show ${workspace.name} in All notes`}
+                            checked={workspace.includedInAll}
+                            disabled={busy}
+                            onCheckedChange={(includedInAll) => onSave(workspace, { includedInAll })}
+                        />
+                        <Text variant="meta" tone="secondary">
+                            {workspace.includedInAll
+                                ? 'Shown in All notes'
+                                : 'Hidden from All notes · still opens from its own tab'}
+                        </Text>
+                    </div>
                 )}
             </div>
             <Button
@@ -85,14 +102,15 @@ export default function Workspaces() {
         onError: () => toast('Could not create the workspace. Your current notes are unchanged.'),
     });
     const update = useMutation({
-        mutationFn: ({ id, input }: { id: string; input: { name?: string; archived?: boolean } }) =>
-            updateWorkspace(id, input),
+        mutationFn: ({ id, input }: { id: string; input: WorkspaceUpdate }) => updateWorkspace(id, input),
         onSuccess: async (response) => {
             if (response.type === 'error') {
                 toast(response.errors[0].message);
                 return;
             }
             await client.invalidateQueries({ queryKey: queryKeys.workspaces.all(), exact: false });
+            // Showing or hiding a workspace changes what the combined note list contains.
+            await client.invalidateQueries({ queryKey: queryKeys.notes.listAll() });
             if (response.updateWorkspace.id === workspaceId && response.updateWorkspace.archivedAt) {
                 await navigate({
                     to: HOME_ROUTE,
@@ -102,7 +120,7 @@ export default function Workspaces() {
         },
         onError: () => toast('Could not update the workspace. Try again.'),
     });
-    const save = async (workspace: Workspace, input: { name?: string; archived?: boolean }) => {
+    const save = async (workspace: Workspace, input: WorkspaceUpdate) => {
         if (
             input.archived &&
             !(await confirm(

@@ -14,7 +14,7 @@ const Route = getRouteApi(TAG_NOTES_ROUTE);
 
 export default function TagNotes() {
     const scope = useWorkspaceScope();
-    const { workspaceId, multiple } = useWorkspace();
+    const { scopeSearch } = useWorkspace();
     const navigate = Route.useNavigate();
     const { id } = Route.useParams();
     const { page } = Route.useSearch();
@@ -23,10 +23,7 @@ export default function TagNotes() {
 
     const { onDelete, onPinned, deleteWarningDialog } = useNoteMutate();
     const backLink = (
-        <PageBackLink
-            to={TAG_ROUTE}
-            search={{ ...validateTagSearch({}), ...(multiple ? { workspace: workspaceId } : {}) }}
-        >
+        <PageBackLink to={TAG_ROUTE} search={{ ...validateTagSearch({}), ...scopeSearch }}>
             Tags
         </PageBackLink>
     );

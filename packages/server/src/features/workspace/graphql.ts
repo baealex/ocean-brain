@@ -8,10 +8,10 @@ import { createWorkspace, listWorkspaces, reorderWorkspaces, updateWorkspace } f
 
 export const workspaceTypeDefs = `
     enum WorkspaceScopeKind { all workspace }
-    input WorkspaceScopeInput { kind: WorkspaceScopeKind!, workspaceId: ID }
+    input WorkspaceScopeInput { kind: WorkspaceScopeKind!, workspaceId: ID, listedOnly: Boolean }
     type WorkspaceReadScope { kind: WorkspaceScopeKind!, workspaceId: ID }
-    type Workspace { id: ID!, name: String!, archivedAt: String, createdAt: String!, updatedAt: String! }
-    input WorkspaceUpdateInput { name: String, archived: Boolean }
+    type Workspace { id: ID!, name: String!, archivedAt: String, includedInAll: Boolean!, createdAt: String!, updatedAt: String! }
+    input WorkspaceUpdateInput { name: String, archived: Boolean, includedInAll: Boolean }
     input PropertyWorkspaceMappingInput { sourceKey: String!, targetKey: String! }
     type WorkspaceMoveTemplateView { id: ID!, title: String! }
     type WorkspaceMovePreview {
@@ -41,8 +41,10 @@ export const workspaceResolvers: IResolvers = {
     },
     Mutation: {
         createWorkspace: (_, { name }: { name: string }) => createWorkspace(name),
-        updateWorkspace: (_, { id, input }: { id: string; input: { name?: string; archived?: boolean } }) =>
-            updateWorkspace(id, input),
+        updateWorkspace: (
+            _,
+            { id, input }: { id: string; input: { name?: string; archived?: boolean; includedInAll?: boolean } },
+        ) => updateWorkspace(id, input),
         reorderWorkspaces: (_, { ids }: { ids: string[] }) => reorderWorkspaces(ids),
         moveNoteToWorkspace: async (
             _,

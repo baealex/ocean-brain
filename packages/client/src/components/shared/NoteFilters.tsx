@@ -3,7 +3,7 @@ import * as Icon from '~/components/icon';
 import { Button, Checkbox, Label, Select, SelectItem, Text } from '~/components/ui';
 import { HOME_LIMIT_OPTIONS, type HomeLimit, isHomeLimit } from '~/modules/home-pagination';
 
-export type SortBy = 'updatedAt' | 'createdAt';
+export type SortBy = 'updatedAt' | 'createdAt' | 'title';
 export type SortOrder = 'asc' | 'desc';
 
 interface Props {
@@ -91,6 +91,7 @@ export default function NoteFilters({
                     >
                         <SelectItem value="updatedAt">Updated</SelectItem>
                         <SelectItem value="createdAt">Created</SelectItem>
+                        <SelectItem value="title">Title</SelectItem>
                     </Select>
                     <Select
                         value={sortOrder}
@@ -99,8 +100,8 @@ export default function NoteFilters({
                         variant="soft"
                         size="sm"
                     >
-                        <SelectItem value="desc">Newest</SelectItem>
-                        <SelectItem value="asc">Oldest</SelectItem>
+                        <SelectItem value="desc">{sortBy === 'title' ? 'Z to A' : 'Newest'}</SelectItem>
+                        <SelectItem value="asc">{sortBy === 'title' ? 'A to Z' : 'Oldest'}</SelectItem>
                     </Select>
                 </div>
 

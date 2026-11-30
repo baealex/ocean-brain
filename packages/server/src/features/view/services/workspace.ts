@@ -4,6 +4,7 @@ import {
     normalizePropertyKey,
     normalizeUrlValue,
 } from '~/features/note/services/properties.js';
+import { parseNoteSearchQuery } from '~/features/note/services/search.js';
 import { buildNoteTagNamesWhere, type NoteTagMatchMode } from '~/features/note/services/tag-filter.js';
 import {
     assertSameWorkspace,
@@ -59,10 +60,23 @@ export interface ViewRecord {
     tagNames: string[];
     mode: ViewTagFilterMatchMode;
     propertyFilters: ViewPropertyFilterRecord[];
+    allWorkspaces: boolean;
+    query: string;
+    pinned: boolean;
+    updatedWithinDays: number | null;
     sortBy: ViewSortBy;
     sortOrder: ViewSortOrder;
     limit: number;
     order: number;
+}
+
+/** Conditions a view can save on top of its tags and field filters. */
+export interface ViewNoteConditions {
+    /** Lists every workspace shown in the combined note list instead of the view's own. */
+    allWorkspaces: boolean;
+    query: string;
+    pinned: boolean;
+    updatedWithinDays: number | null;
 }
 
 export interface ViewGroupRecord {
@@ -86,6 +100,10 @@ export interface ViewInput {
     tagNames?: string[] | null;
     mode?: ViewTagFilterMatchMode;
     propertyFilters?: ViewPropertyFilterInput[] | null;
+    allWorkspaces?: boolean | null;
+    query?: string | null;
+    pinned?: boolean | null;
+    updatedWithinDays?: number | null;
     sortBy?: ViewSortBy;
     sortOrder?: ViewSortOrder;
     limit?: number;
@@ -149,6 +167,9 @@ export const DEFAULT_VIEW_NOTES_QUERY_LIMIT = 20;
 export const MAX_VIEW_NOTES_QUERY_LIMIT = 50;
 const MAX_VIEW_PROPERTY_FILTERS = 10;
 const MAX_VIEW_TABLE_PROPERTY_COLUMNS = 6;
+const MAX_VIEW_QUERY_LENGTH = 200;
+const MAX_VIEW_UPDATED_WITHIN_DAYS = 3650;
+const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_VIEW_CALENDAR_RANGE_MS = 32 * 24 * 60 * 60 * 1000;
 const DEFAULT_VIEW_DISPLAY_TYPE: ViewDisplayType = 'list';
 const DEFAULT_VIEW_SORT_BY: ViewSortBy = 'updatedAt';
@@ -207,12 +228,16 @@ export const normalizeViewTagFilterNames = (values: string[]) => {
 interface StoredViewQuery {
     defaultTemplateNoteId?: string | null;
     propertyFilters?: ViewPropertyFilterRecord[];
+    allWorkspaces?: boolean;
+    query?: string;
+    pinned?: boolean;
+    updatedWithinDays?: number | null;
     sortBy?: ViewSortBy;
     sortOrder?: ViewSortOrder;
     displayOptions?: Partial<ViewDisplayOptionsRecord>;
 }
 
-interface ParsedStoredViewQuery {
+interface ParsedStoredViewQuery extends ViewNoteConditions {
     defaultTemplateNoteId?: string | null;
     propertyFilters: ViewPropertyFilterRecord[];
     sortBy: ViewSortBy;
@@ -400,10 +425,43 @@ export const normalizeViewPropertyFilters = (filters: ViewPropertyFilterInput[] 
         .filter((filter): filter is ViewPropertyFilterRecord => filter !== null);
 };
 
+export const normalizeViewNoteConditions = (input: {
+    allWorkspaces?: unknown;
+    query?: unknown;
+    pinned?: unknown;
+    updatedWithinDays?: unknown;
+}): ViewNoteConditions => {
+    const days = input.updatedWithinDays;
+
+    if (
+        days !== null &&
+        days !== undefined &&
+        (typeof days !== 'number' || !Number.isInteger(days) || days < 1 || days > MAX_VIEW_UPDATED_WITHIN_DAYS)
+    ) {
+        throw new InvalidNotePropertyInputError('Choose an update period between 1 day and 10 years.');
+    }
+
+    return {
+        allWorkspaces: input.allWorkspaces === true,
+        query: typeof input.query === 'string' ? input.query.trim().slice(0, MAX_VIEW_QUERY_LENGTH) : '',
+        pinned: input.pinned === true,
+        updatedWithinDays: typeof days === 'number' ? days : null,
+    };
+};
+
+const parseStoredViewNoteConditions = (parsed: Partial<StoredViewQuery>): ViewNoteConditions => {
+    try {
+        return normalizeViewNoteConditions(parsed);
+    } catch {
+        return normalizeViewNoteConditions({});
+    }
+};
+
 const parseStoredViewQuery = (value: string | null): ParsedStoredViewQuery => {
     if (!value) {
         return {
             propertyFilters: [],
+            ...normalizeViewNoteConditions({}),
             sortBy: DEFAULT_VIEW_SORT_BY,
             sortOrder: DEFAULT_VIEW_SORT_ORDER,
             displayOptions: normalizeViewDisplayOptions(null),
@@ -417,6 +475,7 @@ const parseStoredViewQuery = (value: string | null): ParsedStoredViewQuery => {
             defaultTemplateNoteId:
                 typeof parsed.defaultTemplateNoteId === 'string' ? parsed.defaultTemplateNoteId : null,
             propertyFilters: normalizeViewPropertyFilters(parsed.propertyFilters ?? []),
+            ...parseStoredViewNoteConditions(parsed),
             sortBy: normalizeViewSortBy(parsed.sortBy),
             sortOrder: normalizeViewSortOrder(parsed.sortOrder),
             displayOptions: normalizeViewDisplayOptions(parsed.displayOptions),
@@ -424,6 +483,7 @@ const parseStoredViewQuery = (value: string | null): ParsedStoredViewQuery => {
     } catch {
         return {
             propertyFilters: [],
+            ...normalizeViewNoteConditions({}),
             sortBy: DEFAULT_VIEW_SORT_BY,
             sortOrder: DEFAULT_VIEW_SORT_ORDER,
             displayOptions: normalizeViewDisplayOptions(null),
@@ -434,6 +494,10 @@ const parseStoredViewQuery = (value: string | null): ParsedStoredViewQuery => {
 const serializeStoredViewQuery = ({
     defaultTemplateNoteId,
     propertyFilters,
+    allWorkspaces,
+    query,
+    pinned,
+    updatedWithinDays,
     sortBy,
     sortOrder,
     displayOptions,
@@ -441,6 +505,11 @@ const serializeStoredViewQuery = ({
     return JSON.stringify({
         ...(defaultTemplateNoteId ? { defaultTemplateNoteId } : {}),
         propertyFilters,
+        // Only stored when set, so views saved before these conditions existed stay byte-identical.
+        ...(allWorkspaces ? { allWorkspaces } : {}),
+        ...(query ? { query } : {}),
+        ...(pinned ? { pinned } : {}),
+        ...(updatedWithinDays !== null ? { updatedWithinDays } : {}),
         sortBy,
         sortOrder,
         displayOptions,
@@ -514,6 +583,13 @@ export const normalizeViewInput = (input: ViewInput) => {
         tagNames,
         mode: input.mode === 'or' ? 'or' : 'and',
         propertyFilters,
+        // Left undefined when the caller does not mention them, so an edit keeps what the view already has.
+        conditions: {
+            ...(input.allWorkspaces != null ? { allWorkspaces: input.allWorkspaces } : {}),
+            ...(input.query != null ? { query: input.query } : {}),
+            ...(input.pinned != null ? { pinned: input.pinned } : {}),
+            ...(input.updatedWithinDays !== undefined ? { updatedWithinDays: input.updatedWithinDays } : {}),
+        },
         sortBy,
         sortOrder,
         limit: clampViewLimit(input.limit),
@@ -525,6 +601,7 @@ export const normalizeViewInput = (input: ViewInput) => {
         tagNames: string[];
         mode: ViewTagFilterMatchMode;
         propertyFilters: ViewPropertyFilterRecord[];
+        conditions: Partial<ViewNoteConditions>;
         sortBy: ViewSortBy;
         sortOrder: ViewSortOrder;
         limit: number;
@@ -613,6 +690,10 @@ export const serializeView = (view: DbView): ViewRecord => {
         tagNames: view.tagFilters.map((filter) => filter.tagName),
         mode: view.mode as ViewTagFilterMatchMode,
         propertyFilters: query.propertyFilters,
+        allWorkspaces: query.allWorkspaces,
+        query: query.query,
+        pinned: query.pinned,
+        updatedWithinDays: query.updatedWithinDays,
         sortBy: query.sortBy,
         sortOrder: query.sortOrder,
         limit: view.limit,
@@ -734,7 +815,16 @@ const buildStoredViewQuery = async (
     db: ViewDbClient,
     view: ReturnType<typeof normalizeViewInput>,
     workspaceId: number,
+    previous: ViewNoteConditions = normalizeViewNoteConditions({}),
 ) => {
+    const conditions = normalizeViewNoteConditions({ ...previous, ...view.conditions });
+
+    if (conditions.allWorkspaces && view.propertyFilters.length > 0) {
+        throw new InvalidNotePropertyInputError(
+            'A view across all workspaces cannot filter by fields, because fields belong to one workspace.',
+        );
+    }
+
     const keys = [
         ...new Set(
             [
@@ -793,6 +883,7 @@ const buildStoredViewQuery = async (
     return serializeStoredViewQuery({
         defaultTemplateNoteId: view.defaultTemplateNoteId,
         propertyFilters,
+        ...conditions,
         sortBy: view.sortBy,
         sortOrder: view.sortOrder,
         displayOptions: view.displayOptions,
@@ -993,8 +1084,40 @@ export const buildViewNotesWhere = (
     return { AND: clauses };
 };
 
+export const buildNoteConditionsWhere = (
+    conditions: Pick<ViewNoteConditions, 'query' | 'pinned' | 'updatedWithinDays'>,
+    now = Date.now(),
+): Prisma.NoteWhereInput[] => {
+    const parsed = parseNoteSearchQuery(conditions.query);
+    // Titles keep notes findable while their search text is still being rebuilt.
+    const matches = (keyword: string): Prisma.NoteWhereInput => ({
+        OR: [{ searchableText: { contains: keyword } }, { title: { contains: keyword } }],
+    });
+
+    return [
+        ...parsed.included.map(matches),
+        ...parsed.excluded.map((keyword) => ({ NOT: matches(keyword) })),
+        ...(conditions.pinned ? [{ pinned: true }] : []),
+        ...(conditions.updatedWithinDays !== null
+            ? [{ updatedAt: { gte: new Date(now - conditions.updatedWithinDays * DAY_MS) } }]
+            : []),
+    ];
+};
+
+/** Workspaces the combined note list shows: not opted out and not archived. */
+export const combinedWorkspaceWhere: Prisma.NoteWhereInput = {
+    workspace: { is: { includedInAll: true, archivedAt: null } },
+};
+
 export const buildViewWhere = (view: ViewRecord): Prisma.NoteWhereInput => {
-    return { workspaceId: Number(view.workspaceId), ...buildViewNotesWhere(view) };
+    const scopeWhere = view.allWorkspaces ? combinedWorkspaceWhere : { workspaceId: Number(view.workspaceId) };
+    const clauses = [
+        ...(view.tagNames.length > 0 ? [buildNoteTagNamesWhere(view.tagNames, view.mode as NoteTagMatchMode)] : []),
+        ...view.propertyFilters.map(buildPropertyFilterWhere),
+        ...buildNoteConditionsWhere(view),
+    ];
+
+    return clauses.length === 0 ? scopeWhere : { ...scopeWhere, AND: clauses };
 };
 
 export const normalizeViewCalendarDateRange = (dateRange: ViewCalendarDateRangeInput) => {
@@ -1529,6 +1652,7 @@ export const updateView = async (id: string, input: ViewInput) => {
             tx,
             { ...nextView, defaultTemplateNoteId },
             existing.group.workspaceId,
+            parseStoredViewQuery(existing.query),
         );
 
         const updatedView = await tx.view.update({

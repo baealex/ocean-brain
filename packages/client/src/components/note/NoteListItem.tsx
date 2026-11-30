@@ -19,8 +19,8 @@ interface Props {
 }
 
 export default function NoteListItem({ id, title, tags, createdAt, updatedAt }: Props) {
-    const { workspaceId, multiple } = useWorkspace();
-    const tagSearch = { page: 1, ...(multiple ? { workspace: workspaceId } : {}) };
+    const { scopeSearch } = useWorkspace();
+    const tagSearch = { page: 1, ...scopeSearch };
     const createdAtText = new Date(Number(createdAt));
     const updatedTimeSince = timeSince(Number(updatedAt));
 

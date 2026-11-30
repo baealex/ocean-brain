@@ -22,7 +22,7 @@ export const createWorkspace = (name: string) =>
         return workspace;
     });
 
-export const updateWorkspace = (id: string, input: { name?: string; archived?: boolean }) =>
+export const updateWorkspace = (id: string, input: { name?: string; archived?: boolean; includedInAll?: boolean }) =>
     models.$transaction(async (tx) => {
         const workspaceId = parseWorkspaceId(id);
         await requireWorkspace(workspaceId, tx);
@@ -37,6 +37,7 @@ export const updateWorkspace = (id: string, input: { name?: string; archived?: b
             data: {
                 ...(input.name !== undefined ? { name: normalizeName(input.name) } : {}),
                 ...(input.archived !== undefined ? { archivedAt: input.archived ? new Date() : null } : {}),
+                ...(input.includedInAll !== undefined ? { includedInAll: input.includedInAll } : {}),
             },
         });
     });

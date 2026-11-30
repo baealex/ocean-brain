@@ -5,12 +5,13 @@ import type { SortBy, SortOrder } from '~/components/shared/NoteFilters';
 import type { ReminderPriority } from '~/models/reminder.model';
 import { HOME_DEFAULT_LIMIT, HOME_LIMIT_OPTIONS, type HomeLimit } from '~/modules/home-pagination';
 import { normalizeIntegrationAppLocation } from '~/modules/integration-app-bridge';
+import { type NoteListRouteFilter, validateNoteListRouteFilter } from '~/modules/note-list-filter';
 import { TAG_DEFAULT_LIMIT, TAG_LIMIT_OPTIONS, type TagLimit } from '~/modules/tag-pagination';
 import { normalizeViewRouteState, type ViewRouteState } from '~/modules/view-route-state';
 
 type SearchRecord = Record<string, unknown>;
 
-const HOME_SORT_BY = ['updatedAt', 'createdAt'] as const satisfies readonly SortBy[];
+const HOME_SORT_BY = ['updatedAt', 'createdAt', 'title'] as const satisfies readonly SortBy[];
 const TAG_SORT_BY = ['referenceCount', 'name'] as const;
 const SORT_ORDER = ['asc', 'desc'] as const satisfies readonly SortOrder[];
 const CALENDAR_TYPES = ['create', 'update'] as const;
@@ -76,7 +77,7 @@ const parseEnum = <TValue extends string>(value: unknown, allowedValues: readonl
     return allowedValues.includes(normalized as TValue) ? (normalized as TValue) : fallback;
 };
 
-export interface HomeRouteSearch {
+export interface HomeRouteSearch extends NoteListRouteFilter {
     page: number;
     limit: HomeLimit;
     sortBy: SortBy;
@@ -147,6 +148,7 @@ export const validateHomeSearch = (search: SearchRecord): HomeRouteSearch => ({
     sortBy: parseEnum(search.sortBy, HOME_SORT_BY, 'updatedAt'),
     sortOrder: parseEnum(search.sortOrder, SORT_ORDER, 'desc'),
     pinnedFirst: parseBoolean(search.pinnedFirst, false),
+    ...validateNoteListRouteFilter(search),
 });
 
 export const validatePaginationSearch = (search: SearchRecord): PaginationRouteSearch => ({

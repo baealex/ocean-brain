@@ -1,4 +1,4 @@
-import { resolveWorkspaceWhere, type WorkspaceScopeInput } from '~/features/workspace/scope.js';
+import { resolveWorkspaceWhere, type WorkspaceIdFilter, type WorkspaceScopeInput } from '~/features/workspace/scope.js';
 import models, { Prisma } from '~/models.js';
 
 const MAX_RELATED_NOTES = 5;
@@ -17,10 +17,19 @@ export interface SearchRelatedNoteCandidate {
     sharedTagNames: string[];
 }
 
+const workspaceSql = (workspaceId?: WorkspaceIdFilter) => {
+    if (workspaceId === undefined) return Prisma.empty;
+    if (typeof workspaceId === 'number') return Prisma.sql`AND note."workspaceId" = ${workspaceId}`;
+    // An empty list means every workspace is hidden, so nothing may match.
+    return workspaceId.in.length > 0
+        ? Prisma.sql`AND note."workspaceId" IN (${Prisma.join(workspaceId.in)})`
+        : Prisma.sql`AND 0 = 1`;
+};
+
 interface RelatedNotesDependencies {
     findSourceNote: (noteId: number) => Promise<SearchRelatedNoteSource | null>;
     findCandidates: (input: {
-        workspaceId?: number;
+        workspaceId?: WorkspaceIdFilter;
         noteId: number;
         tagIds: number[];
         limit: number;
@@ -99,7 +108,7 @@ const findCandidatesFromIndex = async ({
                           0 AS "sharedTagCount"
                       FROM "Note" AS note
                       WHERE note."id" <> ${noteId}
-                        ${workspaceId === undefined ? Prisma.empty : Prisma.sql`AND note."workspaceId" = ${workspaceId}`}
+                        ${workspaceSql(workspaceId)}
                         AND (
                             EXISTS (
                                 SELECT 1
@@ -144,7 +153,7 @@ const findCandidatesFromIndex = async ({
                         ON noteTags."A" = note."id"
                        AND noteTags."B" IN (${Prisma.join(tagIds)})
                       WHERE note."id" <> ${noteId}
-                        ${workspaceId === undefined ? Prisma.empty : Prisma.sql`AND note."workspaceId" = ${workspaceId}`}
+                        ${workspaceSql(workspaceId)}
                         AND (
                             EXISTS (
                                 SELECT 1

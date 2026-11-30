@@ -8,6 +8,7 @@ import {
     resolvedWorkspaceScope,
     resolveWorkspaceWhere,
     WorkspaceError,
+    type WorkspaceIdFilter,
     type WorkspaceScopeInput,
 } from '~/features/workspace/scope.js';
 import type { Note, Prisma } from '~/models.js';
@@ -34,10 +35,14 @@ export interface LexicalCandidateMatch {
 }
 
 interface HybridNoteSearchDependencies {
-    listLexicalCandidates: (query: string, limit: number, workspaceId?: number) => Promise<LexicalCandidateMatch[]>;
+    listLexicalCandidates: (
+        query: string,
+        limit: number,
+        workspaceId?: WorkspaceIdFilter,
+    ) => Promise<LexicalCandidateMatch[]>;
     trySemanticSearch: (query: string, limit: number, eligibleNoteIds?: number[]) => Promise<SemanticSearchAttempt>;
-    listEligibleNoteIds?: (workspaceId: number) => Promise<number[]>;
-    findNotesByIds: (ids: number[], workspaceId?: number) => Promise<Note[]>;
+    listEligibleNoteIds?: (workspaceId: WorkspaceIdFilter) => Promise<number[]>;
+    findNotesByIds: (ids: number[], workspaceId?: WorkspaceIdFilter) => Promise<Note[]>;
 }
 
 interface HybridNoteSearchInput {
@@ -178,7 +183,7 @@ export const rankLexicalCandidates = (candidates: LexicalCandidate[], query: str
 const listDefaultLexicalCandidates = async (
     query: string,
     limit: number,
-    workspaceId?: number,
+    workspaceId?: WorkspaceIdFilter,
 ): Promise<LexicalCandidateMatch[]> => {
     const where = buildLexicalWhere(query);
     if (!where) {

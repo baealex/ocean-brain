@@ -20,7 +20,8 @@ const graph = async (page: Page, query: string, variables: Record<string, unknow
 };
 
 const workspaceNavigation = (page: Page) => page.getByRole('navigation', { name: 'Workspaces' });
-const currentWorkspace = (page: Page) => workspaceNavigation(page).locator('a[aria-current="true"]');
+// The chosen row is the current page while scope switches in place, and the current item from a note or settings.
+const currentWorkspace = (page: Page) => workspaceNavigation(page).locator('a[aria-current]');
 
 const choose = async (page: Page, label: string, option: string) => {
     await page.getByRole('combobox', { name: label, exact: true }).click();
@@ -187,9 +188,18 @@ test('every navigation item stays inside the selected workspace', async ({ page 
     await expect(workspace).toContainText('Workspace 2');
     await expect(page.getByRole('combobox', { name: 'Workspace filter' })).toHaveCount(0);
 
-    await expect(workspaceNavigation(page).getByRole('link', { name: 'All workspaces', exact: true })).toHaveCount(0);
+    await workspaceNavigation(page).getByRole('link', { name: 'All workspaces', exact: true }).click();
+    await expect(page).toHaveURL((url) => url.pathname === '/reminders' && !url.searchParams.has('workspace'));
+    await expect(workspace).toHaveText('All workspaces');
+    await expect(main.getByText('Shared phrase A', { exact: true }).first()).toBeVisible();
+    await expect(main.getByText('Shared phrase B', { exact: true }).first()).toBeVisible();
+
     await workspaceNavigation(page).getByRole('link', { name: 'Notes', exact: true }).click();
-    await expect(workspace).toContainText('Notes');
+    await expect(page).toHaveURL((url) => url.pathname === '/reminders');
+    await expect(workspace).toHaveText('Notes');
+    await expect(main.getByText('Shared phrase A', { exact: true }).first()).toBeVisible();
+    await expect(main.getByText('Shared phrase B', { exact: true })).toHaveCount(0);
+    await navigation.getByRole('link', { name: 'Notes', exact: true }).click();
     await expect(main.getByRole('link', { name: 'Shared phrase A', exact: true })).toBeVisible();
     await expect(main.getByRole('link', { name: 'Shared phrase B', exact: true })).toHaveCount(0);
     expect(errors).toEqual([]);
@@ -280,6 +290,7 @@ test('dragging a workspace moves it without opening it', async ({ page }) => {
 
     await expect(sections.first()).toHaveAccessibleName('Workspace 2');
     expect(navigations).toEqual([]);
-    await expect(currentWorkspace(page)).toContainText('Notes');
+    // A new session starts on every workspace, and dragging must not change that.
+    await expect(currentWorkspace(page)).toHaveText('All workspaces');
     expect(errors).toEqual([]);
 });

@@ -75,9 +75,12 @@ const SearchResultsSkeleton = () => (
     </main>
 );
 
-const SearchNoteMeta = ({ note }: { note: SearchNote }) => {
-    const { workspaceId, multiple } = useWorkspace();
-    const tagSearch = { page: 1, ...(multiple ? { workspace: workspaceId } : {}) };
+const SearchNoteMeta = ({ note, showWorkspace }: { note: SearchNote; showWorkspace: boolean }) => {
+    const { scopeSearch, workspaces } = useWorkspace();
+    const workspaceName = showWorkspace
+        ? workspaces.find((workspace) => workspace.id === note.workspaceId)?.name
+        : undefined;
+    const tagSearch = { page: 1, ...scopeSearch };
     const visibleTags = note.tags.slice(0, 2);
     const hiddenTagCount = note.tags.length - visibleTags.length;
 
@@ -88,6 +91,17 @@ const SearchNoteMeta = ({ note }: { note: SearchNote }) => {
                     <Icon.Pin className="h-3.5 w-3.5" weight="fill" aria-hidden="true" />
                     <span className="sr-only">Pinned note</span>
                 </span>
+            )}
+            {workspaceName && (
+                <Text
+                    as="span"
+                    variant="label"
+                    weight="semibold"
+                    tone="secondary"
+                    className="inline-flex max-w-[140px] items-center rounded-full bg-muted px-2 py-0.5"
+                >
+                    <span className="truncate">{workspaceName}</span>
+                </Text>
             )}
             <Text as="span" variant="label" weight="medium" tone="tertiary">
                 {formatUpdatedAt(note.updatedAt)}
@@ -307,7 +321,7 @@ const SearchDiscoveryHint = ({ isVisible }: { isVisible: boolean }) => {
 };
 
 export default function Search() {
-    const { workspaceId, multiple } = useWorkspace();
+    const { scopeSearch, isAll } = useWorkspace();
     const scope = useWorkspaceScope();
     const navigate = Route.useNavigate();
     const { page, query, mode } = Route.useSearch();
@@ -340,7 +354,7 @@ export default function Search() {
     const updateSearch = useCallback(
         (nextQuery: string, nextMode: SearchMode = activeMode, replace = false) => {
             const search = {
-                ...(multiple ? { workspace: workspaceId } : {}),
+                ...scopeSearch,
                 query: nextQuery.trim(),
                 page: 1,
                 mode: nextMode,
@@ -353,7 +367,7 @@ export default function Search() {
 
             navigate({ search });
         },
-        [activeMode, navigate, workspaceId, multiple],
+        [activeMode, navigate, scopeSearch],
     );
 
     useEffect(() => {
@@ -482,7 +496,7 @@ export default function Search() {
                                                                     </Highlight>
                                                                 </Link>
                                                             </Text>
-                                                            <SearchNoteMeta note={note} />
+                                                            <SearchNoteMeta note={note} showWorkspace={isAll} />
                                                             <SearchMatchBadge
                                                                 match={match}
                                                                 className="justify-self-start sm:col-start-2 sm:row-start-1 sm:justify-self-end"

@@ -39,7 +39,14 @@ export const workspacesLocalPlugin: LocalDemoPlugin = {
             const name = normalizeName(variables.name);
             const id = String(Math.max(...state.workspaces.map((workspace) => Number(workspace.id))) + 1);
             const timestamp = new Date().toISOString();
-            const workspace = { id, name, archivedAt: null, createdAt: timestamp, updatedAt: timestamp };
+            const workspace = {
+                id,
+                name,
+                archivedAt: null,
+                includedInAll: true,
+                createdAt: timestamp,
+                updatedAt: timestamp,
+            };
             state.workspaces.push(workspace);
             save();
             return success({ createWorkspace: workspace });
@@ -55,7 +62,11 @@ export const workspacesLocalPlugin: LocalDemoPlugin = {
             if (archived !== undefined && typeof archived !== 'boolean')
                 return localError('Choose archive or unarchive.');
             if (id === '1' && archived) return localError('The default workspace stays available for quick capture.');
+            const includedInAll = 'includedInAll' in input ? input.includedInAll : undefined;
+            if (includedInAll !== undefined && typeof includedInAll !== 'boolean')
+                return localError('Choose whether this workspace appears in All notes.');
             workspace.name = name;
+            if (includedInAll !== undefined) workspace.includedInAll = includedInAll;
             if (archived !== undefined) workspace.archivedAt = archived ? new Date().toISOString() : null;
             workspace.updatedAt = new Date().toISOString();
             save();

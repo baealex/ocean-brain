@@ -9,7 +9,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { getRouteApi } from '@tanstack/react-router';
+import { getRouteApi, Link } from '@tanstack/react-router';
 import classNames from 'classnames';
 import { useCallback, useState } from 'react';
 import { fetchAllNotePropertyKeys, type NotePropertyKeySummary } from '~/apis/note.api';
@@ -158,7 +158,7 @@ const SortableView = ({
 };
 
 export default function Views() {
-    const { workspaceId, activeWorkspace } = useWorkspace();
+    const { workspaceId, activeWorkspace, workspaces, isAll } = useWorkspace();
     const readOnly = Boolean(activeWorkspace?.archivedAt);
     const scope = workspaceScope(workspaceId);
     const confirm = useConfirm();
@@ -555,6 +555,25 @@ export default function Views() {
     return (
         <>
             <PageLayout title="Views" description={pageDescription}>
+                {isAll && (
+                    <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[14px] border border-border-subtle bg-subtle/40 px-4 py-3">
+                        <Text as="p" variant="meta" tone="secondary">
+                            Views are kept per workspace. Showing{' '}
+                            <span className="font-semibold text-fg-default">{activeWorkspace?.name}</span>.
+                        </Text>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                            {workspaces
+                                .filter((workspace) => !workspace.archivedAt && workspace.id !== workspaceId)
+                                .map((workspace) => (
+                                    <Button key={workspace.id} asChild variant="subtle" size="sm">
+                                        <Link to={VIEWS_ROUTE} search={{ workspace: workspace.id }}>
+                                            {workspace.name}
+                                        </Link>
+                                    </Button>
+                                ))}
+                        </div>
+                    </div>
+                )}
                 {isWorkspaceLoading && !workspaceData ? (
                     <SurfaceCard className="px-6 py-8 sm:px-8 sm:py-10">
                         <div className="flex flex-col gap-4">

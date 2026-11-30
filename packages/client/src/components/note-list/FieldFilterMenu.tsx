@@ -38,8 +38,10 @@ export const useWorkspaceFields = (workspaceId: string | null) => {
         async queryFn() {
             const response = await fetchAllNotePropertyKeys(scope);
             if (response.type === 'error') throw new Error(response.errors[0].message);
-            return response.notePropertyKeys.keys;
+            // Same key as the Views page, so cache the whole response there and pick the keys here.
+            return response.notePropertyKeys;
         },
+        select: (catalog) => catalog.keys,
     });
 };
 

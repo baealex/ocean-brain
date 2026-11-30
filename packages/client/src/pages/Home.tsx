@@ -14,7 +14,12 @@ import type { Note } from '~/models/note.model';
 import type { NoteListFilter } from '~/models/note-list.model';
 import type { Workspace } from '~/models/workspace.model';
 import { IS_LOCAL_ONLY_DEMO_MODE } from '~/modules/demo-mode';
-import { hasNoteListConditions, toNoteListFilter, toNoteListRouteState } from '~/modules/note-list-filter';
+import {
+    hasNoteListConditions,
+    toNoteListFilter,
+    toNoteListRouteState,
+    validateNoteListRouteFilter,
+} from '~/modules/note-list-filter';
 import { queryKeys } from '~/modules/query-key-factory';
 import { type HomeRouteSearch, validateHomeSearch } from '~/modules/route-search';
 import { HOME_ROUTE, SETTINGS_IMPORT_ROUTE, SETTINGS_WORKSPACES_ROUTE, VIEWS_ROUTE } from '~/modules/url';
@@ -82,7 +87,18 @@ export default function Home() {
     const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
     const { onDelete, onPinned, deleteWarningDialog } = useNoteMutate();
 
-    const filter = toNoteListFilter({ ...search, workspace: isAll ? undefined : workspaceId });
+    // The router can carry raw URL values past validateSearch, so read the filter keys through the validator again.
+    const filter = toNoteListFilter({
+        ...search,
+        q: undefined,
+        tags: undefined,
+        tagMode: undefined,
+        pinned: undefined,
+        updated: undefined,
+        fields: undefined,
+        ...validateNoteListRouteFilter(search),
+        workspace: isAll ? undefined : workspaceId,
+    });
     const workspaceNameById = new Map(workspaces.map((workspace) => [workspace.id, workspace.name]));
     const title = multiple ? (isAll ? 'All notes' : (activeWorkspace?.name ?? 'Notes')) : '';
     // A view always lives in one workspace's Views page, even when it lists every workspace.

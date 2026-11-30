@@ -17,6 +17,8 @@ const workspace = vi.hoisted(() => ({
     current: {
         workspaceId: '1',
         workspaces: [] as Workspace[],
+        isAll: false,
+        isScopedPage: false,
     },
 }));
 
@@ -33,7 +35,7 @@ const createWorkspace = (id: string, name: string, archivedAt: string | null = n
     updatedAt: '2026-01-01T00:00:00.000Z',
 });
 
-const renderSidebar = async () => {
+const renderSidebar = async (initialEntry = '/') => {
     const rootRoute = createRootRoute({
         component: () => (
             <>
@@ -48,7 +50,7 @@ const renderSidebar = async () => {
                 createRoute({ getParentRoute: () => rootRoute, path, component: () => null }),
             ),
         ),
-        history: createMemoryHistory({ initialEntries: ['/'] }),
+        history: createMemoryHistory({ initialEntries: [initialEntry] }),
     });
 
     render(<RouterProvider router={router} />, { wrapper: createQueryClientWrapper().Wrapper });
@@ -64,6 +66,8 @@ beforeEach(() => {
     workspace.current = {
         workspaceId: '1',
         workspaces: [createWorkspace('1', 'Notes'), createWorkspace('2', 'Diet')],
+        isAll: false,
+        isScopedPage: false,
     };
 });
 
@@ -83,6 +87,26 @@ describe('<SidebarWorkspaces />', () => {
 
         expect(screen.getByRole('link', { name: 'Diet' })).toHaveAttribute('aria-current', 'true');
         expect(screen.getByRole('link', { name: 'Notes' })).not.toHaveAttribute('aria-current');
+    });
+
+    it('marks only the chosen workspace while switching scope on a page', async () => {
+        workspace.current = { ...workspace.current, workspaceId: '2', isScopedPage: true };
+
+        await renderSidebar('/?workspace=2');
+
+        expect(screen.getByRole('link', { name: 'Diet' })).toHaveAttribute('aria-current', 'page');
+        expect(screen.getByRole('link', { name: 'All workspaces' })).not.toHaveAttribute('aria-current');
+        expect(screen.getByRole('link', { name: 'Notes' })).not.toHaveAttribute('aria-current');
+    });
+
+    it('marks only All workspaces while every workspace is shown', async () => {
+        workspace.current = { ...workspace.current, isAll: true, isScopedPage: true };
+
+        await renderSidebar('/');
+
+        expect(screen.getByRole('link', { name: 'All workspaces' })).toHaveAttribute('aria-current', 'page');
+        expect(screen.getByRole('link', { name: 'Notes' })).not.toHaveAttribute('aria-current');
+        expect(screen.getByRole('link', { name: 'Diet' })).not.toHaveAttribute('aria-current');
     });
 
     it('opens the note list of a workspace from its name', async () => {

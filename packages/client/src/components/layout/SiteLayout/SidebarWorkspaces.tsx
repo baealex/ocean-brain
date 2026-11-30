@@ -51,8 +51,15 @@ const scopeLink = (staysOnPage: boolean, workspaceId?: string) =>
                   page: undefined,
                   fields: undefined,
               }),
+              // Compare the cleared keys too; otherwise the All workspaces link matches every scope.
+              activeOptions: { explicitUndefined: true },
           } as const)
         : ({ to: HOME_ROUTE, search: { ...validateHomeSearch({}), workspace: workspaceId } } as const);
+
+// The router marks a link to the current location as the page; use the same token whenever the row is the scope
+// of the page being shown, and a plain current marker when the row leads back to the list from a note or settings.
+const currentMarker = (isCurrent: boolean, staysOnPage: boolean) =>
+    isCurrent ? (staysOnPage ? 'page' : 'true') : undefined;
 
 interface SortableWorkspaceProps {
     workspace: Workspace;
@@ -74,7 +81,7 @@ function SortableWorkspace({ workspace, isCurrent, staysOnPage }: SortableWorksp
             <div {...listeners} className={classNames(headerClassName, isDragging && 'cursor-grabbing')}>
                 <Link
                     {...scopeLink(staysOnPage, workspace.id)}
-                    aria-current={isCurrent ? 'true' : undefined}
+                    aria-current={currentMarker(isCurrent, staysOnPage)}
                     className={classNames(
                         nameLinkClassName,
                         isCurrent ? 'text-fg-default' : 'text-fg-secondary hover:text-fg-default',
@@ -163,7 +170,7 @@ const SidebarWorkspaces = () => {
                 <div className={headerClassName}>
                     <Link
                         {...scopeLink(isScopedPage)}
-                        aria-current={isAll ? 'true' : undefined}
+                        aria-current={currentMarker(isAll, isScopedPage)}
                         className={classNames(
                             nameLinkClassName,
                             isAll ? 'text-fg-default' : 'text-fg-secondary hover:text-fg-default',

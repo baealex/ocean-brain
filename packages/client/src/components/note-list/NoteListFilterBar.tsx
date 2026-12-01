@@ -1,33 +1,30 @@
 import { useEffect, useRef, useState } from 'react';
 import * as Icon from '~/components/icon';
-import {
-    Button,
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuRadioGroup,
-    DropdownMenuRadioItem,
-    DropdownMenuTrigger,
-    Input,
-} from '~/components/ui';
+import { Button, Input } from '~/components/ui';
 import type { NoteListFilter } from '~/models/note-list.model';
 import type { WorkspaceScope } from '~/models/workspace.model';
 import { describeFieldFilter, hasNoteListConditions, UPDATED_PERIODS } from '~/modules/note-list-filter';
-import FieldFilterMenu, { useWorkspaceFields } from './FieldFilterMenu';
-import TagFilterDialog from './TagFilterDialog';
+import NoteFilterPanel from './NoteFilterPanel';
+import NoteListPopover from './NoteListPopover';
+import { useWorkspaceFields } from './useWorkspaceFields';
 
 const QUERY_DEBOUNCE_MS = 350;
-const ANY_TIME = 'any';
+const toolbarPopoverButtonClass = 'group min-h-10 aria-expanded:bg-accent-soft-primary';
+const disclosureIconClass = 'size-3 shrink-0 text-fg-tertiary group-aria-expanded:rotate-180';
 
 interface NoteListFilterBarProps {
     filter: NoteListFilter;
     tagScope: WorkspaceScope;
     onChange: (changes: Partial<NoteListFilter>) => void;
     onClear: () => void;
-    actions?: React.ReactNode;
+    panel: 'filters' | 'sort' | 'save' | null;
+    onPanelChange: (panel: NoteListFilterBarProps['panel']) => void;
+    saveForm: React.ReactNode;
+    displaySettings: React.ReactNode;
 }
 
 const Chip = ({ label, onRemove }: { label: string; onRemove: () => void }) => (
-    <span className="inline-flex h-7 max-w-full items-center gap-1 rounded-full border border-border-secondary bg-subtle pl-2.5 pr-1 text-xs font-medium text-fg-default">
+    <span className="inline-flex h-7 max-w-full items-center gap-1 rounded-md bg-muted pl-2.5 pr-1 text-xs font-medium text-fg-default">
         <span className="truncate">{label}</span>
         <button
             type="button"
@@ -40,10 +37,19 @@ const Chip = ({ label, onRemove }: { label: string; onRemove: () => void }) => (
     </span>
 );
 
-export default function NoteListFilterBar({ filter, tagScope, onChange, onClear, actions }: NoteListFilterBarProps) {
+export default function NoteListFilterBar({
+    filter,
+    tagScope,
+    onChange,
+    onClear,
+    panel,
+    onPanelChange,
+    saveForm,
+    displaySettings,
+}: NoteListFilterBarProps) {
     const [draftQuery, setDraftQuery] = useState(filter.query);
     const [isComposing, setIsComposing] = useState(false);
-    const [isTagDialogOpen, setIsTagDialogOpen] = useState(false);
+
     const onChangeRef = useRef(onChange);
     onChangeRef.current = onChange;
     const { data: fields = [] } = useWorkspaceFields(filter.propertyFilters.length ? filter.workspaceId : null);
@@ -62,73 +68,79 @@ export default function NoteListFilterBar({ filter, tagScope, onChange, onClear,
     const tagJoiner = filter.mode === 'or' ? ' or ' : ' + ';
 
     return (
-        <section aria-label="Note filters" className="flex flex-col gap-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-                <div className="relative min-w-[200px] flex-1">
+        <section aria-label="Note filters" className="flex flex-col items-start gap-3">
+            <div className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-1.5 rounded-[16px] border border-border-subtle bg-surface p-1.5 max-[540px]:grid-cols-1">
+                <div className="relative min-w-0">
                     <Icon.Search
-                        className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-tertiary"
                         aria-hidden="true"
+                        className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-tertiary"
                     />
                     <Input
                         type="search"
-                        size="sm"
-                        variant="soft"
+                        size="md"
+                        variant="ghost"
                         aria-label="Filter notes by words"
-                        placeholder="Filter by title or content"
-                        className="w-full pl-9"
+                        placeholder="Search notes"
+                        className="min-h-10 min-w-0 pl-9"
                         value={draftQuery}
                         onChange={(event) => setDraftQuery(event.target.value)}
                         onCompositionStart={() => setIsComposing(true)}
                         onCompositionEnd={() => setIsComposing(false)}
                     />
                 </div>
-                <Button variant="subtle" size="sm" onClick={() => setIsTagDialogOpen(true)}>
-                    <Icon.Tag className="h-4 w-4 shrink-0" />
-                    Tags
-                </Button>
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <Button variant="subtle" size="sm">
-                            <Icon.Clock className="h-4 w-4 shrink-0" />
-                            Updated
-                        </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="start">
-                        <DropdownMenuRadioGroup
-                            value={period ? String(period.days) : ANY_TIME}
-                            onValueChange={(value) =>
-                                onChange({ updatedWithinDays: value === ANY_TIME ? null : Number(value) })
-                            }
-                        >
-                            <DropdownMenuRadioItem value={ANY_TIME}>Any time</DropdownMenuRadioItem>
-                            {UPDATED_PERIODS.map((item) => (
-                                <DropdownMenuRadioItem key={item.days} value={String(item.days)}>
-                                    {item.label}
-                                </DropdownMenuRadioItem>
-                            ))}
-                        </DropdownMenuRadioGroup>
-                    </DropdownMenuContent>
-                </DropdownMenu>
-                <Button
-                    variant="subtle"
-                    size="sm"
-                    aria-pressed={filter.pinned}
-                    onClick={() => onChange({ pinned: !filter.pinned })}
-                >
-                    <Icon.Pin className="h-4 w-4 shrink-0" weight={filter.pinned ? 'fill' : 'regular'} />
-                    Pinned
-                </Button>
-                {filter.workspaceId && (
-                    <FieldFilterMenu
-                        workspaceId={filter.workspaceId}
-                        filters={filter.propertyFilters}
-                        onChange={(propertyFilters) => onChange({ propertyFilters })}
-                    />
-                )}
+                <div className="flex justify-end gap-1.5">
+                    <NoteListPopover
+                        label="Note filters"
+                        open={panel === 'filters'}
+                        onOpenChange={(open) => onPanelChange(open ? 'filters' : null)}
+                        trigger={
+                            <Button
+                                variant="subtle"
+                                size="md"
+                                aria-label="Filters"
+                                title="Filters"
+                                className={toolbarPopoverButtonClass}
+                            >
+                                <Icon.Filter aria-hidden="true" className="size-4 shrink-0" />
+                                Filters
+                                <Icon.ChevronDown aria-hidden="true" className={disclosureIconClass} />
+                            </Button>
+                        }
+                    >
+                        <NoteFilterPanel
+                            filter={filter}
+                            tagScope={tagScope}
+                            onChange={onChange}
+                            onApply={(changes) => {
+                                onChange(changes);
+                                onPanelChange(null);
+                            }}
+                        />
+                    </NoteListPopover>
+                    <NoteListPopover
+                        label="Sort and display"
+                        open={panel === 'sort'}
+                        onOpenChange={(open) => onPanelChange(open ? 'sort' : null)}
+                        trigger={
+                            <Button
+                                variant="subtle"
+                                size="md"
+                                aria-label="Sort and display settings"
+                                title="Sort and display settings"
+                                className={toolbarPopoverButtonClass}
+                            >
+                                <Icon.SortAscending aria-hidden="true" className="size-4 shrink-0" />
+                                Sort
+                                <Icon.ChevronDown aria-hidden="true" className={disclosureIconClass} />
+                            </Button>
+                        }
+                    >
+                        {displaySettings}
+                    </NoteListPopover>
+                </div>
             </div>
-            {(hasNoteListConditions(filter) || actions) && (
-                <div className="flex flex-wrap items-center gap-1.5">
-                    {filter.query && <Chip label={`Words: ${filter.query}`} onRemove={() => onChange({ query: '' })} />}
+            {hasNoteListConditions(filter) && (
+                <div className="flex max-w-full flex-wrap items-center gap-1.5">
                     {filter.tagNames.length > 0 && (
                         <Chip
                             label={`Tags: ${filter.tagNames.join(tagJoiner)}`}
@@ -161,22 +173,24 @@ export default function NoteListFilterBar({ filter, tagScope, onChange, onClear,
                             />
                         );
                     })}
-                    {hasNoteListConditions(filter) && (
-                        <Button variant="ghost" size="sm" onClick={onClear}>
-                            Clear filters
-                        </Button>
-                    )}
-                    {actions && <div className="ml-auto flex flex-wrap items-center gap-2">{actions}</div>}
+                    <Button variant="ghost" size="sm" onClick={onClear}>
+                        Clear filters
+                    </Button>
+                    <NoteListPopover
+                        label="Save as view"
+                        open={panel === 'save'}
+                        onOpenChange={(open) => onPanelChange(open ? 'save' : null)}
+                        trigger={
+                            <Button variant="subtle" size="sm">
+                                <Icon.Bookmark aria-hidden="true" className="h-4 w-4 shrink-0" />
+                                Save as view
+                            </Button>
+                        }
+                    >
+                        {saveForm}
+                    </NoteListPopover>
                 </div>
             )}
-            <TagFilterDialog
-                open={isTagDialogOpen}
-                scope={tagScope}
-                tagNames={filter.tagNames}
-                mode={filter.mode}
-                onClose={() => setIsTagDialogOpen(false)}
-                onApply={(tagNames, mode) => onChange({ tagNames, mode: tagNames.length > 1 ? mode : 'and' })}
-            />
         </section>
     );
 }

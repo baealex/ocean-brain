@@ -71,7 +71,7 @@ export const queryKeys = {
                     fields: normalizeFields(params.fields),
                 },
             ] as const,
-        filteredList: (params: FetchNoteListParams) => ['notes', 'list', 'filtered', params] as const,
+        filteredListPages: (params: FetchNoteListParams) => ['notes', 'list', 'filtered-pages', params] as const,
         tagListAll: () => ['notes', 'tag-list'] as const,
         tagList: (params: FetchTagNotesParams = {}) =>
             [

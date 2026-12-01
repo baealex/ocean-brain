@@ -1,2 +1,2 @@
 export { default as NoteListFilterBar } from './NoteListFilterBar';
-export { default as SaveViewDialog } from './SaveViewDialog';
+export { default as SaveViewForm } from './SaveViewForm';

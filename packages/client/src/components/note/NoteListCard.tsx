@@ -82,7 +82,7 @@ export default function NoteListCard({
                         />
                     </div>
                 </div>
-                <div className="flex flex-1 flex-col justify-between gap-2.5">
+                <div className="flex flex-1 flex-col gap-2.5">
                     <Text as="div" variant="body" weight="semibold" tracking="tight" className="leading-[1.45]">
                         <Link className={titleLinkClassName} to={NOTE_ROUTE} params={{ id }}>
                             {title || 'Untitled'}
@@ -94,7 +94,7 @@ export default function NoteListCard({
                         </Text>
                     )}
                     {tags.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5 pt-0.5">
+                        <div className="mt-auto flex flex-wrap gap-1.5 pt-0.5">
                             {tags.map((tag) => (
                                 <Link
                                     key={tag.id}

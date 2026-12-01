@@ -28,6 +28,7 @@ interface CanvasContract {
         clusters: Array<{ id: string; label: string; hubNodeId: string; x: number; y: number }>;
     };
     enableZoomInteraction?: (event: MouseEvent) => boolean;
+    enableNodeDrag?: boolean;
     onNodeClick?: (node: { id: string }) => void;
     onBackgroundClick?: (event: MouseEvent) => void;
     onRenderFramePost?: (ctx: CanvasRenderingContext2D, scale: number) => void;
@@ -404,6 +405,7 @@ describe('<Graph />', () => {
         expect(await screen.findByTestId('force-graph')).toBeInTheDocument();
         expect(forceGraphState.props?.enableZoomInteraction?.(new MouseEvent('wheel'))).toBe(false);
         expect(forceGraphState.props?.enableZoomInteraction?.(new MouseEvent('wheel', { ctrlKey: true }))).toBe(true);
+        expect(forceGraphState.props?.enableNodeDrag).toBe(false);
 
         await user.click(screen.getByRole('button', { name: 'Fit connection map' }));
         expect(forceGraphState.zoomToFit).toHaveBeenCalled();

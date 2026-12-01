@@ -18,13 +18,7 @@ const SearchMatchBadge = ({ match, className }: SearchMatchBadgeProps) => {
     if (!label) return null;
 
     return (
-        <Text
-            as="span"
-            variant="meta"
-            weight="semibold"
-            tone="tertiary"
-            className={`shrink-0 rounded-full bg-muted px-2 py-1 ${className ?? ''}`.trim()}
-        >
+        <Text as="span" variant="label" tone="tertiary" className={className}>
             {label}
         </Text>
     );

@@ -493,7 +493,7 @@ export default function Search() {
 
     return (
         <PageLayout title="Search" variant="none">
-            <div ref={pageRef} className="flex w-full max-w-5xl flex-col gap-4">
+            <div ref={pageRef} className="flex w-full flex-col gap-4">
                 <header className="mb-1 flex flex-wrap items-baseline gap-x-3">
                     <Text as="h1" variant="display" weight="bold" tracking="tighter">
                         Search

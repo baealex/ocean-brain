@@ -57,6 +57,11 @@ const renderTagBadges = (note: ViewBoardNote) => {
 
 const ViewBoardCardFields = ({ view, note }: { view: View; note: ViewBoardNote }) => {
     const columns = normalizeViewTableColumns(view.displayOptions.tableColumns);
+    const dates = columns.flatMap((column) => {
+        if (column === 'createdAt') return [`Created ${timeSince(Number(note.createdAt))}`];
+        if (column === 'updatedAt') return [`Updated ${timeSince(Number(note.updatedAt))}`];
+        return [];
+    });
     const badges: ReactNode[] = columns.flatMap((column) => {
         if (column === 'tags') {
             return renderTagBadges(note);
@@ -73,9 +78,9 @@ const ViewBoardCardFields = ({ view, note }: { view: View; note: ViewBoardNote }
     return (
         <>
             {badges.length > 0 ? <div className="mt-2 flex flex-wrap gap-1.5">{badges}</div> : null}
-            {columns.includes('updatedAt') ? (
+            {dates.length > 0 ? (
                 <Text as="p" variant="label" tone="tertiary" className="mt-2">
-                    Updated {timeSince(Number(note.updatedAt))}
+                    {dates.join(' · ')}
                 </Text>
             ) : null}
         </>

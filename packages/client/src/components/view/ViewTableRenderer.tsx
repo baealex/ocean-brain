@@ -408,7 +408,7 @@ const ViewTableRenderer = ({
                                 <Link
                                     to={NOTE_ROUTE}
                                     params={{ id: note.id }}
-                                    className="focus-ring-soft rounded-[6px] outline-none transition-colors hover:text-fg-default/80 max-[999px]:inline-flex max-[999px]:min-h-10 max-[999px]:items-center"
+                                    className="focus-ring-soft rounded-[6px] outline-none transition-colors hover:text-fg-default/80 max-[999px]:py-2.5"
                                 >
                                     {note.title || 'Untitled'}
                                 </Link>

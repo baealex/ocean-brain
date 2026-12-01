@@ -40,7 +40,7 @@ export default function ReminderToolbar({ status, priority, onStatusChange, onPr
                     className="inline-flex h-11 shrink-0 rounded-md bg-muted"
                 >
                     {(['open', 'completed'] as const).map((value) => (
-                        <label key={value} className="min-w-10 flex-1 cursor-pointer">
+                        <label key={value} className="min-w-10 cursor-pointer max-[540px]:flex-1">
                             <input
                                 type="radio"
                                 name={statusName}

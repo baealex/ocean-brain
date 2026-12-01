@@ -1,6 +1,6 @@
 # Ocean Brain Deployment and Release Strategy
 
-Updated: 2026-11-01
+Updated: 2026-12-01
 
 ## 1. Current Deployment Channels
 1. npm distribution
@@ -11,7 +11,7 @@ Updated: 2026-11-01
 - Image: `baealex/ocean-brain`
 - Tags: `latest`, `<version>`
 - Multi-arch targets: `linux/amd64`, `linux/arm64`
-- Installation and final distroless runtime images use Node.js 24.22.1 or newer in the 24.x release line, including the CVE-2026-111497 fix. Update both pinned image digests when upgrading the runtime.
+- Installation and final distroless runtime images are pinned to Node.js 24.22.3. Runtime checks require at least 24.22.1 for the CVE-2026-111497 fix. Update both pinned image digests when upgrading the runtime.
 
 3. Source-based run
 - `pnpm install && pnpm build && pnpm start`
@@ -98,7 +98,7 @@ git push origin v0.3.1
 - Runs only after both `verify-npm` and `verify-docker` pass.
 - Creates the GitHub Release with auto-generated notes (`generate_release_notes: true`).
 
-`IMAGE SECURITY` also scans both architectures of the published `latest` image daily, using one resolved immutable manifest digest for the entire run. It can be dispatched manually for a specific published tag. Reports are separated by tag and architecture so an older-tag scan cannot replace the current `latest` analysis. This detects new advisories without requiring another image build; it uses the same report and failure policy as release scanning. Runtime version and Brotli fix checks remain separate because package scanning does not cover every embedded binary.
+`IMAGE SECURITY` scans both architectures of the published `latest` image daily using one immutable manifest digest. Scheduled runs compare each architecture with its latest available completed scheduled report. They fail on new HIGH or CRITICAL findings, severity increases to HIGH or CRITICAL, and fixes that become available for previously reported findings. When no previous report is available, the current HIGH and CRITICAL findings are reported as newly observed. Each scan retains the full reports in GitHub Security and as artifacts. Manual tag scans use the release gate and report under the selected tag. Scanner errors and missing inventory fail either scan. Runtime version and Brotli checks cover embedded binaries separately.
 
 ## 5. Prepublish Build Strategy
 - `scripts/release/prepublish.mjs` standardizes release artifacts.

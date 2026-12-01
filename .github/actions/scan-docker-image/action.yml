@@ -1,5 +1,5 @@
 name: Scan Docker image
-description: Inventory image vulnerabilities, publish reports, and reject fixable high-severity findings
+description: Inventory image vulnerabilities, publish reports, and apply the selected failure policy
 
 inputs:
   image-ref:
@@ -13,6 +13,12 @@ inputs:
     required: true
   ref:
     description: Git ref for GitHub code scanning
+    required: false
+  mode:
+    description: Use the release gate or compare scheduled scan findings
+    default: release
+  baseline-report:
+    description: Path to the previous scheduled scan's JSON report, when available
     required: false
 
 runs:
@@ -83,7 +89,9 @@ runs:
       shell: bash
       env:
         IMAGE_REF: ${{ inputs.image-ref }}
-      run: node scripts/ci/report-image-security.mjs image-security-report/results.json "$IMAGE_REF"
+        REPORT_MODE: ${{ inputs.mode }}
+        BASELINE_REPORT: ${{ inputs.baseline-report }}
+      run: node scripts/ci/report-image-security.mjs image-security-report/results.json "$IMAGE_REF" "$REPORT_MODE" "$BASELINE_REPORT"
 
     - name: Upload full vulnerability reports
       if: always() && steps.scan.outcome == 'success'
@@ -104,8 +112,15 @@ runs:
         sha: ${{ github.sha }}
 
     - name: Reject fixable high-severity vulnerabilities
-      if: always() && steps.report.outcome == 'success' && steps.report.outputs.blocking_count != '0'
+      if: always() && inputs.mode == 'release' && steps.report.outcome == 'success' && steps.report.outputs.blocking_count != '0'
       shell: bash
       run: |
         echo '::error::Image contains fixable HIGH/CRITICAL vulnerabilities. See the job summary and report artifact; update the affected image or dependencies before publishing release tags.'
+        exit 1
+
+    - name: Alert on changed vulnerabilities in the published image
+      if: always() && inputs.mode == 'scheduled' && steps.report.outcome == 'success' && steps.report.outputs.alert_count != '0'
+      shell: bash
+      run: |
+        echo '::error::The published image has new or escalated high-severity findings or a newly available fix. See the job summary for the changes.'
         exit 1

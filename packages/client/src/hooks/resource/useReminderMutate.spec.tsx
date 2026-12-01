@@ -115,4 +115,51 @@ describe('useReminderMutate', () => {
         });
         expect(invalidateSpy.mock.invocationCallOrder[0]).toBeLessThan(onSuccess.mock.invocationCallOrder[0]);
     });
+
+    it('reports a failed completion Undo without claiming success or invalidating again', async () => {
+        vi.mocked(updateReminder)
+            .mockResolvedValueOnce({ type: 'success' } as never)
+            .mockRejectedValueOnce(new Error('Unable to reopen'));
+        const { result, invalidateSpy } = renderReminderMutate();
+        await act(async () => {
+            await result.current.onUpdate('reminder-3', 'note-7', { completed: true });
+        });
+        const undo = mockToast.mock.calls[0]?.[1]?.action;
+        expect(undo.label).toBe('Undo');
+
+        await act(async () => {
+            await undo.onClick();
+        });
+
+        expect(updateReminder).toHaveBeenLastCalledWith({ id: 'reminder-3', completed: false });
+        expect(mockToast).toHaveBeenLastCalledWith('Unable to reopen');
+        expect(invalidateSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('reports a failed postpone without showing Undo or invalidating unchanged data', async () => {
+        vi.mocked(updateReminder).mockResolvedValue({
+            type: 'error',
+            errors: [{ message: 'Unable to postpone' }],
+        } as never);
+        const { result, invalidateSpy } = renderReminderMutate();
+        let success: boolean | undefined;
+
+        await act(async () => {
+            success = await result.current.onPostpone(
+                {
+                    id: 'reminder-3',
+                    noteId: 7,
+                    reminderDate: String(Date.now()),
+                    completed: false,
+                    createdAt: '',
+                    updatedAt: '',
+                },
+                'hour',
+            );
+        });
+
+        expect(success).toBe(false);
+        expect(mockToast).toHaveBeenCalledExactlyOnceWith('Unable to postpone');
+        expect(invalidateSpy).not.toHaveBeenCalled();
+    });
 });

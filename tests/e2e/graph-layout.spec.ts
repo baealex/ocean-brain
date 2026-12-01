@@ -143,7 +143,7 @@ for (const scenario of [
         await expect(search).toHaveAttribute('placeholder', 'Find a note');
         await expect(search).toHaveCSS('height', '44px');
         await expect(page.getByRole('button', { name: /Explore areas/ })).toHaveCount(0);
-        await expect(canvas).toHaveCSS('background-color', scenario.theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(24, 24, 27)');
+        await expect(canvas).toHaveCSS('background-color', scenario.theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(36, 36, 40)');
         let mapBounds = await canvas.boundingBox();
         const cardBounds = await canvas.locator("..").boundingBox();
         const zoomBounds = await page.getByRole('group', { name: 'Graph zoom' }).boundingBox();

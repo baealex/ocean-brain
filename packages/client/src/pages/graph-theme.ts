@@ -57,17 +57,17 @@ const LIGHT_THEME: GraphTheme = {
 };
 
 const DARK_THEME: GraphTheme = {
-    ...createClusterPalette(['#57abff', '#a1a1aa', '#90aea4', '#f19aa9'], '#a1a1aa'),
-    background: '#18181b',
-    nodeStroke: '#18181b',
+    ...createClusterPalette(['#57abff', '#9a9aa3', '#90aea4', '#f19aa9'], '#9a9aa3'),
+    background: '#242428',
+    nodeStroke: '#242428',
     nodeSelectedStroke: '#57abff',
-    nodeConnectedStroke: '#71717a',
-    labelBackground: 'rgba(24,24,27,0.96)',
-    labelText: '#f4f4f5',
+    nodeConnectedStroke: '#75757f',
+    labelBackground: 'rgba(36,36,40,0.96)',
+    labelText: '#e4e4e7',
     labelFontFamily: 'Pretendard, system-ui, sans-serif',
-    linkIdle: 'rgba(161,161,170,0.34)',
+    linkIdle: 'rgba(154,154,163,0.34)',
     linkConnected: '#57abff',
-    linkDimmed: 'rgba(161,161,170,0.08)',
+    linkDimmed: 'rgba(154,154,163,0.08)',
 };
 
 export function getGraphTheme(theme: Theme): GraphTheme {

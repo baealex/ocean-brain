@@ -26,7 +26,7 @@ export const CalendarMonthNavigation = ({
                 Today
             </Button>
         ) : null}
-        <div className="flex rounded-md min-[641px]:bg-elevated min-[641px]:shadow-(--surface-shadow)">
+        <div className="flex rounded-md bg-elevated shadow-(--surface-shadow)">
             <Button type="button" variant="ghost" size="icon-toolbar" aria-label="Previous month" onClick={onPrevMonth}>
                 <Icon.ChevronLeft width={18} height={18} aria-hidden="true" />
             </Button>

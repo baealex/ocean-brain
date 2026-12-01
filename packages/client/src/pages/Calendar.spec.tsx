@@ -159,7 +159,7 @@ describe('<Calendar />', () => {
         const router = await renderPage('/calendar?year=2026&month=6&type=create');
 
         expect(screen.getByRole('heading', { level: 1, name: 'June 2026' })).toBeInTheDocument();
-        await user.click(screen.getByRole('button', { name: 'Note date' }));
+        await user.click(screen.getByRole('button', { name: /^Note date/ }));
         await user.keyboard('{ArrowDown}');
 
         await waitFor(() =>
@@ -173,6 +173,6 @@ describe('<Calendar />', () => {
 
         await user.keyboard('{Escape}');
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Note date' })).toHaveFocus();
+        expect(screen.getByRole('button', { name: /^Note date/ })).toHaveFocus();
     });
 });

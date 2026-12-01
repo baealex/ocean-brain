@@ -1,5 +1,5 @@
 import * as Popover from '@radix-ui/react-popover';
-import { useId, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 
 import * as Icon from '~/components/icon';
 import { Button, Text } from '~/components/ui';
@@ -35,10 +35,11 @@ interface Props {
     onTypeChange: (type: CalendarDisplayType) => void;
 }
 
+const mobileBoundary = 'max-[641px]:bg-elevated max-[641px]:shadow-(--surface-shadow)';
+
 export const CalendarHeader = ({ month, year, type, onPrevMonth, onNextMonth, onToday, onTypeChange }: Props) => {
     const [isDateOpen, setIsDateOpen] = useState(false);
     const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
-    const dateValueId = useId();
     const dateLabel = DATE_OPTIONS.find((option) => option.value === type)?.label;
 
     return (
@@ -51,14 +52,25 @@ export const CalendarHeader = ({ month, year, type, onPrevMonth, onNextMonth, on
                 onPrevMonth={onPrevMonth}
                 onNextMonth={onNextMonth}
             />
-            <div className="col-span-2 row-start-2 flex items-center gap-1 min-[641px]:order-2 min-[641px]:ml-auto min-[641px]:gap-2">
-                <Button type="button" variant="ghost" size="toolbar" className="min-[641px]:order-2" onClick={onToday}>
+            <div className="col-span-2 row-start-2 flex items-center gap-2 min-[641px]:order-2 min-[641px]:ml-auto">
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="toolbar"
+                    className={`min-[641px]:order-2 ${mobileBoundary}`}
+                    onClick={onToday}
+                >
                     Today
                 </Button>
                 <Popover.Root open={isDateOpen} onOpenChange={setIsDateOpen}>
                     <Popover.Trigger asChild>
-                        <Button variant="ghost" size="toolbar" aria-label="Note date" aria-describedby={dateValueId}>
-                            <span id={dateValueId}>{dateLabel}</span>
+                        <Button
+                            variant="ghost"
+                            size="toolbar"
+                            className={mobileBoundary}
+                            aria-label={`Note date: ${dateLabel}`}
+                        >
+                            <span>{dateLabel}</span>
                             <Icon.ChevronDown size={14} aria-hidden="true" />
                         </Button>
                     </Popover.Trigger>

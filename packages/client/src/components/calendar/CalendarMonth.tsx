@@ -39,7 +39,6 @@ export const CalendarMonth = ({ days, type, isLoading, selectedDayKey, onSelecte
                         month={day.month}
                         day={day.day}
                         isCurrentMonth={day.isCurrentMonth}
-                        isSunday={day.isSunday}
                         isToday={day.isToday}
                         isSelected={day.key === selectedDayKey}
                         isPast={day.isPast}

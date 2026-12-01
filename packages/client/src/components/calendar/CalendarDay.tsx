@@ -12,7 +12,6 @@ interface Props {
     month: number;
     day: number;
     isCurrentMonth: boolean;
-    isSunday: boolean;
     isToday: boolean;
     isSelected: boolean;
     isPast: boolean;

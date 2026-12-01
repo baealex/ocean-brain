@@ -113,7 +113,7 @@ export const CalendarDayView = ({
                         ) : null}
                     </div>
 
-                    <div className="hidden flex-col lg:flex">
+                    <div className="hidden flex-col min-[1024px]:flex">
                         {previewItems.map((item) => (
                             <span
                                 key={item.key}

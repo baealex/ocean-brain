@@ -14,7 +14,6 @@ describe('<CalendarDay />', () => {
                 month={4}
                 day={2}
                 isCurrentMonth
-                isSunday={false}
                 isToday={false}
                 isSelected={false}
                 isPast={false}
@@ -58,7 +57,6 @@ describe('<CalendarDay />', () => {
                 month={3}
                 day={29}
                 isCurrentMonth={false}
-                isSunday
                 isToday={false}
                 isSelected={false}
                 isPast
@@ -82,7 +80,6 @@ describe('<CalendarDay />', () => {
                 month={12}
                 day={3}
                 isCurrentMonth
-                isSunday={false}
                 isToday={false}
                 isSelected
                 isPast={false}
@@ -107,7 +104,7 @@ describe('<CalendarDay />', () => {
         expect(dots[1]).toHaveClass('bg-fg-tertiary');
         expect(dots[2]).toHaveClass('bg-accent-primary');
         expect(dots[0].parentElement?.textContent).toBe('');
-        expect(screen.getByText('3')).toHaveClass('max-[640px]:bg-accent-soft-primary');
+        expect(screen.getByText('3')).toHaveClass('max-[641px]:bg-accent-soft-primary');
         expect(dayButton).not.toHaveClass('bg-accent-soft-primary');
     });
 
@@ -121,7 +118,6 @@ describe('<CalendarDay />', () => {
                 month={12}
                 day={1}
                 isCurrentMonth
-                isSunday={false}
                 isToday
                 isSelected={isSelected}
                 isPast={false}
@@ -134,9 +130,9 @@ describe('<CalendarDay />', () => {
         expect(screen.getByRole('button')).toHaveAttribute('aria-current', 'date');
         expect(screen.getByText('1')).toHaveClass('size-8', 'bg-accent-primary', 'text-fg-on-filled');
         if (isSelected) {
-            expect(screen.getByText('1')).toHaveClass('max-[640px]:ring-2', 'max-[640px]:ring-accent-soft-primary');
+            expect(screen.getByText('1')).toHaveClass('max-[641px]:ring-2', 'max-[641px]:ring-accent-soft-primary');
         } else {
-            expect(screen.getByText('1')).not.toHaveClass('max-[640px]:ring-2');
+            expect(screen.getByText('1')).not.toHaveClass('max-[641px]:ring-2');
         }
     });
 });

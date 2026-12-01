@@ -34,7 +34,7 @@ export default function InfiniteListFooter({
         focusFromIndexRef.current = null;
         const items = Array.from(listRef.current?.children ?? []);
         const target = items[Math.min(index, items.length - 1)];
-        target?.querySelector<HTMLElement>('a[href]')?.focus();
+        target?.querySelector<HTMLElement>('a[href], button:not([disabled]), [tabindex="0"]')?.focus();
     }, [hasNextPage, isFetchNextPageError, isFetchingNextPage, listRef, loadedCount]);
 
     useEffect(() => {

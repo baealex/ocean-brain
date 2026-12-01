@@ -73,6 +73,7 @@ export const queryKeys = {
             ] as const,
         filteredListPages: (params: FetchNoteListParams) => ['notes', 'list', 'filtered-pages', params] as const,
         tagListAll: () => ['notes', 'tag-list'] as const,
+        tagListPages: (params: FetchTagNotesParams) => ['notes', 'tag-list', 'pages', params] as const,
         tagList: (params: FetchTagNotesParams = {}) =>
             [
                 'notes',
@@ -146,6 +147,7 @@ export const queryKeys = {
     },
     tags: {
         all: () => ['tags'] as const,
+        listPages: (params: FetchTagsParams) => ['tags', 'list', 'pages', params] as const,
         list: (params: FetchTagsParams = {}) =>
             [
                 'tags',

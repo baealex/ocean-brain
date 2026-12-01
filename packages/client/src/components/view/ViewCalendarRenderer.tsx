@@ -215,7 +215,7 @@ export default function ViewCalendarRenderer({
                                             ? 'bg-subtle text-fg-tertiary'
                                             : isSelected
                                               ? 'bg-accent-soft-primary'
-                                              : 'bg-surface hover:bg-hover-subtle'
+                                              : 'bg-surface hover:bg-subtle'
                                     }
                                     dayNumberClassName={
                                         day.isToday

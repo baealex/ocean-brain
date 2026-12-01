@@ -342,7 +342,7 @@ const BoardColumn = ({
                     <Text
                         as="span"
                         variant="meta"
-                        tone="tertiary"
+                        tone="secondary"
                         aria-label={totalCount === undefined ? 'Card count loading' : `${totalCount} cards`}
                         className="min-w-6 text-center tabular-nums"
                     >
@@ -361,7 +361,7 @@ const BoardColumn = ({
                 {!shouldLoad ? (
                     <button
                         type="button"
-                        className="focus-ring-soft flex min-h-28 items-center justify-center rounded-lg px-3 text-sm text-fg-tertiary outline-none hover:bg-elevated"
+                        className="focus-ring-soft flex min-h-28 items-center justify-center rounded-lg px-3 text-sm text-fg-secondary outline-none hover:bg-elevated"
                         onClick={() => setShouldLoad(true)}
                     >
                         Load cards
@@ -388,7 +388,7 @@ const BoardColumn = ({
                     </div>
                 ) : notes.length === 0 ? (
                     <div className="flex min-h-28 items-center justify-center rounded-lg px-3 text-center">
-                        <Text as="p" variant="meta" tone="tertiary">
+                        <Text as="p" variant="meta" tone="secondary">
                             {readOnly ? 'No matching notes' : 'Drop a note here'}
                         </Text>
                     </div>

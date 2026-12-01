@@ -63,7 +63,7 @@ function SortableViewGroup({ group, isActive, onSelect, readOnly = false }: Sort
                 onClick={onSelect}
             >
                 <span className="min-w-0 flex-1 truncate">{group.title}</span>
-                <span className="min-w-4 shrink-0 text-center text-label text-fg-tertiary">{group.views.length}</span>
+                <span className="min-w-4 shrink-0 text-center text-label text-fg-secondary">{group.views.length}</span>
             </button>
         </div>
     );

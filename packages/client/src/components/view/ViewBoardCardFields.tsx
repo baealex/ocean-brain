@@ -9,7 +9,7 @@ import ViewChip from './ViewChip';
 import ViewPropertyChip from './ViewPropertyChip';
 
 const AUTOMATIC_CARD_PROPERTY_LIMIT = 3;
-const VISIBLE_CARD_TAG_LIMIT = 3;
+const VISIBLE_CARD_TAG_LIMIT = 2;
 
 const resolveBoardCardProperties = (view: View, note: ViewBoardNote): NoteProperty[] => {
     const groupPropertyKey = view.displayOptions.boardGroupByPropertyKey;
@@ -70,24 +70,12 @@ const ViewBoardCardFields = ({ view, note }: { view: View; note: ViewBoardNote }
 
         return [];
     });
-    const dates = columns.flatMap((column) => {
-        if (column === 'createdAt') {
-            return [`Created ${timeSince(Number(note.createdAt))}`];
-        }
-
-        if (column === 'updatedAt') {
-            return [`Updated ${timeSince(Number(note.updatedAt))}`];
-        }
-
-        return [];
-    });
-
     return (
         <>
             {badges.length > 0 ? <div className="mt-2 flex flex-wrap gap-1.5">{badges}</div> : null}
-            {dates.length > 0 ? (
-                <Text as="p" variant="meta" tone="tertiary" className="mt-2">
-                    {dates.join(' · ')}
+            {columns.includes('updatedAt') ? (
+                <Text as="p" variant="label" tone="tertiary" className="mt-2">
+                    Updated {timeSince(Number(note.updatedAt))}
                 </Text>
             ) : null}
         </>

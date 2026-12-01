@@ -399,7 +399,7 @@ const ViewTableRenderer = ({
                             <Text
                                 as="div"
                                 variant="body"
-                                weight={compact ? 'medium' : 'semibold'}
+                                weight="regular"
                                 className={classNames(
                                     'min-w-0',
                                     compact ? 'line-clamp-1' : 'line-clamp-2 sm:line-clamp-1',
@@ -408,7 +408,7 @@ const ViewTableRenderer = ({
                                 <Link
                                     to={NOTE_ROUTE}
                                     params={{ id: note.id }}
-                                    className="focus-ring-soft rounded-[6px] outline-none transition-colors hover:text-fg-default/80"
+                                    className="focus-ring-soft rounded-[6px] outline-none transition-colors hover:text-fg-default/80 max-[999px]:inline-flex max-[999px]:min-h-10 max-[999px]:items-center"
                                 >
                                     {note.title || 'Untitled'}
                                 </Link>
@@ -432,7 +432,7 @@ const ViewTableRenderer = ({
 
     if (isError) {
         return (
-            <div className={compact ? 'px-2 py-3' : 'px-5 py-4 max-[540px]:px-4'}>
+            <div className={compact ? 'py-3' : 'py-4'}>
                 <Text as="p" variant="body" weight="semibold">
                     Failed to load this table
                 </Text>
@@ -450,7 +450,7 @@ const ViewTableRenderer = ({
 
     if (notes.length === 0) {
         return (
-            <div className={compact ? 'px-2 py-3' : 'px-5 py-5 max-[540px]:px-4'}>
+            <div className={compact ? 'py-3' : 'py-5'}>
                 <Text as="p" variant="body" weight="semibold">
                     No rows yet
                 </Text>

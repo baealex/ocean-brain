@@ -63,7 +63,7 @@ const LinkedViewPanel = ({ viewId, viewTitle, editable, onSelect, onRemove }: Li
     };
     const actions = (
         <Dropdown
-            button={<MoreButton label="Linked view actions" />}
+            button={<MoreButton label="Linked view actions" className="min-h-11 min-w-11" />}
             items={[
                 { name: 'Open view in Views', onClick: openView },
                 ...(editable

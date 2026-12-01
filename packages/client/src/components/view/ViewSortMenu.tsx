@@ -42,8 +42,8 @@ const ViewSortMenu = ({
                     type="button"
                     className={
                         compact
-                            ? 'focus-ring-soft inline-flex size-8 items-center justify-center rounded-md bg-elevated text-fg-secondary hover:bg-hover-subtle max-[999px]:size-10 disabled:pointer-events-none disabled:opacity-50'
-                            : 'soft-chip focus-ring-soft min-h-8 gap-1.5 hover:bg-emphasis max-[999px]:min-h-10 disabled:pointer-events-none disabled:opacity-50'
+                            ? 'focus-ring-soft inline-flex size-11 items-center justify-center rounded-md bg-elevated text-fg-secondary hover:bg-hover-subtle disabled:pointer-events-none disabled:opacity-50'
+                            : 'soft-chip focus-ring-soft min-h-11 gap-1.5 hover:bg-emphasis disabled:pointer-events-none disabled:opacity-50'
                     }
                     aria-label={`Sort: ${label}`}
                     title={label}

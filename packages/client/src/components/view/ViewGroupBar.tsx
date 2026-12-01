@@ -9,13 +9,14 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import classNames from 'classnames';
+import type { ReactNode } from 'react';
 
 import * as Icon from '~/components/icon';
 import { Button } from '~/components/shared';
 import type { ViewGroup } from '~/models/view.model';
 
 const groupChromeClassName =
-    'group flex h-10 max-w-[72vw] shrink-0 items-center rounded-md transition-colors sm:max-w-[176px]';
+    'group flex h-11 max-w-[72vw] shrink-0 items-center rounded-md transition-colors sm:max-w-[176px]';
 const groupTriggerClassName =
     'focus-ring-soft inline-flex h-full min-w-0 flex-1 touch-pan-x items-center gap-1 rounded-md px-3 text-meta outline-none transition-colors';
 
@@ -76,6 +77,7 @@ interface ViewGroupBarProps {
     onSelectGroup: (group: ViewGroup) => void | Promise<void>;
     onReorderGroups: (event: DragEndEvent) => void | Promise<void>;
     onCreateGroup: () => void;
+    actions?: ReactNode;
 }
 
 export default function ViewGroupBar({
@@ -85,6 +87,7 @@ export default function ViewGroupBar({
     onSelectGroup,
     onReorderGroups,
     onCreateGroup,
+    actions,
 }: ViewGroupBarProps) {
     const sensors = useSensors(
         useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
@@ -92,46 +95,47 @@ export default function ViewGroupBar({
     );
 
     return (
-        <div className="min-w-0">
-            <DndContext
-                sensors={sensors}
-                collisionDetection={closestCenter}
-                modifiers={[restrictToHorizontalAxis]}
-                autoScroll={false}
-                onDragEnd={(event) => void onReorderGroups(event)}
-            >
-                <div className="flex items-center gap-1">
-                    <SortableContext items={groups.map((group) => group.id)} strategy={horizontalListSortingStrategy}>
-                        <div
-                            role="tablist"
-                            aria-label="View groups"
-                            className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        <div className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg bg-subtle p-1">
+            <div className="min-w-0 flex-1 basis-40">
+                <DndContext
+                    sensors={sensors}
+                    collisionDetection={closestCenter}
+                    modifiers={[restrictToHorizontalAxis]}
+                    autoScroll={false}
+                    onDragEnd={(event) => void onReorderGroups(event)}
+                >
+                    <div className="flex items-center gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                        <SortableContext
+                            items={groups.map((group) => group.id)}
+                            strategy={horizontalListSortingStrategy}
                         >
-                            {groups.map((group) => (
-                                <SortableViewGroup
-                                    readOnly={readOnly}
-                                    key={group.id}
-                                    group={group}
-                                    isActive={group.id === activeGroupId}
-                                    onSelect={() => void onSelectGroup(group)}
-                                />
-                            ))}
-                        </div>
-                    </SortableContext>
-                    <Button
-                        type="button"
-                        disabled={readOnly}
-                        aria-label="New view group"
-                        variant="ghost"
-                        size="sm"
-                        className="shrink-0"
-                        onClick={onCreateGroup}
-                    >
-                        <span className="max-[540px]:sr-only">New view group</span>
-                        <Icon.Plus className="size-4 shrink-0" />
-                    </Button>
-                </div>
-            </DndContext>
+                            <div role="tablist" aria-label="View groups" className="flex shrink-0 items-center gap-1">
+                                {groups.map((group) => (
+                                    <SortableViewGroup
+                                        readOnly={readOnly}
+                                        key={group.id}
+                                        group={group}
+                                        isActive={group.id === activeGroupId}
+                                        onSelect={() => void onSelectGroup(group)}
+                                    />
+                                ))}
+                            </div>
+                        </SortableContext>
+                        <Button
+                            type="button"
+                            disabled={readOnly}
+                            aria-label="New view group"
+                            variant="ghost"
+                            size="icon"
+                            className="min-h-11 min-w-11 shrink-0"
+                            onClick={onCreateGroup}
+                        >
+                            <Icon.Plus className="size-4 shrink-0" />
+                        </Button>
+                    </div>
+                </DndContext>
+            </div>
+            {actions ? <div className="ml-auto flex shrink-0 items-center gap-1">{actions}</div> : null}
         </div>
     );
 }

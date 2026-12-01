@@ -162,16 +162,15 @@ const BoardCard = ({ view, note, column, columns, isMoving, onMove, readOnly }: 
                     </button>
                 ) : null}
                 <div className="min-w-0 flex-1">
-                    <Text as="div" variant="body" weight="semibold" tracking="tight" className="leading-[1.4]">
+                    <Text as="div" variant="body" weight="bold" tracking="tight">
                         <Link
                             to={NOTE_ROUTE}
                             params={{ id: note.id }}
-                            className="line-clamp-2 transition-colors hover:text-fg-default/80"
+                            className="focus-ring-soft line-clamp-2 rounded-sm outline-none transition-colors hover:text-fg-default/80 max-[999px]:min-h-10"
                         >
                             {note.title || 'Untitled'}
                         </Link>
                     </Text>
-                    <ViewBoardCardFields view={view} note={note} />
                 </div>
                 {!readOnly ? (
                     <Dropdown
@@ -185,6 +184,7 @@ const BoardCard = ({ view, note, column, columns, isMoving, onMove, readOnly }: 
                     />
                 ) : null}
             </div>
+            <ViewBoardCardFields view={view} note={note} />
         </article>
     );
 };
@@ -673,7 +673,7 @@ const ViewBoardRenderer = ({
             <div
                 ref={scrollRootRef}
                 data-scroll-restoration-id={`view-board-${view.id}`}
-                className="overflow-x-auto overscroll-x-contain px-5 pb-4 [scrollbar-gutter:stable] max-[540px]:px-4"
+                className="overflow-x-auto overscroll-x-contain [scrollbar-gutter:stable]"
                 aria-label={`Board grouped by ${groupProperty.name}`}
             >
                 <div className="flex min-w-max items-stretch gap-3 pb-1">

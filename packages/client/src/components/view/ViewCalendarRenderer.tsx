@@ -160,7 +160,7 @@ export default function ViewCalendarRenderer({
 
     return (
         <div className="flex min-h-0 flex-1 flex-col">
-            <div className="flex flex-col gap-3 px-5 pb-3 max-[540px]:px-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3 pb-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
                     <Text as="h3" variant="subheading" weight="semibold" tracking="tight">
                         {monthLabel}
@@ -178,7 +178,7 @@ export default function ViewCalendarRenderer({
             </div>
 
             {isError ? (
-                <div className="m-4 rounded-lg bg-subtle p-4">
+                <div className="rounded-lg bg-subtle p-4">
                     <Text as="p" variant="body" weight="semibold">
                         Failed to load this calendar
                     </Text>
@@ -192,7 +192,7 @@ export default function ViewCalendarRenderer({
                     </div>
                 </div>
             ) : (
-                <div className="min-w-0 px-5 pb-4 max-[540px]:px-4">
+                <div className="min-w-0 pb-4">
                     <CalendarGrid variant="quiet" isLoading={isPending} ariaLabel={`${monthLabel} note calendar`}>
                         {days.map((day) => {
                             const isSelected = day.key === selectedDayKey;

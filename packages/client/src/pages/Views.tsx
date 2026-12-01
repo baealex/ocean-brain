@@ -649,7 +649,7 @@ export default function Views() {
                             </div>
                         </Empty>
                     ) : (
-                        <div className="flex flex-col gap-5">
+                        <div className="flex flex-col gap-6">
                             <ViewGroupBar
                                 readOnly={readOnly}
                                 groups={workspace.groups}
@@ -657,29 +657,31 @@ export default function Views() {
                                 onSelectGroup={handleSelectGroup}
                                 onReorderGroups={handleGroupDragEnd}
                                 onCreateGroup={() => setGroupDialogState({ mode: 'create' })}
-                            />
-
-                            {activeGroup && (
-                                <div className="flex flex-col gap-5">
-                                    <div className="flex flex-wrap items-center justify-between gap-3">
-                                        <div className="min-w-0">
-                                            <Text as="h2" variant="heading" weight="bold" tracking="tight" truncate>
-                                                {activeGroup.title}
-                                            </Text>
-                                        </div>
-                                        <div className="inline-flex flex-wrap items-center gap-2 self-start sm:self-center">
+                                actions={
+                                    activeGroup ? (
+                                        <>
                                             <Button
                                                 type="button"
                                                 variant="raised"
                                                 size="sm"
+                                                className="min-h-11"
                                                 disabled={readOnly}
                                                 onClick={() => setViewDialogState({ mode: 'create' })}
                                             >
                                                 <Icon.Plus className="h-4 w-4" />
-                                                Add view
+                                                <span className="max-[540px]:sr-only">Add view</span>
+                                                <span aria-hidden="true" className="hidden max-[540px]:inline">
+                                                    View
+                                                </span>
                                             </Button>
                                             <Dropdown
-                                                button={<MoreButton label="View group actions" disabled={readOnly} />}
+                                                button={
+                                                    <MoreButton
+                                                        label="View group actions"
+                                                        className="min-h-11 min-w-11"
+                                                        disabled={readOnly}
+                                                    />
+                                                }
                                                 items={[
                                                     ...(activeGroupIndex > 0
                                                         ? [
@@ -713,8 +715,14 @@ export default function Views() {
                                                     },
                                                 ]}
                                             />
-                                        </div>
-                                    </div>
+                                        </>
+                                    ) : null
+                                }
+                            />
+
+                            {activeGroup && (
+                                <div className="flex flex-col gap-6">
+                                    <h2 className="sr-only">{activeGroup.title}</h2>
 
                                     {activeGroup.views.length === 0 ? (
                                         <Empty title="Add the first view to this group">
@@ -741,7 +749,7 @@ export default function Views() {
                                                     items={activeGroup.views.map((view) => view.id)}
                                                     strategy={verticalListSortingStrategy}
                                                 >
-                                                    <div className="flex flex-col gap-4">
+                                                    <div className="flex flex-col gap-6">
                                                         {activeGroup.views.map((view, index) => (
                                                             <SortableView
                                                                 readOnly={readOnly}

@@ -444,6 +444,12 @@ html.dark {
         color: var(--fg-tertiary);
     }
 
+    .note-card > .note-footer {
+        box-sizing: content-box;
+        margin-top: auto;
+        padding-top: 16px;
+    }
+
     .soft-chip {
         display: inline-flex;
         max-width: 100%;
@@ -538,6 +544,10 @@ html.dark {
             min-height: 40px;
             margin-top: 8px;
         }
+
+        .note-card > .note-footer {
+            padding-top: 8px;
+        }
     }
 
     @media (max-width: 540px) {
@@ -628,4 +638,24 @@ html.dark {
 
 .legend-dot {
     background: var(--legend-color);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
+    background: var(--elevated);
+    border-color: var(--border-secondary);
+    color: var(--fg-default);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button] {
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 8px;
+    background: var(--accent-soft-primary);
+    color: var(--accent-primary);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button]:focus-visible {
+    box-shadow: 0 0 0 2px var(--border-focus);
 }

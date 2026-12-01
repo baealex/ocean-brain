@@ -438,14 +438,14 @@ describe('<Trash />', () => {
         const user = userEvent.setup();
         await renderPage(SETTINGS_TRASH_ROUTE, true);
         await user.click(await screen.findByRole('button', { name: 'Load more notes' }));
-        await screen.findByRole('button', { name: 'Deleted note 25' });
-        const article = screen.getByRole('button', { name: 'Deleted note 0' }).closest('article')!;
+        await screen.findByText('Deleted note 25');
+        const article = screen.getByText('Deleted note 0').closest('article')!;
 
         await user.click(within(article).getByRole('button', { name: 'Delete now' }));
         await user.click(await screen.findByRole('button', { name: 'OK' }));
 
-        await waitFor(() => expect(screen.queryByRole('button', { name: 'Deleted note 0' })).not.toBeInTheDocument());
-        expect(screen.getByRole('button', { name: 'Deleted note 25' })).toBeVisible();
+        await waitFor(() => expect(screen.queryByText('Deleted note 0')).not.toBeInTheDocument());
+        expect(screen.getByText('Deleted note 25')).toBeVisible();
         expect(screen.getByText('25 notes')).toBeVisible();
         expect(screen.getByText('25 of 25 notes loaded')).toBeInTheDocument();
         expect(vi.mocked(fetchTrashedNotes).mock.calls.map(([params]) => params?.offset)).toEqual([0, 25, 0]);

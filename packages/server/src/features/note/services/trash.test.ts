@@ -3,9 +3,21 @@ import test from 'node:test';
 
 import { createNoteTrashService, NoteRestoreConflictError } from './trash.js';
 
-test('note trash service moves a live note to trash and returns a summary', async () => {
+test('note trash service returns a preview without the repeated title or tags when moving a note to trash', async () => {
     const movedIds: number[] = [];
     const content = JSON.stringify([
+        {
+            type: 'heading',
+            content: [{ type: 'text', text: 'Temp note', styles: {} }],
+        },
+        {
+            type: 'paragraph',
+            content: [
+                { type: 'tag', props: { tag: '@temp' } },
+                { type: 'text', text: ' ', styles: {} },
+                { type: 'tag', props: { tag: '@cleanup' } },
+            ],
+        },
         {
             id: 'paragraph-1',
             type: 'paragraph',
@@ -248,6 +260,10 @@ test('note trash service returns full markdown content for a trashed note', asyn
                             text: 'Full deleted body',
                             styles: {},
                         },
+                        {
+                            type: 'tag',
+                            props: { tag: '@archive' },
+                        },
                     ],
                     children: [],
                 },
@@ -280,6 +296,53 @@ test('note trash service returns full markdown content for a trashed note', asyn
 
     assert.equal(note?.id, '14');
     assert.match(note?.contentAsMarkdown ?? '', /Full deleted body/);
+    assert.match(note?.contentAsMarkdown ?? '', /\[@archive\]/);
+    assert.equal(note?.contentPreview, 'Full deleted body');
+});
+
+test('trash previews preserve their own length limit and ellipsis', async () => {
+    const bodies = ['x'.repeat(239), 'x'.repeat(240), 'x'.repeat(241), `${'x'.repeat(239)} remainder`];
+    const service = createNoteTrashService({
+        countDeletedNotes: async () => bodies.length,
+        findDeletedNote: async () => null,
+        findLiveNote: async () => null,
+        listDeletedNotes: async () =>
+            bodies.map((body, id) => ({
+                id,
+                title: 'Deleted note',
+                content: JSON.stringify([
+                    { type: 'heading', content: [{ type: 'text', text: 'Deleted note', styles: {} }] },
+                    { type: 'paragraph', content: [{ type: 'tag', props: { tag: '@archive' } }] },
+                    { type: 'paragraph', content: [{ type: 'text', text: body, styles: {} }] },
+                ]),
+                createdAt: new Date('2026-03-01T00:00:00.000Z'),
+                updatedAt: new Date('2026-03-10T12:00:00.000Z'),
+                deletedAt: new Date('2026-03-31T01:00:00.000Z'),
+                pinned: false,
+                order: 0,
+                layout: 'wide',
+                tags: [{ name: '@archive' }],
+                reminders: [],
+            })),
+        liveNoteExists: async () => false,
+        moveNoteToTrash: async () => {
+            throw new Error('trash should not run');
+        },
+        purgeDeletedNote: async () => {
+            throw new Error('purge should not run');
+        },
+        purgeExpiredDeletedNotes: async () => 0,
+        restoreDeletedNote: async () => {
+            throw new Error('restore should not run');
+        },
+    });
+
+    const result = await service.listTrashedNotes();
+
+    assert.deepEqual(
+        result.notes.map((note) => note.contentPreview),
+        ['x'.repeat(239), 'x'.repeat(240), `${'x'.repeat(240)}…`, `${'x'.repeat(239)}…`],
+    );
 });
 
 test('note trash service permanently deletes a trashed note', async () => {

@@ -111,6 +111,14 @@ const renderPage = async (
 };
 
 describe('<Reminders />', () => {
+    beforeAll(() => {
+        Object.defineProperties(HTMLElement.prototype, {
+            hasPointerCapture: { configurable: true, value: () => false },
+            setPointerCapture: { configurable: true, value: () => undefined },
+            releasePointerCapture: { configurable: true, value: () => undefined },
+        });
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
         vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
@@ -164,6 +172,29 @@ describe('<Reminders />', () => {
         });
         expect(router.state.location.search).toMatchObject({ scope: 'overdue' });
         expect(new URLSearchParams(router.state.location.searchStr).has('page')).toBe(false);
+    });
+
+    it('refetches with fresh boundaries on focus and visibility without duplicate requests', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date(2026, 5, 23, 10));
+        const router = await renderPage();
+        await screen.findByText('No open reminders');
+        expect(fetchOpenReminderOverview).toHaveBeenCalledTimes(1);
+        vi.setSystemTime(new Date(2026, 5, 24, 11));
+
+        fireEvent.focus(window);
+        fireEvent(document, new Event('visibilitychange'));
+
+        await waitFor(() => expect(fetchOpenReminderOverview).toHaveBeenCalledTimes(2));
+        expect(fetchOpenReminderOverview).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+                now: new Date(2026, 5, 24, 11).toISOString(),
+                tomorrow: new Date(2026, 5, 25).toISOString(),
+            }),
+        );
+        fireEvent.focus(window);
+        expect(fetchOpenReminderOverview).toHaveBeenCalledTimes(2);
+        expect(router.state.location.pathname).toBe('/reminders');
     });
 
     it('switches to completed reminders with reset scope and pagination', async () => {
@@ -384,6 +415,132 @@ describe('<Reminders />', () => {
         expect(updateReminder).toHaveBeenCalledWith({ id: 'reminder-1', completed: true });
         expect(await screen.findByText('No open reminders')).toBeVisible();
         expect(screen.getByText('0 open reminders')).toBeVisible();
+    });
+
+    it('undoes completion on the same reminder without changing its other fields', async () => {
+        const reminder = createReminderFixture();
+        vi.mocked(fetchOpenReminderOverview)
+            .mockResolvedValueOnce({ ...overview(1), overdue: { totalCount: 1, reminders: [reminder] } })
+            .mockResolvedValueOnce(overview())
+            .mockResolvedValue({ ...overview(1), overdue: { totalCount: 1, reminders: [reminder] } });
+        const user = userEvent.setup();
+        await renderPage();
+
+        await user.click(
+            await screen.findByRole('checkbox', { name: 'Complete reminder: Review the launch checklist' }),
+        );
+
+        expect(await screen.findByText('No open reminders')).toBeVisible();
+        const toast = await screen.findByText('Reminder completed');
+        await user.click(within(toast.closest('li')!).getByRole('button', { name: 'Undo' }));
+        expect(updateReminder).toHaveBeenLastCalledWith({ id: reminder.id, completed: false });
+        expect(
+            await screen.findByRole('checkbox', { name: 'Complete reminder: Review the launch checklist' }),
+        ).not.toBeChecked();
+        expect(screen.getByText('High')).toBeVisible();
+        expect(screen.getByRole('time')).toHaveAttribute(
+            'datetime',
+            new Date(Number(reminder.reminderDate)).toISOString(),
+        );
+        expect(updateReminder).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([
+        'API error',
+        'network rejection',
+    ])('checks immediately and rolls back completion after an %s', async (failure) => {
+        vi.mocked(fetchOpenReminderOverview).mockResolvedValue(overview(1));
+        let failSave!: () => void;
+        vi.mocked(updateReminder).mockImplementationOnce(
+            () =>
+                new Promise((resolve, reject) => {
+                    failSave = () =>
+                        failure === 'API error'
+                            ? resolve({ type: 'error', errors: [{ message: 'Unable to complete' }] } as never)
+                            : reject(new Error('Unable to complete'));
+                }),
+        );
+        const user = userEvent.setup();
+        await renderPage();
+        const checkbox = await screen.findByRole('checkbox', {
+            name: 'Complete reminder: Review the launch checklist',
+        });
+
+        await user.click(checkbox);
+
+        expect(checkbox).toBeChecked();
+        expect(checkbox).toBeDisabled();
+        await act(async () => failSave());
+        expect(checkbox).not.toBeChecked();
+        expect(checkbox).toBeEnabled();
+        expect(await screen.findByText('Unable to complete')).toBeVisible();
+        expect(screen.queryByText('Reminder completed')).not.toBeInTheDocument();
+    });
+
+    it.each([
+        { menu: 'In 1 hour', message: 'Moved to 1 hour from now' },
+        { menu: 'Tomorrow 9:00', message: 'Moved to tomorrow 9:00' },
+    ])('postpones with $menu and restores the previous date with Undo', async ({ menu, message }) => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        const now = new Date(2026, 5, 23, 23, 30);
+        vi.setSystemTime(now);
+        const reminder = createReminderFixture();
+        const expectedDate = menu === 'In 1 hour' ? new Date(now.getTime() + 60 * 60_000) : new Date(2026, 5, 24, 9);
+        vi.mocked(fetchOpenReminderOverview)
+            .mockResolvedValueOnce({ ...overview(1), overdue: { totalCount: 1, reminders: [reminder] } })
+            .mockResolvedValueOnce({
+                ...overview(1),
+                overdue: { totalCount: 1, reminders: [{ ...reminder, reminderDate: String(expectedDate.getTime()) }] },
+            })
+            .mockResolvedValue({ ...overview(1), overdue: { totalCount: 1, reminders: [reminder] } });
+        const user = userEvent.setup();
+        await renderPage();
+
+        await user.click(await screen.findByRole('button', { name: 'Reminder actions' }));
+        const menuNames = screen.getAllByRole('menuitem').map((item) => item.textContent);
+        expect(menuNames).toEqual(['In 1 hour', 'Tomorrow 9:00', 'Edit', 'Delete']);
+        await user.click(screen.getByRole('menuitem', { name: menu, exact: true }));
+
+        expect(updateReminder).toHaveBeenCalledWith({ id: reminder.id, reminderDate: expectedDate });
+        expect(screen.queryByRole('dialog', { name: 'Edit Reminder' })).not.toBeInTheDocument();
+        const toast = await screen.findByText(message);
+        await user.click(within(toast.closest('li')!).getByRole('button', { name: 'Undo' }));
+        expect(updateReminder).toHaveBeenLastCalledWith({
+            id: reminder.id,
+            reminderDate: new Date(Number(reminder.reminderDate)),
+        });
+        await waitFor(() =>
+            expect(screen.getByRole('time')).toHaveAttribute(
+                'datetime',
+                new Date(Number(reminder.reminderDate)).toISOString(),
+            ),
+        );
+    });
+
+    it('keeps an edited draft when saving fails and closes after a successful retry', async () => {
+        vi.mocked(fetchOpenReminderOverview).mockResolvedValue(overview(1));
+        vi.mocked(updateReminder).mockResolvedValueOnce({
+            type: 'error',
+            errors: [{ message: 'Save failed' }],
+        } as never);
+        const user = userEvent.setup();
+        await renderPage();
+        await user.click(await screen.findByRole('button', { name: 'Reminder actions' }));
+        await user.click(screen.getByRole('menuitem', { name: 'Edit', exact: true }));
+        const draft = screen.getByPlaceholderText('Enter reminder content (optional)');
+        await user.clear(draft);
+        await user.type(draft, 'Revised draft');
+
+        await user.click(screen.getByRole('button', { name: 'Save', exact: true }));
+
+        expect(await screen.findByText('Save failed')).toBeVisible();
+        expect(screen.getByRole('dialog', { name: 'Edit Reminder' })).toBeVisible();
+        expect(draft).toHaveValue('Revised draft');
+        await user.click(screen.getByRole('button', { name: 'Save', exact: true }));
+        await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit Reminder' })).not.toBeInTheDocument());
+        expect(updateReminder).toHaveBeenLastCalledWith(
+            expect.objectContaining({ id: 'reminder-1', content: 'Revised draft' }),
+        );
     });
 
     it('reopens completed reminders and refreshes the loaded list', async () => {

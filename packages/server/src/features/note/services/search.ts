@@ -20,6 +20,7 @@ export interface NoteSearchProjection {
 
 interface SearchProjectionContext {
     segments: string[];
+    excludeTags?: boolean;
 }
 
 type SearchableJsonNode = Record<string, unknown>;
@@ -73,7 +74,9 @@ const SEARCH_NODE_EXTRACTORS: Record<SearchExtractorNodeType, SearchNodeExtracto
         pushVisibleSegment(context, node.text);
     },
     tag: (node, context) => {
-        pushVisibleProps(context, node.props, ['tag']);
+        if (!context.excludeTags) {
+            pushVisibleProps(context, node.props, ['tag']);
+        }
     },
     reference: (node, context) => {
         pushVisibleProps(context, node.props, ['title']);
@@ -196,8 +199,8 @@ export const parseNoteSearchQuery = (query: string): NoteSearchQuery => {
     };
 };
 
-const extractVisibleSearchText = (node: unknown) => {
-    const context: SearchProjectionContext = { segments: [] };
+const extractVisibleSearchText = (node: unknown, options: { excludeTags?: boolean } = {}) => {
+    const context: SearchProjectionContext = { segments: [], ...options };
 
     collectVisibleSearchSegments(node, context);
 
@@ -214,19 +217,22 @@ export const extractVisibleSearchTextFromContent = (content: string) => {
 
 const NOTE_CONTENT_PREVIEW_MAX_LENGTH = 100;
 
-export const buildNoteContentPreview = (content: string, title = '') => {
+export const extractNoteContentPreviewText = (content: string, title = '') => {
     try {
         const parsed = JSON.parse(content) as unknown;
         const [firstBlock, ...restBlocks] = Array.isArray(parsed) ? parsed : [parsed];
-        const firstText = extractVisibleSearchText(firstBlock);
-        const restText = extractVisibleSearchText(restBlocks);
+        const firstText = extractVisibleSearchText(firstBlock, { excludeTags: true });
+        const restText = extractVisibleSearchText(restBlocks, { excludeTags: true });
         const repeatsTitle = firstText !== '' && normalizeSearchToken(firstText) === normalizeSearchToken(title);
-        const text = repeatsTitle ? restText : normalizeSearchText(`${firstText} ${restText}`);
 
-        return text.slice(0, NOTE_CONTENT_PREVIEW_MAX_LENGTH);
+        return repeatsTitle ? restText : normalizeSearchText(`${firstText} ${restText}`);
     } catch {
         return '';
     }
+};
+
+export const buildNoteContentPreview = (content: string, title = '') => {
+    return extractNoteContentPreviewText(content, title).slice(0, NOTE_CONTENT_PREVIEW_MAX_LENGTH);
 };
 
 export const buildNoteSearchExcerpt = (note: Pick<SearchableNoteLike, 'title' | 'content'>, query: string) => {

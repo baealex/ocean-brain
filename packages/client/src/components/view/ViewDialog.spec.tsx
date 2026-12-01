@@ -120,38 +120,7 @@ describe('<ViewDialog />', () => {
         );
     });
 
-    it('saves the chosen table column order while keeping title visible', async () => {
-        const user = userEvent.setup();
-        const onSubmit = vi.fn();
-        render(
-            <ViewDialog
-                open
-                mode="edit"
-                initialView={createView({ displayType: 'table' })}
-                availableTags={[]}
-                availableProperties={[]}
-                onClose={vi.fn()}
-                onSubmit={onSubmit}
-            />,
-        );
-
-        await user.click(screen.getByText('Table columns', { selector: 'summary' }));
-        await user.click(screen.getByRole('button', { name: 'Actions for Tags column' }));
-        await user.click(screen.getByRole('menuitem', { name: 'Move up' }));
-        await user.click(screen.getByRole('button', { name: 'Save view' }));
-
-        expect(onSubmit).toHaveBeenCalledWith(
-            expect.objectContaining({
-                displayOptions: expect.objectContaining({
-                    tableColumns: ['tags', 'title', 'properties', 'createdAt', 'updatedAt'],
-                }),
-            }),
-        );
-        expect(screen.getByRole('checkbox', { name: 'Show Title column' })).toBeChecked();
-        expect(screen.getByRole('checkbox', { name: 'Show Title column' })).toBeDisabled();
-    });
-
-    it('saves the order of selected property columns', async () => {
+    it('saves table and property column order while keeping title visible', async () => {
         const user = userEvent.setup();
         const onSubmit = vi.fn();
         render(
@@ -173,15 +142,23 @@ describe('<ViewDialog />', () => {
         );
 
         await user.click(screen.getByText('Table columns', { selector: 'summary' }));
+        await user.click(screen.getByRole('button', { name: 'Actions for Tags column' }));
+        await user.click(screen.getByRole('menuitem', { name: 'Move up' }));
         await user.click(screen.getByRole('button', { name: 'Actions for Priority column' }));
         await user.click(screen.getByRole('menuitem', { name: 'Move up' }));
         await user.click(screen.getByRole('button', { name: 'Save view' }));
 
         expect(onSubmit).toHaveBeenCalledWith(
             expect.objectContaining({
-                displayOptions: expect.objectContaining({ tablePropertyKeys: ['priority', 'source'] }),
+                displayOptions: expect.objectContaining({
+                    tableColumns: ['tags', 'title', 'properties', 'createdAt', 'updatedAt'],
+                    tablePropertyKeys: ['priority', 'source'],
+                }),
             }),
         );
+        const titleColumn = screen.getByRole('checkbox', { name: 'Show Title column' });
+        expect(titleColumn).toBeChecked();
+        expect(titleColumn).toBeDisabled();
     });
 
     it('submits a board grouped by the selected property', async () => {

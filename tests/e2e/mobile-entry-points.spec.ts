@@ -38,27 +38,22 @@ test('one tap on the mobile notes list opens a new note ready for its title', as
     expect(runtimeErrors).toEqual([]);
 });
 
-test('the mobile capture button steps aside while the slash menu is open in a note', async ({ page }) => {
+test('the mobile capture button stays clear of editing and returns when the editor loses focus', async ({ page }) => {
     const runtimeErrors = collectRuntimeErrors(page);
     await signIn(page);
     await openSavedNote(page);
     await expect(captureButton(page)).toBeVisible();
-
     await editor(page).click();
+    await expect(captureButton(page)).toBeHidden();
+
     await page.keyboard.type('/');
-
-    await expect(page.getByText('Heading 1', { exact: true })).toBeVisible();
-    await expect(captureButton(page)).toBeHidden();
-    expect(runtimeErrors).toEqual([]);
-});
-
-test('the mobile capture button returns once the note body loses focus', async ({ page }) => {
-    const runtimeErrors = collectRuntimeErrors(page);
-    await signIn(page);
-    await openSavedNote(page);
-    await editor(page).click();
+    const slashOption = page.getByText('Heading 1', { exact: true });
+    await expect(slashOption).toBeVisible();
     await expect(captureButton(page)).toBeHidden();
 
+    await page.keyboard.press('Escape');
+    await expect(slashOption).toBeHidden();
+    await expect(captureButton(page)).toBeHidden();
     await page.getByText(/^Created \d/).click();
 
     await expect(captureButton(page)).toBeVisible();

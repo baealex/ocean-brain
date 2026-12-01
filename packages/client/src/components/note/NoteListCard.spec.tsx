@@ -43,22 +43,12 @@ const renderCard = async (id: string, title: string, contentPreview?: string) =>
 };
 
 describe('<NoteListCard />', () => {
-    it('links the note title to its note route', async () => {
-        await renderCard('note-1', 'Quiet capture');
-
-        expect(screen.getByRole('link', { name: 'Quiet capture' })).toHaveAttribute('href', '/note-1');
-    });
-
-    it('exposes an accessible name for the note actions trigger', async () => {
-        await renderCard('note-2', 'Accessible note');
-
-        expect(screen.getByRole('button', { name: 'Note actions' })).toBeInTheDocument();
-    });
-
-    it('shows the body preview under the title when the note has body text', async () => {
+    it('gives a note with body text a named link, preview, and actions', async () => {
         await renderCard('note-3', 'Weekly plan', 'Ship the release notes before Friday');
 
+        expect(screen.getByRole('link', { name: 'Weekly plan' })).toHaveAttribute('href', '/note-3');
         expect(screen.getByText('Ship the release notes before Friday')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Note actions' })).toBeInTheDocument();
     });
 
     it('renders no body preview when the preview is blank', async () => {

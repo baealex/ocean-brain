@@ -63,8 +63,10 @@ const createTodoFilterView = async () => {
     });
 };
 
-test('renaming an option value keeps the option id', async () => {
+test('renaming an option value preserves its id and migrates notes and view filters', async () => {
     const { todo, doing, rename } = await createRenameScenario();
+    const note = await createNoteInState('Kept', 'todo');
+    const view = await createTodoFilterView();
 
     const updated = await rename();
 
@@ -75,23 +77,7 @@ test('renaming an option value keeps the option id', async () => {
             [doing.id, 'doing'],
         ],
     );
-});
-
-test('renaming an option value updates the value on notes that use the option', async () => {
-    const { rename } = await createRenameScenario();
-    const note = await createNoteInState('Kept', 'todo');
-
-    await rename();
-
     assert.equal(await readStateValue(note.id), 'task');
-});
-
-test('renaming an option value updates saved view filters that match the option', async () => {
-    const { rename } = await createRenameScenario();
-    const view = await createTodoFilterView();
-
-    await rename();
-
     assert.deepEqual(await readFilterValues(view.id), ['task']);
 });
 
@@ -139,21 +125,14 @@ const swapTodoAndDoingValues = async () => {
         });
 };
 
-test('swapping the values of two options in one update moves notes to the swapped value', async () => {
+test('swapping two option values migrates notes and view filters in one update', async () => {
     const swap = await swapTodoAndDoingValues();
     const note = await createNoteInState('Swapped', 'todo');
-
-    await swap();
-
-    assert.equal(await readStateValue(note.id), 'doing');
-});
-
-test('swapping the values of two options in one update moves saved view filters to the swapped value', async () => {
-    const swap = await swapTodoAndDoingValues();
     const view = await createTodoFilterView();
 
     await swap();
 
+    assert.equal(await readStateValue(note.id), 'doing');
     assert.deepEqual(await readFilterValues(view.id), ['doing']);
 });
 

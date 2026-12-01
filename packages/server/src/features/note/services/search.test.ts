@@ -6,6 +6,7 @@ import {
 } from '../../../../../client/src/components/schema/custom-types.js';
 import {
     buildNoteContentPreview,
+    buildNoteSearchExcerpt,
     buildNoteSearchProjection,
     buildNoteSearchText,
     extractVisibleSearchTextFromContent,
@@ -100,6 +101,78 @@ test('buildNoteContentPreview keeps a first block that only starts with the note
     const preview = buildNoteContentPreview(content, 'Weekly plan');
 
     assert.equal(preview, 'Weekly plan for the launch Ship it');
+});
+
+const tagBlock = {
+    type: 'paragraph',
+    content: [
+        { type: 'text', text: '  ', styles: {} },
+        { type: 'tag', props: { tag: '@회고' } },
+        { type: 'text', text: ' \n ', styles: {} },
+        { type: 'tag', props: { tag: '@루틴' } },
+        { type: 'text', text: ' ', styles: {} },
+    ],
+};
+
+for (const { name, blocks, expected } of [
+    {
+        name: 'skips a tag-only first block',
+        blocks: [tagBlock, createTextBlock('paragraph', 'Words from the note')],
+        expected: 'Words from the note',
+    },
+    {
+        name: 'drops tags inside a sentence without double spaces',
+        blocks: [
+            {
+                type: 'paragraph',
+                content: [
+                    { type: 'text', text: 'Learn ', styles: {} },
+                    { type: 'tag', props: { tag: '@회고' } },
+                    { type: 'text', text: '  from practice.', styles: {} },
+                ],
+            },
+        ],
+        expected: 'Learn from practice.',
+    },
+    {
+        name: 'skips a repeated title followed by tags',
+        blocks: [
+            createTextBlock('heading', 'Weekly plan'),
+            tagBlock,
+            createTextBlock('paragraph', 'Ship the release notes'),
+        ],
+        expected: 'Ship the release notes',
+    },
+    {
+        name: 'returns an empty preview for tags alone',
+        blocks: [tagBlock],
+        expected: '',
+    },
+    {
+        name: 'returns an empty preview for a repeated title and tags alone',
+        blocks: [createTextBlock('heading', 'Weekly plan'), tagBlock],
+        expected: '',
+    },
+]) {
+    test(`buildNoteContentPreview ${name}`, () => {
+        const content = JSON.stringify(blocks);
+
+        const preview = buildNoteContentPreview(content, 'Weekly plan');
+
+        assert.equal(preview, expected);
+    });
+}
+
+test('note search indexing and excerpts retain tags', () => {
+    const note = { title: 'Journal', content: JSON.stringify([tagBlock]) };
+
+    const projection = buildNoteSearchProjection(note);
+    const excerpt = buildNoteSearchExcerpt(note, '@회고');
+
+    assert.equal(projection.searchableText, 'journal @회고 @루틴');
+    assert.equal(matchesNoteSearchQuery({ ...note, ...projection }, '@회고'), true);
+    assert.equal(excerpt?.text, '@회고 @루틴');
+    assert.equal(excerpt?.source, 'body');
 });
 
 test('note search explicitly classifies every Ocean Brain custom BlockNote type', () => {

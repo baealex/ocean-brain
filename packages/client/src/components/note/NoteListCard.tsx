@@ -78,9 +78,11 @@ export default function NoteListCard({
                     ]}
                 />
             </div>
-            <div className="note-preview">
-                {contentPreview?.trim() && <p className="line-clamp-2 break-words">{contentPreview}</p>}
-            </div>
+            {contentPreview?.trim() && (
+                <div className="note-preview">
+                    <p className="line-clamp-2 break-words">{contentPreview}</p>
+                </div>
+            )}
             <div className="note-footer">
                 {workspaceName && (
                     <span className="relative z-[1] max-w-28 shrink truncate" title={workspaceName}>

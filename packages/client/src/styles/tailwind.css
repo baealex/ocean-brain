@@ -444,6 +444,12 @@ html.dark {
         color: var(--fg-tertiary);
     }
 
+    .note-card > .note-footer {
+        box-sizing: content-box;
+        margin-top: auto;
+        padding-top: 16px;
+    }
+
     .soft-chip {
         display: inline-flex;
         max-width: 100%;
@@ -537,6 +543,10 @@ html.dark {
         .note-footer {
             min-height: 40px;
             margin-top: 8px;
+        }
+
+        .note-card > .note-footer {
+            padding-top: 8px;
         }
     }
 

@@ -485,10 +485,25 @@ export function GraphCanvas({
                 nodes: nodeBounds,
                 labels: graphData.clusters.flatMap((cluster) => {
                     const nodes = nodesByCluster.get(cluster.id) ?? [];
-                    if (nodes.length === 0 || (activeClusterId && activeClusterId !== cluster.id)) return [];
-                    const area = getGraphAreaShape(nodes, cluster);
-                    const topLeft = toScreen(area.centerX - area.radiusX, area.centerY - area.radiusY);
-                    const bottomRight = toScreen(area.centerX + area.radiusX, area.centerY + area.radiusY);
+                    if (nodes.length === 0 || activeClusterId) return [];
+                    const points = nodes.map((node) => {
+                        const point = toScreen(node.x ?? 0, node.y ?? 0);
+                        const radius = getDrawnNodeRadius(node.connections, globalScale) * globalScale;
+                        return {
+                            left: point.x - radius,
+                            right: point.x + radius,
+                            top: point.y - radius,
+                            bottom: point.y + radius,
+                        };
+                    });
+                    const topLeft = {
+                        x: Math.min(...points.map((point) => point.left)),
+                        y: Math.min(...points.map((point) => point.top)),
+                    };
+                    const bottomRight = {
+                        x: Math.max(...points.map((point) => point.right)),
+                        y: Math.max(...points.map((point) => point.bottom)),
+                    };
                     const hub = nodeById.get(cluster.hubNodeId);
                     const sharesHubLabel = hub && isGraphAreaHubLabel(hub, cluster);
                     if (sharesHubLabel && hub.id === selectedId) return [];

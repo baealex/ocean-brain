@@ -4,10 +4,11 @@ import { useEffect, useState } from 'react';
 import { Reminders } from '~/components/entities';
 import * as Icon from '~/components/icon';
 import { AuxiliaryPanel, Button, Dropdown } from '~/components/shared';
-import { Checkbox, MoreButton, Text } from '~/components/ui';
+import { MoreButton, Text } from '~/components/ui';
 import useReminderMutate from '~/hooks/resource/useReminderMutate';
 import type { Reminder, ReminderPriority } from '~/models/reminder.model';
 import { priorityColors } from '~/modules/color';
+import ReminderCheckbox from './ReminderCheckbox';
 import ReminderModal from './ReminderModal';
 import { formatReminderTimeRemaining, isReminderOverdue } from './reminder-time';
 
@@ -33,12 +34,13 @@ const formatReminderDate = (dateString: string) => {
 interface ReminderRowProps {
     reminder: Reminder;
     readOnly: boolean;
-    onToggleComplete: () => void;
+    onUpdate: ReturnType<typeof useReminderMutate>['onUpdate'];
+    onPostpone: ReturnType<typeof useReminderMutate>['onPostpone'];
     onEdit: () => void;
     onDelete: () => void;
 }
 
-function ReminderRow({ reminder, readOnly, onToggleComplete, onEdit, onDelete }: ReminderRowProps) {
+function ReminderRow({ reminder, readOnly, onUpdate, onPostpone, onEdit, onDelete }: ReminderRowProps) {
     const reminderTime = Number(reminder.reminderDate);
     const reminderDateText = formatReminderDate(reminder.reminderDate);
     const priority = reminder.priority ?? 'low';
@@ -47,15 +49,12 @@ function ReminderRow({ reminder, readOnly, onToggleComplete, onEdit, onDelete }:
 
     return (
         <div className="flex items-start gap-2.5 px-2 py-1.5 sm:items-center">
-            <span className="flex h-[1.6rem] shrink-0 items-center">
-                <Checkbox
-                    disabled={readOnly}
-                    checked={reminder.completed}
-                    onChange={onToggleComplete}
-                    size="sm"
-                    aria-label={`Reminder: ${reminder.content || reminderDateText}`}
-                />
-            </span>
+            <ReminderCheckbox
+                reminder={reminder}
+                onUpdate={onUpdate}
+                disabled={readOnly}
+                label={`Reminder: ${reminder.content || reminderDateText}`}
+            />
             <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-3">
                 <Text
                     as="div"
@@ -113,6 +112,22 @@ function ReminderRow({ reminder, readOnly, onToggleComplete, onEdit, onDelete }:
             <Dropdown
                 button={<MoreButton label="Reminder actions" disabled={readOnly} />}
                 items={[
+                    ...(!reminder.completed
+                        ? [
+                              {
+                                  name: 'In 1 hour',
+                                  onClick: () => {
+                                      void onPostpone(reminder, 'hour');
+                                  },
+                              },
+                              {
+                                  name: 'Tomorrow 9:00',
+                                  onClick: () => {
+                                      void onPostpone(reminder, 'tomorrow');
+                                  },
+                              },
+                          ]
+                        : []),
                     { name: 'Edit', onClick: onEdit },
                     { name: 'Delete', onClick: onDelete },
                 ]}
@@ -132,7 +147,7 @@ export default function ReminderPanel({ noteId, readOnly = false, addRequest = 0
     const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
     const [modalMode, setModalMode] = useState<'create' | 'edit'>('create');
     const [editingReminder, setEditingReminder] = useState<Reminder | undefined>(undefined);
-    const { onCreate, onUpdate, onDelete } = useReminderMutate();
+    const { onCreate, onUpdate, onPostpone, onDelete } = useReminderMutate();
 
     const handleOpenCreateModal = () => {
         setIsCollapsed(false);
@@ -155,35 +170,17 @@ export default function ReminderPanel({ noteId, readOnly = false, addRequest = 0
         setIsModalOpen(true);
     };
 
-    const handleSaveReminder = (date: Date, priority: 'low' | 'medium' | 'high', content?: string) => {
+    const handleSaveReminder = async (date: Date, priority: 'low' | 'medium' | 'high', content?: string) => {
         if (modalMode === 'create') {
-            onCreate(
-                noteId,
-                date,
-                priority,
-                () => {
-                    setIsModalOpen(false);
-                },
-                content,
-            );
+            return onCreate(noteId, date, priority, undefined, content);
         } else if (modalMode === 'edit' && editingReminder) {
-            onUpdate(
-                editingReminder.id,
-                noteId,
-                {
-                    reminderDate: date,
-                    priority,
-                    content,
-                },
-                () => {
-                    setIsModalOpen(false);
-                },
-            );
+            return onUpdate(editingReminder.id, noteId, {
+                reminderDate: date,
+                priority,
+                content,
+            });
         }
-    };
-
-    const handleToggleComplete = (reminder: Reminder) => {
-        onUpdate(reminder.id, noteId, { completed: !reminder.completed });
+        return false;
     };
 
     return (
@@ -237,7 +234,8 @@ export default function ReminderPanel({ noteId, readOnly = false, addRequest = 0
                                             key={reminder.id}
                                             reminder={reminder}
                                             readOnly={readOnly}
-                                            onToggleComplete={() => handleToggleComplete(reminder)}
+                                            onUpdate={onUpdate}
+                                            onPostpone={onPostpone}
                                             onEdit={() => handleOpenEditModal(reminder)}
                                             onDelete={() => onDelete(reminder.id, noteId)}
                                         />

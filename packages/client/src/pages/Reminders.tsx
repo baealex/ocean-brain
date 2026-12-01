@@ -1,6 +1,5 @@
 import { useSuspenseInfiniteQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi, useRouter } from '@tanstack/react-router';
-import dayjs from 'dayjs';
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { fetchOpenReminderOverview, fetchReminders, type ReminderListFilter } from '~/apis/reminder.api';
 import { QueryBoundary } from '~/components/app';
@@ -9,6 +8,7 @@ import useNoteGridScrollAnchor from '~/components/note-list/useNoteGridScrollAnc
 import ReminderCard from '~/components/reminder/ReminderCard';
 import ReminderModal from '~/components/reminder/ReminderModal';
 import ReminderToolbar from '~/components/reminder/ReminderToolbar';
+import useReminderTimeBoundaries from '~/components/reminder/useReminderTimeBoundaries';
 import { PageLayout, Skeleton } from '~/components/shared';
 import InfiniteListFooter from '~/components/shared/InfiniteListFooter';
 import { Button, Text, useConfirm } from '~/components/ui';
@@ -31,7 +31,8 @@ interface TimeBoundaries {
 }
 
 interface ReminderActions {
-    onUpdate: (id: string, noteId: string, data: { completed?: boolean }) => void;
+    onUpdate: ReturnType<typeof useReminderMutate>['onUpdate'];
+    onPostpone: ReturnType<typeof useReminderMutate>['onPostpone'];
     onDelete: (id: string, noteId: string) => void;
     onEdit: (reminder: Reminder) => void;
 }
@@ -89,6 +90,7 @@ function ReminderCards({
                     key={reminder.id}
                     reminder={reminder}
                     onUpdate={actions.onUpdate}
+                    onPostpone={actions.onPostpone}
                     onDelete={actions.onDelete}
                     onEdit={actions.onEdit}
                 />
@@ -296,13 +298,10 @@ export default function Reminders() {
     const router = useRouter();
     const search = Route.useSearch();
     const { status, scope, priority } = search;
-    const { onUpdate, onDelete } = useReminderMutate();
+    const { onUpdate, onPostpone, onDelete } = useReminderMutate();
     const confirm = useConfirm();
     const [editingReminder, setEditingReminder] = useState<Reminder>();
-    const [boundaries] = useState<TimeBoundaries>(() => {
-        const now = dayjs();
-        return { now: now.toISOString(), tomorrow: now.add(1, 'day').startOf('day').toISOString() };
-    });
+    const boundaries = useReminderTimeBoundaries();
     const listKey = JSON.stringify({ workspaceScope, status, scope, priority, boundaries });
     const pageRef = useRef<HTMLDivElement>(null);
     const previousListKey = useRef(listKey);
@@ -328,7 +327,7 @@ export default function Reminders() {
     const handleDelete = async (id: string, noteId: string) => {
         if (await confirm('Delete this reminder? This cannot be undone.')) await onDelete(id, noteId);
     };
-    const actions: ReminderActions = { onUpdate, onDelete: handleDelete, onEdit: setEditingReminder };
+    const actions: ReminderActions = { onUpdate, onPostpone, onDelete: handleDelete, onEdit: setEditingReminder };
 
     return (
         <>
@@ -385,9 +384,9 @@ export default function Reminders() {
                 mode="edit"
                 reminder={editingReminder}
                 onClose={() => setEditingReminder(undefined)}
-                onSave={(date, nextPriority, content) => {
-                    if (!editingReminder) return;
-                    onUpdate(editingReminder.id, String(editingReminder.noteId), {
+                onSave={async (date, nextPriority, content) => {
+                    if (!editingReminder) return false;
+                    return onUpdate(editingReminder.id, String(editingReminder.noteId), {
                         reminderDate: date,
                         priority: nextPriority,
                         content,

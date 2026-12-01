@@ -2,20 +2,23 @@ import { Link } from '@tanstack/react-router';
 import dayjs from 'dayjs';
 
 import { Dropdown } from '~/components/shared';
-import { Checkbox, MoreButton, Text } from '~/components/ui';
+import { MoreButton, Text } from '~/components/ui';
+import type useReminderMutate from '~/hooks/resource/useReminderMutate';
 import type { Reminder } from '~/models/reminder.model';
 import { priorityColors } from '~/modules/color';
 import { NOTE_ROUTE } from '~/modules/url';
+import ReminderCheckbox from './ReminderCheckbox';
 import { formatReminderTimeRemaining, isReminderOverdue } from './reminder-time';
 
 interface ReminderCardProps {
     reminder: Reminder;
-    onUpdate: (id: string, noteId: string, data: { completed?: boolean }) => void;
+    onUpdate: ReturnType<typeof useReminderMutate>['onUpdate'];
+    onPostpone?: ReturnType<typeof useReminderMutate>['onPostpone'];
     onDelete: (id: string, noteId: string) => void;
     onEdit?: (reminder: Reminder) => void;
 }
 
-export default function ReminderCard({ reminder, onUpdate, onDelete, onEdit }: ReminderCardProps) {
+export default function ReminderCard({ reminder, onUpdate, onPostpone, onDelete, onEdit }: ReminderCardProps) {
     const formatReminderDate = (dateString: string) => {
         const date = dayjs(Number(dateString));
         const now = dayjs();
@@ -42,6 +45,22 @@ export default function ReminderCard({ reminder, onUpdate, onDelete, onEdit }: R
     const noteTitle = reminder.note?.title || 'Untitled note';
     const reminderDateText = formatReminderDate(reminder.reminderDate);
     const managementActions = [
+        ...(!reminder.completed && onPostpone
+            ? [
+                  {
+                      name: 'In 1 hour',
+                      onClick: () => {
+                          void onPostpone(reminder, 'hour');
+                      },
+                  },
+                  {
+                      name: 'Tomorrow 9:00',
+                      onClick: () => {
+                          void onPostpone(reminder, 'tomorrow');
+                      },
+                  },
+              ]
+            : []),
         ...(!reminder.completed && onEdit
             ? [
                   {
@@ -70,12 +89,10 @@ export default function ReminderCard({ reminder, onUpdate, onDelete, onEdit }: R
 
     return (
         <article className="surface-base grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2 px-5 py-4 max-[540px]:p-4">
-            <Checkbox
-                checked={reminder.completed}
-                onChange={() => onUpdate(reminder.id, noteId, { completed: !reminder.completed })}
-                size="sm"
-                className="min-h-6 min-w-6 max-[999px]:min-h-10 max-[999px]:min-w-10"
-                aria-label={`${reminder.completed ? 'Reopen' : 'Complete'} reminder: ${primaryText}`}
+            <ReminderCheckbox
+                reminder={reminder}
+                onUpdate={onUpdate}
+                label={`${reminder.completed ? 'Reopen' : 'Complete'} reminder: ${primaryText}`}
             />
             <div className="min-w-0">
                 <Text

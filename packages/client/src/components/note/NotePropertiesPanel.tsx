@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import classNames from 'classnames';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import {
     fetchNotePropertyKeys,
     type NotePropertyKeySummary,
@@ -402,18 +403,21 @@ const NotePropertiesPanel = forwardRef<NotePropertiesPanelRef, NotePropertiesPan
 
     const addKnownProperty = (propertyKey: NotePropertyKeySummary) => {
         addedRowIdRef.current = propertyKey.key;
-        setRows((current) => [
-            ...current,
-            {
-                id: propertyKey.key,
-                key: propertyKey.key,
-                name: propertyKey.name,
-                value: '',
-                valueType: propertyKey.valueType,
-                persistedKey: undefined,
-            },
-        ]);
-        setDeletedKeys((current) => current.filter((key) => key !== propertyKey.key));
+        flushSync(() => {
+            setRows((current) => [
+                ...current,
+                {
+                    id: propertyKey.key,
+                    key: propertyKey.key,
+                    name: propertyKey.name,
+                    value: '',
+                    valueType: propertyKey.valueType,
+                    persistedKey: undefined,
+                },
+            ]);
+            setDeletedKeys((current) => current.filter((key) => key !== propertyKey.key));
+        });
+        document.getElementById(getPropertyValueId(propertyKey.key))?.focus();
     };
 
     const focusAddedProperty = (event: Event) => {
@@ -629,7 +633,7 @@ const NotePropertiesPanel = forwardRef<NotePropertiesPanelRef, NotePropertiesPan
                         Loading properties...
                     </Button>
                 ) : visiblePropertyKeys.length > 0 ? (
-                    <DropdownMenu open={isAddMenuOpen} onOpenChange={setIsAddMenuOpen}>
+                    <DropdownMenu modal={false} open={isAddMenuOpen} onOpenChange={setIsAddMenuOpen}>
                         <DropdownMenuTrigger asChild>
                             <Button type="button" size="sm" variant="subtle" disabled={disabled}>
                                 <Icon.Plus className="h-4 w-4" />

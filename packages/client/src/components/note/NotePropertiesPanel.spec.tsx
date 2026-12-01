@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef, type ReactNode, type Ref } from 'react';
 import { fetchNotePropertyKeys, updateNoteProperties } from '~/apis/note.api';
@@ -217,6 +217,17 @@ describe('<NotePropertiesPanel />', () => {
         await user.click(screen.getByRole('menuitem', { name: /^Summary/ }));
 
         await waitFor(() => expect(screen.getByRole('textbox', { name: 'Property value' })).toHaveFocus());
+    });
+
+    it('moves focus to a picked property value within the selection event', async () => {
+        const user = userEvent.setup();
+        renderPanel([], vi.fn(), { propertyKeys: [createProperty()] });
+        await user.click(await screen.findByRole('button', { name: 'Add property' }));
+        const summary = screen.getByRole('menuitem', { name: /^Summary/ });
+
+        fireEvent.click(summary);
+
+        expect(screen.getByRole('textbox', { name: 'Property value' })).toHaveFocus();
     });
 
     it('does not offer property removal while editing is locked', async () => {

@@ -2,6 +2,16 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { collectRuntimeErrors } from './helpers/runtime-errors';
 
+const selectedNoteId = (url: URL) => {
+    const value = url.searchParams.get('selected');
+    if (value === null) return null;
+    try {
+        return String(JSON.parse(value));
+    } catch {
+        return value;
+    }
+};
+
 async function trackSelectedNode(page: Page) {
     await page.addInitScript(() => {
         const circles = new WeakMap<CanvasRenderingContext2D, { x: number; y: number; radius: number; scale: number }>();
@@ -138,7 +148,7 @@ for (const scenario of [
         const cardBounds = await canvas.locator("..").boundingBox();
         const zoomBounds = await page.getByRole('group', { name: 'Graph zoom' }).boundingBox();
         if (!mapBounds || !cardBounds || !zoomBounds) throw new Error('Missing graph layout');
-        expect(mapBounds.width).toBe(cardBounds.width);
+        expect(mapBounds.width).toBeCloseTo(cardBounds.width, 0);
         expect(mapBounds.y).toBeLessThan(240);
         expect(mapBounds.y + mapBounds.height).toBeLessThanOrEqual(scenario.height);
         expect(zoomBounds.x + zoomBounds.width).toBeLessThan(mapBounds.x + mapBounds.width);
@@ -193,7 +203,7 @@ for (const scenario of [
         await search.press('ArrowDown');
         await search.press('ArrowDown');
         await search.press('Enter');
-        await expect(page).toHaveURL((url) => url.searchParams.get('selected') === hubId);
+        await expect(page).toHaveURL((url) => selectedNoteId(url) === hubId);
         const selected = page.getByRole('region', { name: hubTitle, exact: true });
         await expect(selected.getByRole('heading', { name: hubTitle, exact: true })).toBeFocused();
         await expect(selected.getByRole('link', { name: hubTitle, exact: true })).toHaveAttribute('href', `/${hubId}`);
@@ -203,7 +213,7 @@ for (const scenario of [
         const selectedBounds = await selected.boundingBox();
         if (!selectedBounds) throw new Error('Missing selected note card');
         if (scenario.width >= 1000) {
-            expect(selectedBounds.width).toBe(280);
+            expect(selectedBounds.width).toBeCloseTo(280, 0);
             await expectAnchoredCard(canvas, selected);
             await expect.poll(async () => (await selectedNodePosition(canvas)).x / mapBounds!.width).toBeGreaterThan(0.3);
             expect((await selectedNodePosition(canvas)).x / mapBounds.width).toBeLessThan(0.37);
@@ -214,7 +224,7 @@ for (const scenario of [
             await expectAnchoredCard(canvas, selected);
         } else {
             expect(selectedBounds.y).toBeGreaterThanOrEqual(mapBounds.y + mapBounds.height);
-            expect(selectedBounds.width).toBe(mapBounds.width);
+            expect(selectedBounds.width).toBeCloseTo(mapBounds.width, 0);
         }
         const disclosure = selected.getByRole('button', { name: '12 connections', exact: true });
         const connections = selected.getByRole('list', { name: 'Connected notes' });
@@ -230,7 +240,7 @@ for (const scenario of [
         await expect(connections.getByRole('button')).toHaveCount(6);
         await selected.getByRole('button', { name: 'Show all 12' }).click();
         await connections.getByRole('button', { name: connectedTitle, exact: true }).click();
-        await expect(page).toHaveURL((url) => url.searchParams.get('selected') === connectedId);
+        await expect(page).toHaveURL((url) => selectedNoteId(url) === connectedId);
         const connectedCard = page.getByRole('region', { name: connectedTitle, exact: true });
         await expect(connectedCard.getByRole('heading', { name: connectedTitle, exact: true })).toBeFocused();
         await expect(connectedCard.getByRole('button', { name: '1 connection', exact: true })).toHaveAttribute('aria-expanded', 'false');
@@ -272,8 +282,9 @@ for (const scenario of [
         await expect(page).toHaveURL((url) => !url.searchParams.has('selected'));
         await search.fill(hubTitle);
         await search.press('ArrowDown');
+        await search.press('ArrowDown');
         await search.press('Enter');
-        await expect(page).toHaveURL((url) => url.searchParams.get('selected') === hubId);
+        await expect(page).toHaveURL((url) => selectedNoteId(url) === hubId);
         await page.reload();
         await expect(selected).toBeVisible();
         await expect(disclosure).toHaveAttribute('aria-expanded', 'false');

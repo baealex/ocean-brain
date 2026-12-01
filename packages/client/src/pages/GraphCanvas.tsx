@@ -226,6 +226,9 @@ export function GraphCanvas({
         return () => observer?.disconnect();
     }, [focusedClusterId, hoveredNodeId, notePanelRef, redrawGraph, selectedNodeId, theme]);
 
+    const fitRetryRef = useRef(0);
+    const layoutSettledRef = useRef(false);
+    const fitGraphRef = useRef<() => void>(() => undefined);
     const fitGraph = useCallback(() => {
         const graph = graphRef.current;
         if (!graph) {
@@ -239,6 +242,14 @@ export function GraphCanvas({
         const edgePadding = isMobile ? 20 : 32;
         const controlsRect = zoomControlsRef.current?.getBoundingClientRect();
         const selectedNode = selectedNodeId ? nodeById.get(selectedNodeId) : undefined;
+        if (selectedNode && !(Number.isFinite(selectedNode.x) && Number.isFinite(selectedNode.y))) {
+            if (fitRetryRef.current < 60) {
+                fitRetryRef.current += 1;
+                window.requestAnimationFrame(() => fitGraphRef.current());
+            }
+            return;
+        }
+        fitRetryRef.current = 0;
         const areas = selectedNode
             ? [{ centerX: selectedNode.x, centerY: selectedNode.y, radiusX: 64, radiusY: 48 }]
             : graphData.clusters.flatMap((cluster) => {
@@ -289,6 +300,14 @@ export function GraphCanvas({
 
         graph.zoom(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, graph.zoom() * factor)), 180);
     }, []);
+
+    useEffect(() => {
+        fitGraphRef.current = fitGraph;
+    }, [fitGraph]);
+
+    useEffect(() => {
+        layoutSettledRef.current = false;
+    }, [graphData]);
 
     useEffect(() => {
         const timeoutId = window.setTimeout(fitGraph, focusRequest > 0 || focusedClusterId || selectedNodeId ? 0 : 520);
@@ -377,6 +396,7 @@ export function GraphCanvas({
             }
             if (!graph || dimensions.width <= 0) return null;
             const point = graph.graph2ScreenCoords(node.x, node.y);
+            if (!(Number.isFinite(point.x) && Number.isFinite(point.y))) return null;
             const rect = panel.getBoundingClientRect();
             const placement = getGraphCardPlacement({
                 node: {
@@ -811,6 +831,14 @@ export function GraphCanvas({
                     linkCanvasObjectMode={() => 'replace'}
                     linkDirectionalParticles={0}
                     onRenderFramePost={drawNodeLabels}
+                    onZoomEnd={({ k }) => positionNotePanel(k)}
+                    onEngineStop={() => {
+                        if (!layoutSettledRef.current) {
+                            layoutSettledRef.current = true;
+                            if (selectedNodeIdRef.current || focusedClusterIdRef.current) fitGraphRef.current();
+                        }
+                        positionNotePanel(graphRef.current?.zoom() ?? 1);
+                    }}
                     onNodeClick={handleNodeClick}
                     onNodeHover={handleNodeHover}
                     onBackgroundClick={handleBackgroundClick}

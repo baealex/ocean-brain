@@ -66,7 +66,7 @@ export default function NoteFilters({
             <Label
                 htmlFor="pinnedFirst"
                 size="sm"
-                className="flex cursor-pointer items-center gap-2 border-t border-border-subtle pt-3"
+                className="flex min-h-11 cursor-pointer items-center gap-2 border-t border-border-subtle pt-3"
             >
                 <Checkbox
                     id="pinnedFirst"

@@ -2,7 +2,7 @@ import SidebarSearchLauncher from './SidebarSearchLauncher';
 
 const SidebarSearch = () => {
     return (
-        <div className="p-3">
+        <div className="px-3 pb-2">
             <SidebarSearchLauncher />
         </div>
     );

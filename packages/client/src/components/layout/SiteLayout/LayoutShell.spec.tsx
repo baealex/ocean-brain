@@ -62,6 +62,18 @@ describe('<LayoutShell />', () => {
         expect(toggleButton).toHaveAttribute('aria-expanded', 'true');
     });
 
+    it('closes the sidebar with Escape and restores focus to its toggle', async () => {
+        const user = userEvent.setup();
+        await renderLayout();
+        const toggleButton = screen.getByRole('button', { name: 'Toggle sidebar' });
+        await user.click(toggleButton);
+
+        await user.keyboard('{Escape}');
+
+        expect(toggleButton).toHaveAttribute('aria-expanded', 'false');
+        expect(toggleButton).toHaveFocus();
+    });
+
     it('closes the mobile sidebar after route navigation', async () => {
         const user = userEvent.setup();
         const router = await renderLayout();

@@ -41,9 +41,10 @@ test('leaving an empty draft keeps a fresh server empty', async ({ page }) => {
     await page.getByRole('button', { name: /Open a new note/ }).click();
     await expect(page.getByRole('textbox', { name: 'Note title' })).toBeFocused();
 
-    await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Notes' }).click();
-    await expect(page.getByText('Capture anything and make waves in the ocean!')).toBeVisible();
-    await page.getByRole('button', { name: 'Open detailed search' }).click();
+    const navigation = page.getByRole('navigation', { name: 'Primary navigation' });
+    await navigation.getByRole('link', { name: 'Notes' }).click();
+    await expect(page.getByRole('heading', { name: 'No notes yet' })).toBeVisible();
+    await navigation.getByRole('link', { name: 'Search', exact: true }).click();
     await page.getByRole('searchbox', { name: 'Search notes' }).fill(savedBody);
     await page.getByRole('button', { name: 'Search', exact: true }).click();
 

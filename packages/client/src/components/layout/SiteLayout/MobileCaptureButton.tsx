@@ -6,25 +6,8 @@ import { getNoteURL, HOME_ROUTE, NEW_NOTE_ID, NOTE_ROUTE } from '~/modules/url';
 import { useWorkspace } from '~/store/workspace';
 
 const buttonClassName = classNames(
-    'fixed',
-    'right-4',
-    'bottom-[calc(1rem+env(safe-area-inset-bottom))]',
-    'z-[1001]',
-    'flex',
-    'h-12',
-    'w-12',
-    'items-center',
-    'justify-center',
-    'rounded-[14px]',
-    'bg-cta',
-    'text-fg-on-filled',
-    'shadow-[0_12px_24px_-18px_rgba(0,0,0,0.35)]',
-    'outline-none',
-    'focus-ring-soft',
-    'transition-colors',
-    'hover:bg-cta-hover',
-    'active:translate-y-px',
-    'editing:hidden',
+    'focus-ring-soft flex size-10 shrink-0 items-center justify-center rounded-md',
+    'bg-cta text-fg-on-filled outline-none transition-colors hover:bg-cta-hover editing:hidden',
 );
 
 const MobileCaptureButton = () => {

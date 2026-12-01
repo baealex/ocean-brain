@@ -1,105 +1,17 @@
 import { useLocation } from '@tanstack/react-router';
 import classNames from 'classnames';
 import type { ReactNode } from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import * as Icon from '~/components/icon';
 import { RestoreParentScroll } from '~/components/shared';
 
 import GlobalSearchShortcut from './GlobalSearchShortcut';
 
-const rootClassName = 'flex h-dvh min-h-0 w-full flex-row overflow-hidden';
-const menuButtonClassName = classNames(
-    'fixed',
-    'bottom-[calc(1rem+env(safe-area-inset-bottom))]',
-    'left-4',
-    'z-[1003]',
-    'flex',
-    'h-12',
-    'w-12',
-    'items-center',
-    'justify-center',
-    'rounded-[14px]',
-    'border',
-    'border-border-subtle',
-    'bg-surface',
-    'text-fg-secondary',
-    'shadow-[0_12px_24px_-18px_rgba(0,0,0,0.35)]',
-    'transition-all',
-    'hover:bg-hover-subtle',
-    'hover:text-fg-default',
-    'active:translate-y-px',
-    'aria-expanded:bg-hover-subtle',
-    'aria-expanded:text-fg-default',
-);
-const sidebarClassName = classNames(
-    'fixed',
-    'z-[1002]',
-    'h-full',
-    'w-full',
-    'flex-[0_0_300px]',
-    'overflow-y-auto',
-    'border-r-0',
-    'border-border-subtle',
-    'bg-[var(--page-bg)]',
-    'pb-20',
-    'sm:w-[300px]',
-    'sm:border-r',
-    'min-[1000px]:static',
-    'min-[1000px]:w-auto',
-    'min-[1000px]:translate-x-0',
-    'min-[1000px]:pb-0',
-    'min-[1000px]:pointer-events-auto',
-);
-const sidebarClosedClassName = 'pointer-events-none -translate-x-full';
-const sidebarOpenClassName = 'pointer-events-auto translate-x-0';
-const centerClassName = classNames(
-    'flex',
-    'h-full',
-    'min-h-0',
-    'min-w-0',
-    'flex-1',
-    'flex-col',
-    'overscroll-contain',
-    'min-[1000px]:[scrollbar-gutter:stable]',
-);
-const topClassName = classNames(
-    'shrink-0',
-    'sticky',
-    'top-0',
-    'z-[1001]',
-    'border-b',
-    'border-border-subtle',
-    'bg-[var(--page-bg)]',
-    "max-[999px]:after:content-['']",
-    'max-[999px]:after:pointer-events-none',
-    'max-[999px]:after:absolute',
-    'max-[999px]:after:inset-y-0',
-    'max-[999px]:after:right-0',
-    'max-[999px]:after:w-12',
-    'max-[999px]:after:bg-[linear-gradient(to_right,transparent,var(--page-bg))]',
-);
-const topContentClassName = classNames(
-    'flex',
-    'items-center',
-    'overflow-x-auto',
-    'whitespace-nowrap',
-    '[scrollbar-width:none]',
-    '[&::-webkit-scrollbar]:hidden',
-);
-const contentClassName = classNames(
-    'min-h-0',
-    'min-w-0',
-    'max-w-full',
-    'flex-1',
-    'overflow-x-clip',
-    'px-4',
-    'pt-4',
-    'after:block',
-    'after:h-4',
-    "after:content-['']",
-    'max-[999px]:after:h-24',
-);
+const sidebarClassName =
+    'fixed inset-x-0 bottom-0 top-16 z-[1002] w-full overflow-y-auto bg-[var(--sidebar-bg)] p-1 pb-8 sm:w-72 min-[1000px]:static min-[1000px]:visible min-[1000px]:w-[248px] min-[1000px]:shrink-0 min-[1000px]:translate-x-0 min-[1000px]:pb-4';
+const contentClassName =
+    'min-w-0 max-w-full grow shrink-0 px-4 pt-5 pb-[calc(2rem+env(safe-area-inset-bottom))] min-[1000px]:px-6 min-[1000px]:pt-7';
 
 interface LayoutShellProps {
     sidebar: ReactNode;
@@ -112,42 +24,102 @@ interface LayoutShellProps {
 const LayoutShell = ({ sidebar, topNavigation, mobileAction, children, contentMode = 'page' }: LayoutShellProps) => {
     const href = useLocation({ select: (location) => location.href });
     const [isMenuOpen, setIsMenuOpen] = useState(false);
+    const sidebarRef = useRef<HTMLElement>(null);
+    const toggleRef = useRef<HTMLButtonElement>(null);
     const sidebarId = 'site-layout-sidebar';
 
     useEffect(() => {
         setIsMenuOpen(false);
     }, [href]);
 
+    useEffect(() => {
+        const closeOnWideScreen = () => {
+            if (window.innerWidth >= 1000) setIsMenuOpen(false);
+        };
+        window.addEventListener('resize', closeOnWideScreen);
+        return () => window.removeEventListener('resize', closeOnWideScreen);
+    }, []);
+
+    useEffect(() => {
+        if (!isMenuOpen) return;
+        const sidebar = sidebarRef.current;
+        const getControls = () =>
+            Array.from(sidebar?.querySelectorAll<HTMLElement>('a, button, input') ?? []).filter(
+                (element) => element.getClientRects().length > 0 && !element.hasAttribute('disabled'),
+            );
+        getControls()[0]?.focus();
+        const handleKey = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                setIsMenuOpen(false);
+                toggleRef.current?.focus();
+            }
+            if (event.key === 'Tab') {
+                const controls = getControls();
+                const first = controls[0];
+                const last = controls.at(-1);
+                if (
+                    first &&
+                    last &&
+                    ((event.shiftKey && document.activeElement === first) ||
+                        (!event.shiftKey && document.activeElement === last))
+                ) {
+                    event.preventDefault();
+                    (event.shiftKey ? last : first).focus();
+                }
+            }
+        };
+        document.addEventListener('keydown', handleKey);
+        return () => document.removeEventListener('keydown', handleKey);
+    }, [isMenuOpen]);
+
     return (
-        <div className={rootClassName}>
+        <div className="flex h-dvh min-h-0 w-full overflow-hidden">
             <GlobalSearchShortcut />
-            <div className="min-[1000px]:hidden">
+            {isMenuOpen && (
                 <button
                     type="button"
-                    className={menuButtonClassName}
-                    aria-label="Toggle sidebar"
-                    aria-controls={sidebarId}
-                    aria-expanded={isMenuOpen}
-                    onClick={() => setIsMenuOpen((prev) => !prev)}
-                >
-                    <Icon.Menu className="h-6 w-6" />
-                </button>
-                {mobileAction}
-            </div>
+                    aria-label="Close sidebar"
+                    className="fixed inset-0 z-[1001] bg-overlay min-[1000px]:hidden"
+                    onClick={() => {
+                        setIsMenuOpen(false);
+                        toggleRef.current?.focus();
+                    }}
+                />
+            )}
             <aside
+                ref={sidebarRef}
                 id={sidebarId}
-                className={classNames(sidebarClassName, isMenuOpen ? sidebarOpenClassName : sidebarClosedClassName)}
+                className={classNames(
+                    sidebarClassName,
+                    !isMenuOpen && 'max-[1000px]:invisible max-[1000px]:-translate-x-full',
+                )}
             >
                 {sidebar}
             </aside>
             <main
                 className={classNames(
-                    centerClassName,
+                    'flex h-full min-h-0 min-w-0 flex-1 flex-col overscroll-contain min-[1000px]:[scrollbar-gutter:stable]',
                     contentMode === 'app' ? 'overflow-hidden' : 'overflow-x-hidden overflow-y-auto',
                 )}
             >
-                <div className={topClassName}>
-                    <div className={topContentClassName}>{topNavigation}</div>
+                <div className="sticky top-0 z-[1003] flex min-h-16 shrink-0 items-center gap-3 bg-[var(--page-bg)] px-4 py-2 min-[1000px]:px-8">
+                    <button
+                        ref={toggleRef}
+                        type="button"
+                        className="focus-ring-soft flex size-10 shrink-0 items-center justify-center rounded-md bg-muted text-fg-secondary min-[1000px]:hidden"
+                        aria-label="Toggle sidebar"
+                        aria-controls={sidebarId}
+                        aria-expanded={isMenuOpen}
+                        onClick={() => setIsMenuOpen((prev) => !prev)}
+                    >
+                        {isMenuOpen ? (
+                            <Icon.Close aria-hidden="true" className="size-5" />
+                        ) : (
+                            <Icon.Menu aria-hidden="true" className="size-5" />
+                        )}
+                    </button>
+                    {topNavigation}
+                    <div className="ml-auto min-[1000px]:hidden">{mobileAction}</div>
                 </div>
                 <div
                     className={

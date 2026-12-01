@@ -26,7 +26,7 @@ test('users can capture, save, find, and reopen a note', async ({ page }) => {
     await expect(page).not.toHaveURL(/\/new$/);
     const notePath = new URL(page.url()).pathname;
 
-    await page.getByRole('button', { name: 'Open detailed search' }).click();
+    await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Search', exact: true }).click();
     await expect(page).toHaveURL((url) => url.pathname === '/search');
 
     await page.getByRole('searchbox', { name: 'Search notes' }).fill(searchablePhrase);

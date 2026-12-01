@@ -1,21 +1,25 @@
+import * as Popover from '@radix-ui/react-popover';
 import { Link } from '@tanstack/react-router';
-import classNames from 'classnames';
 import * as Icon from '~/components/icon';
 import { Dropdown } from '~/components/shared';
-import { MoreButton, Text } from '~/components/ui';
+import { MoreButton } from '~/components/ui';
 import type { Note } from '~/models/note.model';
 import { timeSince } from '~/modules/time';
 import { NOTE_ROUTE, TAG_NOTES_ROUTE } from '~/modules/url';
 import { useWorkspace } from '~/store/workspace';
 
-const titleLinkClassName = classNames(
-    'line-clamp-2 outline-none decoration-fg-tertiary underline-offset-[3px] hover:underline',
-    'after:absolute after:-inset-px after:rounded-[16px] after:border after:border-transparent after:transition-colors',
-    'hover:after:border-border-secondary hover:after:bg-hover-subtle',
-    'focus-visible:after:border-border-focus',
-    'focus-visible:after:shadow-[0_0_0_1px_var(--border-focus),0_0_0_4px_color-mix(in_srgb,var(--accent-soft-primary)_90%,transparent)]',
-);
-const raisedClassName = 'relative z-[1]';
+const titleLinkClassName =
+    'line-clamp-2 outline-none after:absolute after:inset-0 after:rounded-lg hover:text-accent-primary focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-border-focus';
+const tagLinkClassName =
+    'focus-ring-soft relative z-[1] inline-flex min-w-0 items-center rounded-sm outline-none max-[999px]:min-h-10 hover:text-accent-primary';
+const compactUnits: Record<string, string> = {
+    second: 's',
+    minute: 'm',
+    hour: 'h',
+    day: 'd',
+    month: 'mo',
+    year: 'y',
+};
 
 interface Props extends Note {
     workspaceName?: string;
@@ -37,87 +41,87 @@ export default function NoteListCard({
     const context = useWorkspace();
     const tagSearch = { page: 1, ...context.scopeSearch };
     const updatedTimeSince = timeSince(Number(updatedAt));
+    const compactTime = updatedTimeSince.replace(
+        /(\d+) (\w+?)s? ago/,
+        (_, value: string, unit: string) => `${value}${compactUnits[unit] ?? unit}`,
+    );
+
+    const renderTag = (tag: Note['tags'][number]) => (
+        <Link key={tag.id} className={tagLinkClassName} to={TAG_NOTES_ROUTE} params={{ id: tag.id }} search={tagSearch}>
+            <span className="soft-chip truncate">{tag.name}</span>
+        </Link>
+    );
 
     return (
-        <div key={id} className="surface-base relative flex h-full flex-col px-4 py-3.5">
-            {pinned && (
-                <div className="absolute left-1/2 top-0 z-[1] -translate-x-1/2 -translate-y-[38%]">
-                    <div className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-border-secondary/70 bg-elevated text-fg-tertiary shadow-[0_8px_18px_-14px_rgba(23,29,38,0.32)]">
-                        <Icon.Pin className="h-3.5 w-3.5" weight="fill" />
-                        <span className="sr-only">Pinned note</span>
-                    </div>
-                </div>
-            )}
-            <div className="flex h-full flex-col gap-2.5">
-                <div className="flex items-center justify-between gap-2.5">
-                    <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
-                        {workspaceName && (
-                            <Text
-                                as="span"
-                                variant="label"
-                                weight="semibold"
-                                tone="secondary"
-                                className="inline-flex max-w-[140px] items-center rounded-full bg-muted px-2 py-0.5"
-                            >
-                                <span className="truncate">{workspaceName}</span>
-                            </Text>
-                        )}
-                        <Text as="span" variant="label" weight="medium" tone="secondary">
-                            Updated {updatedTimeSince}
-                        </Text>
-                    </div>
-                    <div className={raisedClassName}>
-                        <Dropdown
-                            button={<MoreButton label="Note actions" size="sm" />}
-                            items={[
-                                {
-                                    name: pinned ? 'Unpin' : 'Pin',
-                                    onClick: () => onPinned?.(),
-                                },
-                                {
-                                    name: 'Delete',
-                                    onClick: () => onDelete?.(),
-                                },
-                            ]}
+        <article className="note-card">
+            <h2 className="note-title flex items-start gap-1.5">
+                {pinned && (
+                    <>
+                        <Icon.Pin
+                            aria-hidden="true"
+                            className="mt-[5px] size-3.5 shrink-0 text-accent-primary"
+                            weight="fill"
                         />
-                    </div>
-                </div>
-                <div className="flex flex-1 flex-col gap-2.5">
-                    <Text as="div" variant="body" weight="semibold" tracking="tight" className="leading-[1.45]">
-                        <Link className={titleLinkClassName} to={NOTE_ROUTE} params={{ id }}>
-                            {title || 'Untitled'}
-                        </Link>
-                    </Text>
-                    {contentPreview?.trim() && (
-                        <Text as="p" variant="meta" tone="secondary" className="line-clamp-2 break-words">
-                            {contentPreview}
-                        </Text>
-                    )}
-                    {tags.length > 0 && (
-                        <div className="mt-auto flex flex-wrap gap-1.5 pt-0.5">
-                            {tags.map((tag) => (
-                                <Link
-                                    key={tag.id}
-                                    className={raisedClassName}
-                                    to={TAG_NOTES_ROUTE}
-                                    params={{ id: tag.id }}
-                                    search={tagSearch}
-                                >
-                                    <Text
-                                        as="span"
-                                        variant="label"
-                                        weight="medium"
-                                        tone="secondary"
-                                        className="inline-flex items-center rounded-full border border-border-subtle bg-transparent px-2 py-0.5 transition-colors hover:bg-hover-subtle hover:text-fg-default"
-                                    >
-                                        {tag.name}
-                                    </Text>
-                                </Link>
-                            ))}
-                        </div>
-                    )}
-                </div>
+                        <span className="sr-only">Pinned note: </span>
+                    </>
+                )}
+                <Link className={titleLinkClassName} to={NOTE_ROUTE} params={{ id }}>
+                    {title || 'Untitled'}
+                </Link>
+            </h2>
+            <div className="absolute right-2 top-2 z-[1]">
+                <Dropdown
+                    button={<MoreButton label="Note actions" size="sm" />}
+                    items={[
+                        { name: pinned ? 'Unpin' : 'Pin', onClick: () => onPinned?.() },
+                        { name: 'Delete', onClick: () => onDelete?.() },
+                    ]}
+                />
             </div>
-        </div>
+            <div className="note-preview">
+                {contentPreview?.trim() && <p className="line-clamp-2 break-words">{contentPreview}</p>}
+            </div>
+            <div className="note-footer">
+                {workspaceName && (
+                    <span className="relative z-[1] max-w-28 shrink truncate" title={workspaceName}>
+                        {workspaceName}
+                    </span>
+                )}
+                <div className="flex min-w-0 flex-1 items-center gap-1">
+                    {tags.slice(0, 2).map(renderTag)}
+                    {tags.length > 2 && (
+                        <Popover.Root>
+                            <Popover.Trigger asChild>
+                                <button
+                                    type="button"
+                                    aria-label={`${tags.length - 2} more tags`}
+                                    className="focus-ring-soft relative z-[1] min-h-7 shrink-0 rounded-sm px-1 text-fg-secondary max-[999px]:min-h-10 max-[999px]:min-w-10 hover:bg-muted"
+                                >
+                                    +{tags.length - 2}
+                                </button>
+                            </Popover.Trigger>
+                            <Popover.Portal>
+                                <Popover.Content
+                                    aria-label="Note tags"
+                                    sideOffset={8}
+                                    collisionPadding={12}
+                                    className="surface-floating z-[1100] flex max-w-72 flex-wrap gap-2 p-3"
+                                >
+                                    {tags.slice(2).map(renderTag)}
+                                </Popover.Content>
+                            </Popover.Portal>
+                        </Popover.Root>
+                    )}
+                </div>
+                <time
+                    className="relative z-[1] ml-auto shrink-0"
+                    dateTime={new Date(Number(updatedAt)).toISOString()}
+                    title={`Updated ${updatedTimeSince}`}
+                    aria-label={`Updated ${updatedTimeSince}`}
+                >
+                    {compactTime}
+                </time>
+            </div>
+        </article>
     );
 }

@@ -38,7 +38,7 @@ interface PinnedNotesListProps {
 }
 
 const pinnedLinkBaseClassName =
-    'focus-ring-soft block truncate rounded-[10px] px-1.5 py-1 outline-none transition-colors';
+    'focus-ring-soft block truncate rounded-[10px] px-1.5 py-2 outline-none transition-colors';
 
 export const buildPinnedNoteReorderPayload = (
     items: PinnedNote[],
@@ -92,8 +92,8 @@ function SortablePinnedNote({ id, title, isActive = false, readOnly, children }:
             style={style}
             {...listeners}
             className={classNames(
-                'group flex min-h-[38px] select-none items-center gap-1.5 rounded-[12px] px-1.5 py-1 transition-colors [-webkit-touch-callout:none]',
-                isActive ? 'bg-hover-subtle' : 'hover:bg-hover-subtle/70',
+                'group flex min-h-10 select-none items-center gap-1.5 rounded-[12px] px-1.5 py-1 transition-colors [-webkit-touch-callout:none]',
+                isActive ? 'bg-accent-soft-primary' : 'hover:bg-hover-subtle/70',
                 isDragging && 'cursor-grabbing',
             )}
         >
@@ -153,7 +153,9 @@ function PinnedNotesList({
                         aria-current={pathname === `/${note.id}` ? 'page' : undefined}
                         className={classNames(
                             pinnedLinkBaseClassName,
-                            pathname === `/${note.id}` ? 'text-fg-default' : 'text-fg-secondary hover:text-fg-default',
+                            pathname === `/${note.id}`
+                                ? 'text-accent-primary'
+                                : 'text-fg-secondary hover:text-fg-default',
                         )}
                         to={NOTE_ROUTE}
                         params={{ id: note.id }}
@@ -169,11 +171,13 @@ function PinnedNotesList({
 interface PinnedNotesPanelProps {
     workspaceId?: string;
     emptyMessage?: string | null;
+    nested?: boolean;
 }
 
 const PinnedNotesPanel = ({
     workspaceId: sectionWorkspaceId,
     emptyMessage = 'Pin a note from the note toolbar to keep it here.',
+    nested = true,
 }: PinnedNotesPanelProps) => {
     const { workspaceId: currentWorkspaceId, workspaces } = useWorkspace();
     const workspaceId = sectionWorkspaceId ?? currentWorkspaceId;
@@ -211,7 +215,7 @@ const PinnedNotesPanel = ({
     };
 
     return (
-        <div className="border-l border-border-subtle/70 pl-1.5">
+        <div className={nested ? 'border-l border-border-subtle/70 pl-1.5' : undefined}>
             <QueryBoundary
                 key={workspaceId}
                 fallback={

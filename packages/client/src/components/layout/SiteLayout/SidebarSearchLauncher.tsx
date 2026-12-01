@@ -8,10 +8,9 @@ import { SEARCH_ROUTE } from '~/modules/url';
 import { useWorkspace } from '~/store/workspace';
 
 const launcherClassName =
-    'focus-ring-soft surface-base group flex min-h-14 w-full items-center justify-between gap-3 px-3 py-2.5 text-left text-fg-default outline-none transition-colors hover:bg-hover-subtle';
-const launcherCurrentClassName = 'border-border-secondary';
-const iconWrapClassName =
-    'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[13px] transition-colors group-hover:text-fg-default';
+    'focus-ring-soft flex min-h-10 w-full items-center justify-between gap-2 rounded-md border px-3 text-left outline-none transition-colors';
+const launcherIdleClassName = 'border-border-subtle bg-elevated text-fg-default hover:border-border-secondary';
+const launcherCurrentClassName = 'border-transparent bg-accent-soft-primary text-accent-primary';
 
 const SidebarSearchLauncher = () => {
     const navigate = useNavigate();
@@ -33,33 +32,19 @@ const SidebarSearchLauncher = () => {
     return (
         <button
             type="button"
-            className={classNames(launcherClassName, isCurrent && launcherCurrentClassName)}
+            className={classNames(launcherClassName, isCurrent ? launcherCurrentClassName : launcherIdleClassName)}
             aria-label="Open detailed search"
             aria-keyshortcuts="Meta+K Control+K"
             aria-current={isCurrent ? 'page' : undefined}
             onClick={handleOpen}
         >
-            <span className="flex min-w-0 items-center gap-2.5">
-                <span
-                    className={classNames(
-                        iconWrapClassName,
-                        isCurrent ? 'bg-hover text-fg-default' : 'bg-muted text-fg-secondary',
-                    )}
-                >
-                    <Icon.Search className="h-4.5 w-4.5" weight={isCurrent ? 'fill' : 'bold'} />
-                </span>
-                <span className="flex min-w-0 flex-col">
-                    <Text as="span" variant="meta" weight="semibold" tracking="tight">
-                        Search
-                    </Text>
-                    <Text as="span" variant="label" tone="secondary">
-                        Find a memory
-                    </Text>
-                </span>
+            <span className="flex min-w-0 items-center gap-2">
+                <Icon.Search aria-hidden="true" className="size-4 shrink-0" weight={isCurrent ? 'fill' : 'bold'} />
+                <Text as="span" variant="meta" weight="bold" tone="current">
+                    Search
+                </Text>
             </span>
-            <span className="shrink-0 rounded-[8px] bg-muted px-1.5 py-1 text-label font-medium text-fg-tertiary">
-                {searchShortcutLabel}
-            </span>
+            <span className="shrink-0 text-label text-fg-tertiary">{searchShortcutLabel}</span>
         </button>
     );
 };

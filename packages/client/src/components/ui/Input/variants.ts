@@ -18,12 +18,13 @@ export const inputVariants = cva(
                 default: ['border-border-control', 'bg-elevated'],
                 soft: ['border-border-secondary', 'bg-elevated', 'hover:bg-hover-subtle'],
                 ghost: ['border-transparent', 'bg-subtle', 'hover:bg-hover-subtle'],
+                raised: ['border-border-subtle', 'bg-elevated', 'hover:border-border-secondary'],
                 error: ['border-border-error', 'bg-accent-soft-danger/40'],
             },
             size: {
-                sm: 'h-8 px-3 text-sm rounded-[12px]',
-                md: 'h-9 px-3 text-sm rounded-[14px]',
-                lg: 'h-11 px-4 text-base rounded-[16px]',
+                sm: 'h-8 max-[999px]:min-h-10 px-3 text-sm rounded-md',
+                md: 'h-10 px-3 text-sm rounded-md',
+                lg: 'h-11 px-4 text-base rounded-md',
             },
         },
         defaultVariants: {

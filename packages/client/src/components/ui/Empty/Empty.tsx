@@ -14,18 +14,15 @@ const Empty = forwardRef<HTMLDivElement, EmptyProps>(({ title, description, clas
             ref={ref}
             className={classNames(
                 'flex flex-col items-center justify-center text-center',
-                'h-[400px]',
-                'bg-muted/30',
-                'border-2 border-dashed',
-                'border-border-secondary',
-                'rounded-[20px]',
-                'p-8',
+                'min-h-52',
+                'rounded-lg bg-surface',
+                'p-6',
                 className,
             )}
             {...props}
         >
             {title && (
-                <Text as="h3" variant="heading" weight="bold" tone="muted" className="mb-2">
+                <Text as="h3" variant="heading" weight="bold" className="mb-2">
                     {title}
                 </Text>
             )}

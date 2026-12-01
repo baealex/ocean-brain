@@ -21,7 +21,7 @@ type Section = keyof typeof sectionTitles;
 type Page = Section | { field: NotePropertyKeySummary } | null;
 
 const categoryButtonClass =
-    'focus-ring-soft flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-md px-2 text-left text-sm font-medium text-fg-default hover:bg-hover-subtle';
+    'focus-ring-soft flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-md px-2 text-left text-sm font-medium text-fg-default hover:bg-hover-subtle';
 const detailIconClass = 'ml-auto size-3.5 shrink-0 text-fg-tertiary';
 const updatedChoices = [{ days: null, label: 'Any time' }, ...UPDATED_PERIODS];
 

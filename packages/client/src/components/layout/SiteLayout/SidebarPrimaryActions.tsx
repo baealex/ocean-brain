@@ -4,14 +4,9 @@ import { Text } from '~/components/ui';
 import { NEW_NOTE_ID, NOTE_ROUTE } from '~/modules/url';
 import { useWorkspace } from '~/store/workspace';
 
-const rootClassName = 'p-3 pb-0';
+const rootClassName = 'px-3 pt-5 pb-2';
 const captureButtonClassName =
-    'focus-ring-soft surface-base group flex w-full items-center justify-between gap-2.5 px-3 py-2.5 text-left text-fg-default outline-none transition-colors hover:bg-hover-subtle';
-const captureContentClassName = 'flex items-center gap-2.5';
-const captureIconWrapClassName =
-    'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[13px] bg-cta text-fg-on-filled';
-const captureTextWrapClassName = 'flex flex-col';
-const trailingIconClassName = 'h-4 w-4 text-fg-tertiary transition-colors group-hover:text-fg-default';
+    'focus-ring-soft flex min-h-10 w-full items-center gap-2 rounded-md bg-cta px-3 text-left text-fg-on-filled outline-none transition-colors hover:bg-cta-hover disabled:opacity-50';
 
 const SidebarPrimaryActions = () => {
     const navigate = useNavigate();
@@ -22,23 +17,14 @@ const SidebarPrimaryActions = () => {
             <button
                 type="button"
                 className={captureButtonClassName}
+                aria-label="Capture · Open a new note"
                 disabled={Boolean(activeWorkspace?.archivedAt)}
                 onClick={() => void navigate({ to: NOTE_ROUTE, params: { id: NEW_NOTE_ID } })}
             >
-                <span className={captureContentClassName}>
-                    <span className={captureIconWrapClassName}>
-                        <Icon.Pencil className="h-4.5 w-4.5" weight="bold" />
-                    </span>
-                    <span className={captureTextWrapClassName}>
-                        <Text variant="meta" weight="semibold" tracking="tight">
-                            Capture
-                        </Text>
-                        <Text variant="label" tone="secondary">
-                            Open a new note
-                        </Text>
-                    </span>
-                </span>
-                <Icon.ChevronRight className={trailingIconClassName} weight="bold" />
+                <Icon.Plus aria-hidden="true" className="size-4" weight="bold" />
+                <Text variant="meta" weight="bold" tone="current">
+                    Capture
+                </Text>
             </button>
         </div>
     );

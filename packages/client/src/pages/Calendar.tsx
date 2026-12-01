@@ -140,8 +140,8 @@ export default function Calendar() {
             {isError ? (
                 <Callout>Failed to load calendar data. Please try again later.</Callout>
             ) : (
-                <div className="sm:-mr-4">
-                    <div className="border-b border-border-subtle/80 pb-4">
+                <div className="space-y-5">
+                    <div>
                         <CalendarHeader
                             month={month}
                             year={year}
@@ -153,7 +153,7 @@ export default function Calendar() {
                         />
                     </div>
 
-                    <div className="pt-4">
+                    <div>
                         <CalendarMonth
                             days={calendarDayViews}
                             type={type}

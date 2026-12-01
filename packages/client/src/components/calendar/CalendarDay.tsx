@@ -57,10 +57,15 @@ const CalendarDayComponent = ({
 
     return (
         <CalendarDayView
+            variant="quiet"
             day={day}
             dateLabel={date.format('dddd, MMMM D, YYYY')}
             cellClassName={getCalendarCellClassName({ isCurrentMonth, isSelected })}
-            dayNumberClassName={getCalendarDayNumberClassName({ isCurrentMonth, isSunday, isToday })}
+            dayNumberClassName={getCalendarDayNumberClassName({
+                isCurrentMonth,
+                isWeekend: isSunday || date.day() === 6,
+                isToday,
+            })}
             isCurrentMonth={isCurrentMonth}
             isToday={isToday}
             isSelected={isSelected}

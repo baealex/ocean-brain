@@ -38,94 +38,45 @@ interface GraphLabelFontOptions {
     emphasize: boolean;
 }
 
+const withOpacity = (color: string, opacity: number) => {
+    const channels = [1, 3, 5].map((offset) => Number.parseInt(color.slice(offset, offset + 2), 16));
+    return `rgba(${channels.join(',')},${opacity})`;
+};
+
+const createClusterPalette = (colors: string[], labelColor: string) => ({
+    clusterNode: colors,
+    clusterNodeDimmed: colors.map((color) => withOpacity(color, 0.2)),
+    clusterArea: colors.map((color) => withOpacity(color, 0.06)),
+    clusterAreaFocused: colors.map((color) => withOpacity(color, 0.12)),
+    clusterLabel: colors.map(() => labelColor),
+});
+
 const LIGHT_THEME: GraphTheme = {
-    background: '#f2f6fa',
-    clusterNode: ['#4e79a7', '#d18b47', '#5f8f76', '#c66a66', '#8064a2', '#a37a55', '#b86e91', '#4e8f9a'],
-    clusterNodeDimmed: [
-        'rgba(78,121,167,0.2)',
-        'rgba(209,139,71,0.2)',
-        'rgba(95,143,118,0.2)',
-        'rgba(198,106,102,0.2)',
-        'rgba(128,100,162,0.2)',
-        'rgba(163,122,85,0.2)',
-        'rgba(184,110,145,0.2)',
-        'rgba(78,143,154,0.2)',
-    ],
-    clusterArea: [
-        'rgba(78,121,167,0.085)',
-        'rgba(209,139,71,0.085)',
-        'rgba(95,143,118,0.085)',
-        'rgba(198,106,102,0.085)',
-        'rgba(128,100,162,0.085)',
-        'rgba(163,122,85,0.085)',
-        'rgba(184,110,145,0.085)',
-        'rgba(78,143,154,0.085)',
-    ],
-    clusterAreaFocused: [
-        'rgba(78,121,167,0.16)',
-        'rgba(209,139,71,0.16)',
-        'rgba(95,143,118,0.16)',
-        'rgba(198,106,102,0.16)',
-        'rgba(128,100,162,0.16)',
-        'rgba(163,122,85,0.16)',
-        'rgba(184,110,145,0.16)',
-        'rgba(78,143,154,0.16)',
-    ],
-    clusterLabel: ['#3d638c', '#8b5a29', '#47715c', '#934d4a', '#614a82', '#765338', '#874d69', '#376f78'],
-    nodeStroke: '#f7fafc',
-    nodeSelectedStroke: '#1f3347',
-    nodeConnectedStroke: '#8197aa',
-    labelBackground: 'rgba(247,250,252,0.94)',
-    labelText: '#1d2b39',
-    labelFontFamily: 'Pretendard Variable, Pretendard, system-ui, sans-serif',
-    linkIdle: 'rgba(82,112,139,0.28)',
-    linkConnected: '#5e7891',
-    linkDimmed: 'rgba(93,122,148,0.08)',
+    ...createClusterPalette(['#08697a', '#506a75', '#426e5c', '#af475c'], '#506a75'),
+    background: '#ffffff',
+    nodeStroke: '#ffffff',
+    nodeSelectedStroke: '#08697a',
+    nodeConnectedStroke: '#758d98',
+    labelBackground: 'rgba(255,255,255,0.96)',
+    labelText: '#183641',
+    labelFontFamily: 'Pretendard, system-ui, sans-serif',
+    linkIdle: 'rgba(88,113,123,0.28)',
+    linkConnected: '#08697a',
+    linkDimmed: 'rgba(88,113,123,0.08)',
 };
 
 const DARK_THEME: GraphTheme = {
-    background: '#111820',
-    clusterNode: ['#80a9d4', '#e3aa6b', '#8db9a2', '#da918d', '#ad94cc', '#c4a17c', '#d69ab6', '#83bdc4'],
-    clusterNodeDimmed: [
-        'rgba(128,169,212,0.18)',
-        'rgba(227,170,107,0.18)',
-        'rgba(141,185,162,0.18)',
-        'rgba(218,145,141,0.18)',
-        'rgba(173,148,204,0.18)',
-        'rgba(196,161,124,0.18)',
-        'rgba(214,154,182,0.18)',
-        'rgba(131,189,196,0.18)',
-    ],
-    clusterArea: [
-        'rgba(128,169,212,0.09)',
-        'rgba(227,170,107,0.09)',
-        'rgba(141,185,162,0.09)',
-        'rgba(218,145,141,0.09)',
-        'rgba(173,148,204,0.09)',
-        'rgba(196,161,124,0.09)',
-        'rgba(214,154,182,0.09)',
-        'rgba(131,189,196,0.09)',
-    ],
-    clusterAreaFocused: [
-        'rgba(128,169,212,0.17)',
-        'rgba(227,170,107,0.17)',
-        'rgba(141,185,162,0.17)',
-        'rgba(218,145,141,0.17)',
-        'rgba(173,148,204,0.17)',
-        'rgba(196,161,124,0.17)',
-        'rgba(214,154,182,0.17)',
-        'rgba(131,189,196,0.17)',
-    ],
-    clusterLabel: ['#9bc1e4', '#e7b77e', '#a4cbb6', '#e5aaa7', '#c1abdf', '#d1b08c', '#e0aec5', '#9acbd0'],
-    nodeStroke: '#121a23',
-    nodeSelectedStroke: '#eef6fc',
-    nodeConnectedStroke: '#a5bed0',
-    labelBackground: 'rgba(14,21,29,0.92)',
-    labelText: '#edf5fb',
-    labelFontFamily: 'Pretendard Variable, Pretendard, system-ui, sans-serif',
-    linkIdle: 'rgba(132,158,181,0.34)',
-    linkConnected: '#b0c8da',
-    linkDimmed: 'rgba(121,151,177,0.08)',
+    ...createClusterPalette(['#86d4db', '#b0c7d1', '#90aea4', '#f19aa9'], '#b0c7d1'),
+    background: '#1b303f',
+    nodeStroke: '#1b303f',
+    nodeSelectedStroke: '#86d4db',
+    nodeConnectedStroke: '#7c9aa8',
+    labelBackground: 'rgba(27,48,63,0.96)',
+    labelText: '#e9f3f6',
+    labelFontFamily: 'Pretendard, system-ui, sans-serif',
+    linkIdle: 'rgba(164,189,200,0.34)',
+    linkConnected: '#86d4db',
+    linkDimmed: 'rgba(164,189,200,0.08)',
 };
 
 export function getGraphTheme(theme: Theme): GraphTheme {
@@ -170,7 +121,7 @@ export function getGraphLinkColor(theme: Theme, options: GraphLinkColorOptions):
 
 export function getGraphLabelFont(theme: Theme, options: GraphLabelFontOptions): string {
     const palette = getGraphTheme(theme);
-    const weight = options.emphasize ? '700' : '500';
+    const weight = options.emphasize ? '700' : '400';
 
     return `${weight} ${options.fontSize}px ${palette.labelFontFamily}`;
 }

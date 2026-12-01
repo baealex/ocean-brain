@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 
@@ -77,8 +77,22 @@ describe('<CalendarMonth />', () => {
             }),
         );
 
-        const dialog = screen.getByRole('dialog');
+        const detail = screen.getByRole('complementary', { name: 'Selected day' });
 
-        expect(within(dialog).getByRole('heading', { name: 'Thursday, April 2' })).toBeInTheDocument();
+        expect(within(detail).getByRole('heading', { name: 'Thursday, April 2' })).toBeVisible();
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        expect(screen.getByRole('region', { name: 'Month overview' }).compareDocumentPosition(detail)).toBe(
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        );
+    });
+
+    it('moves focus to the selected day details when they are stacked below the month', async () => {
+        const user = userEvent.setup();
+        render(<CalendarMonthHarness />);
+
+        await user.click(screen.getByRole('button', { name: 'Thursday, April 2, 2026, 0 notes, 0 reminders' }));
+
+        const detail = screen.getByRole('complementary', { name: 'Selected day' });
+        await waitFor(() => expect(within(detail).getByRole('heading', { name: 'Thursday, April 2' })).toHaveFocus());
     });
 });

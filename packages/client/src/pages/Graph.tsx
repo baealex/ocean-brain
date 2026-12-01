@@ -1,8 +1,9 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { useCallback, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useMemo, useState } from 'react';
 import { fetchNoteGraph } from '~/apis/note.api';
 import { QueryBoundary, QueryErrorView } from '~/components/app';
 import { Empty, PageLayout, Skeleton } from '~/components/shared';
+import { Text } from '~/components/ui';
 import { useWorkspaceScope } from '~/hooks/useWorkspaceScope';
 import { queryKeys } from '~/modules/query-key-factory';
 import { GraphCanvas } from './GraphCanvas';
@@ -17,8 +18,24 @@ import {
 } from './graph-data';
 import { useGraphSelection } from './useGraphSelection';
 
+function GraphHeader({ description }: { description?: ReactNode }) {
+    return (
+        <header className="mb-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <Text as="h1" variant="display" weight="bold" tracking="tighter" aria-label="Knowledge Graph">
+                Graph
+            </Text>
+            {description ? (
+                <Text as="span" variant="meta" tone="secondary">
+                    {description}
+                </Text>
+            ) : null}
+        </header>
+    );
+}
+
 const graphPageFallback = (
-    <PageLayout title="Knowledge Graph" description={<Skeleton width={184} height={16} className="rounded-full" />}>
+    <PageLayout title="Knowledge Graph" variant="none">
+        <GraphHeader description={<Skeleton width={184} height={16} className="rounded-full" />} />
         <div className="surface-base relative h-[clamp(36rem,calc(100dvh-8rem),72rem)] w-full overflow-hidden">
             <Skeleton width="100%" height="100%" />
         </div>
@@ -91,8 +108,9 @@ function GraphContent() {
 
     if (!graphData) {
         return (
-            <PageLayout title="Knowledge Graph" description="0 notes · 0 areas · 0 connections">
-                <Empty title="No notes yet" description="Create a note to begin shaping your knowledge map" />
+            <PageLayout title="Knowledge Graph" variant="none">
+                <GraphHeader description="0 notes · 0 connections · 0 areas" />
+                <Empty title="No notes yet" />
             </PageLayout>
         );
     }
@@ -107,8 +125,9 @@ function GraphContent() {
         .join(' · ');
 
     return (
-        <PageLayout title="Knowledge Graph" description={graphDescription}>
-            <div className="relative min-w-0">
+        <PageLayout title="Knowledge Graph" variant="none">
+            <GraphHeader description={graphDescription} />
+            <div className="relative min-w-0 space-y-4">
                 {graphData.nodes.length > 0 ? (
                     <>
                         <GraphCanvasControls
@@ -134,10 +153,7 @@ function GraphContent() {
                     </>
                 ) : (
                     <div className="surface-base flex h-[clamp(36rem,calc(100dvh-8rem),72rem)] w-full items-center justify-center p-6">
-                        <Empty
-                            title="No connections yet"
-                            description="Browse unlinked notes and connect ideas from their note pages"
-                        />
+                        <Empty title="No connections yet" />
                     </div>
                 )}
             </div>
@@ -155,7 +171,8 @@ export default function Graph() {
             errorTitle="Failed to load graph"
             errorDescription="Retry loading your linked note constellation"
             renderError={({ error, retry }) => (
-                <PageLayout title="Knowledge Graph">
+                <PageLayout title="Knowledge Graph" variant="none">
+                    <GraphHeader />
                     <QueryErrorView
                         title="Failed to load graph"
                         description="Retry loading your linked note constellation"

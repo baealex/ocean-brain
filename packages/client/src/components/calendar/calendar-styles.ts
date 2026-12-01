@@ -5,26 +5,26 @@ interface CalendarCellState {
 
 interface CalendarDayNumberState {
     isCurrentMonth: boolean;
-    isSunday: boolean;
+    isWeekend: boolean;
     isToday: boolean;
 }
 
 export const getCalendarCellClassName = ({ isCurrentMonth, isSelected }: CalendarCellState) => {
     if (!isCurrentMonth) {
-        return 'border-transparent bg-transparent text-fg-disabled hover:bg-hover-subtle';
+        return 'bg-subtle text-fg-tertiary hover:bg-muted';
     }
     if (isSelected) {
-        return 'border-border-focus bg-elevated shadow-[0_0_0_1px_var(--border-focus)]';
+        return 'z-10 bg-surface ring-2 ring-inset ring-accent-primary';
     }
-    return 'border-border-subtle bg-surface hover:border-border-secondary';
+    return 'bg-surface hover:bg-hover-subtle';
 };
 
-export const getCalendarDayNumberClassName = ({ isCurrentMonth, isSunday, isToday }: CalendarDayNumberState) => {
-    if (isToday) {
-        return 'bg-cta font-semibold text-fg-on-filled';
-    }
+export const getCalendarDayNumberClassName = ({ isCurrentMonth, isWeekend, isToday }: CalendarDayNumberState) => {
     if (!isCurrentMonth) {
         return 'font-medium text-fg-tertiary';
     }
-    return isSunday ? 'font-semibold text-fg-weekend' : 'font-semibold text-fg-secondary';
+    if (isToday) {
+        return 'bg-accent-soft-primary font-bold text-accent-primary';
+    }
+    return isWeekend ? 'font-semibold text-fg-weekend' : 'font-bold text-fg-default';
 };

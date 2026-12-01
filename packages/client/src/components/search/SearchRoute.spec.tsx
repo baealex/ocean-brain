@@ -24,7 +24,7 @@ vi.mock('~/hooks/useSemanticSearchCapability', () => ({
     }),
 }));
 
-it('reads legacy offsets and keeps only query and mode in URLs after edits and method changes', async () => {
+it('opens old page links from the first result and keeps only query and mode in URLs after edits and method changes', async () => {
     const user = userEvent.setup();
     vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
     vi.mocked(fetchSearchNotes).mockResolvedValue({
@@ -56,7 +56,7 @@ it('reads legacy offsets and keeps only query and mode in URLs after edits and m
     );
     const input = await screen.findByRole('searchbox', { name: 'Search notes' });
     await screen.findByText('0 results');
-    expect(fetchSearchNotes).toHaveBeenCalledWith(expect.objectContaining({ query: 'legacy', offset: 20 }));
+    expect(fetchSearchNotes).toHaveBeenCalledWith(expect.objectContaining({ query: 'legacy', offset: 0 }));
 
     await user.clear(input);
     await user.type(input, 'new memory');

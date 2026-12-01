@@ -557,15 +557,15 @@ describe('<Search />', () => {
         await waitFor(() => expect(screen.getByRole('link', { name: 'Result 11' })).toHaveFocus());
     });
 
-    it('starts at the legacy page offset and drops page when clearing the query', async () => {
+    it('opens an old page link from the first result and drops page when clearing the query', async () => {
         const user = userEvent.setup();
         routeState.search = { page: 3, query: 'old memory', mode: 'hybrid' };
-        vi.mocked(searchApi.fetchSearchNotes).mockResolvedValue(createBatch(20, 1, 21));
+        vi.mocked(searchApi.fetchSearchNotes).mockResolvedValue(createBatch(0, 1, 1));
 
         renderPage();
-        await screen.findByRole('link', { name: 'Result 21' });
+        await screen.findByRole('link', { name: 'Result 1' });
 
-        expect(searchApi.fetchSearchNotes).toHaveBeenCalledWith(expect.objectContaining({ offset: 20 }));
+        expect(searchApi.fetchSearchNotes).toHaveBeenCalledWith(expect.objectContaining({ offset: 0 }));
         await user.click(screen.getByRole('button', { name: 'Clear search' }));
         expect(routeState.navigate).toHaveBeenCalledWith({ search: { query: '', mode: 'hybrid' } });
     });

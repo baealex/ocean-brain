@@ -402,7 +402,7 @@ export default function Search() {
     const { scopeSearch, isAll } = useWorkspace();
     const scope = useWorkspaceScope();
     const router = useRouter();
-    const { page, query, mode } = Route.useSearch();
+    const { query, mode } = Route.useSearch();
     const [draftQuery, setDraftQuery] = useState(query);
     const [isComposing, setIsComposing] = useState(false);
     const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -418,7 +418,7 @@ export default function Search() {
         scope,
         query: normalizedQuery,
         limit: SEARCH_PAGE_LIMIT,
-        offset: (page - 1) * SEARCH_PAGE_LIMIT,
+        offset: 0,
         mode: activeMode,
     };
     const listKey = JSON.stringify(searchParams);

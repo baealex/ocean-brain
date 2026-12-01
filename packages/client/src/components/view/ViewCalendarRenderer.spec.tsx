@@ -89,7 +89,7 @@ describe('<ViewCalendarRenderer />', () => {
         const dayButton = await screen.findByRole('button', {
             name: 'Wednesday, August 12, 2026, 1 note',
         });
-        expect(dayButton).toHaveClass('min-h-16', 'sm:min-h-20', 'lg:min-h-[142px]');
+        expect(dayButton).toHaveClass('min-h-[52px]', 'min-[641px]:min-h-20', 'min-[1024px]:min-h-28');
         await user.click(dayButton);
 
         expect(await screen.findByRole('link', { name: /Edited note/ })).toBeInTheDocument();
@@ -111,6 +111,16 @@ describe('<ViewCalendarRenderer />', () => {
         expect(updater({})).toEqual({
             calendar: { year: nextMonth.getFullYear(), month: nextMonth.getMonth() + 1 },
         });
+    });
+
+    it('omits the empty trailing week in a five-week month', async () => {
+        renderCalendar(vi.fn(), createView(), undefined, { calendar: { year: 2026, month: 12 } });
+
+        const calendar = screen.getByRole('region', { name: 'December 2026 note calendar' });
+        expect(calendar.querySelectorAll('button')).toHaveLength(35);
+        expect(screen.queryByRole('button', { name: /Sunday, January 3, 2027/ })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Thursday, December 31, 2026, 0 notes' })).toBeEnabled();
+        await screen.findByText('1 matching note in December 2026');
     });
 
     it('places date properties on their saved day without timezone shifting', async () => {

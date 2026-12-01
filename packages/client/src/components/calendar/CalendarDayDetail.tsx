@@ -1,7 +1,6 @@
 import dayjs from 'dayjs';
 import { useMemo } from 'react';
 
-import * as Icon from '~/components/icon';
 import { Text } from '~/components/ui';
 import { toCalendarTimestamp } from './calendar-data';
 import { NoteCard } from './NoteCard';
@@ -32,7 +31,7 @@ const getItemTimestamp = (calendarItem: CalendarItem, type: CalendarDisplayType)
         ? toCalendarTimestamp(type === 'create' ? calendarItem.item.createdAt : calendarItem.item.updatedAt)
         : toCalendarTimestamp(calendarItem.item.reminderDate);
 const RAIL_ACTIVITY_CLASS_NAME =
-    'flex min-h-0 flex-1 flex-col divide-y divide-border-subtle overflow-y-auto overscroll-y-contain [scrollbar-color:var(--border-secondary)_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-border-secondary [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar]:w-1.5';
+    'flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain [scrollbar-color:var(--border-secondary)_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-border-secondary [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar]:w-1.5';
 
 export const getCalendarDayHeading = (day: CalendarDayData) =>
     dayjs(new Date(day.year, day.month - 1, day.day)).format('dddd, MMMM D');
@@ -75,16 +74,17 @@ export const CalendarDayDetail = ({ day, type, isLoading }: CalendarDayDetailPro
 
     return (
         <section aria-label={`${heading} details`} className="flex h-full min-h-0 flex-col">
-            <div className="flex shrink-0 items-start gap-2 border-b border-border-subtle pb-3">
-                <Icon.Calendar aria-hidden="true" className="mt-0.5 shrink-0 text-fg-tertiary" size={15} />
-                <div className="min-w-0">
-                    <Text as="h2" variant="heading" weight="bold" tracking="tight" tabIndex={-1} data-day-heading>
-                        {heading}
-                    </Text>
-                    <Text as="p" variant="meta" tone="tertiary" className="mt-0.5">
-                        {summary}
-                    </Text>
-                </div>
+            <div className="min-w-0 shrink-0 pb-4">
+                <h2
+                    className="focus-ring-soft rounded-sm text-[18px] font-bold leading-6"
+                    tabIndex={-1}
+                    data-day-heading
+                >
+                    {heading}
+                </h2>
+                <Text as="p" variant="meta" tone="tertiary" className="mt-1">
+                    {summary}
+                </Text>
             </div>
             {activity}
         </section>

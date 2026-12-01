@@ -42,8 +42,7 @@ describe('<CalendarHeader />', () => {
             />,
         );
 
-        expect(screen.getByRole('button', { name: 'Note date' })).toHaveTextContent('Last updated');
-        expect(screen.getByRole('button', { name: 'Note date' })).toHaveAccessibleDescription('Last updated');
+        expect(screen.getByRole('button', { name: 'Note date: Last updated' })).toHaveTextContent('Last updated');
     });
 
     it('keeps arrow selection open, closes on Enter or Escape, and focuses the current date field', async () => {
@@ -68,7 +67,7 @@ describe('<CalendarHeader />', () => {
         };
         render(<Harness />);
 
-        const trigger = screen.getByRole('button', { name: 'Note date' });
+        const trigger = screen.getByRole('button', { name: /^Note date/ });
         await user.click(trigger);
         expect(screen.getByRole('radio', { name: 'Created' })).toHaveFocus();
 
@@ -107,7 +106,7 @@ describe('<CalendarHeader />', () => {
             />,
         );
 
-        await user.click(screen.getByRole('button', { name: 'Note date' }));
+        await user.click(screen.getByRole('button', { name: /^Note date/ }));
         await user.click(screen.getByRole('radio', { name: 'Last updated' }));
 
         expect(onTypeChange).toHaveBeenCalledWith('update');

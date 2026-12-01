@@ -117,14 +117,16 @@ describe('<Calendar />', () => {
 
     it('opens the next month with the chosen date when a trailing date is selected', async () => {
         const user = userEvent.setup();
-        const router = await renderPage('/calendar?year=2026&month=10&type=create');
+        const router = await renderPage('/calendar?year=2026&month=12&type=create');
 
-        await user.click(screen.getByRole('button', { name: 'Sunday, November 1, 2026, go to November' }));
+        await user.click(
+            screen.getByRole('button', { name: 'Friday, January 1, 2027, go to January, 0 notes, 0 reminders' }),
+        );
 
         await waitFor(() => {
-            expect(router.state.location.search).toMatchObject({ year: 2026, month: 11 });
+            expect(router.state.location.search).toMatchObject({ year: 2027, month: 1 });
         });
-        expect(await screen.findByRole('heading', { name: 'Sunday, November 1' })).toBeInTheDocument();
+        expect(await screen.findByRole('heading', { name: 'Friday, January 1' })).toBeInTheDocument();
     });
 
     it('selects the first day with activity in a month without today', async () => {
@@ -157,7 +159,7 @@ describe('<Calendar />', () => {
         const router = await renderPage('/calendar?year=2026&month=6&type=create');
 
         expect(screen.getByRole('heading', { level: 1, name: 'June 2026' })).toBeInTheDocument();
-        await user.click(screen.getByRole('button', { name: 'Note date' }));
+        await user.click(screen.getByRole('button', { name: /^Note date/ }));
         await user.keyboard('{ArrowDown}');
 
         await waitFor(() =>
@@ -171,6 +173,6 @@ describe('<Calendar />', () => {
 
         await user.keyboard('{Escape}');
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Note date' })).toHaveFocus();
+        expect(screen.getByRole('button', { name: /^Note date/ })).toHaveFocus();
     });
 });

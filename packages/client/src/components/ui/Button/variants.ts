@@ -92,6 +92,8 @@ export const buttonVariants = cva(
                 sm: 'h-8 max-[999px]:min-h-10 px-3 text-sm rounded-md',
                 md: 'h-10 px-4 text-sm rounded-md',
                 lg: 'h-11 px-5 text-body rounded-md',
+                toolbar: 'h-11 px-3 text-meta rounded-md',
+                'icon-toolbar': 'size-11 rounded-md',
                 icon: 'size-10 rounded-md',
                 'icon-sm': 'size-8 max-[999px]:size-10 rounded-md',
             },

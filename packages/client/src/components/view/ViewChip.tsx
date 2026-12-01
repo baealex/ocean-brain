@@ -11,8 +11,8 @@ interface ViewChipProps extends HTMLAttributes<HTMLSpanElement> {
 }
 
 const sizeClassNames: Record<ViewChipSize, string> = {
-    compact: 'h-[22px] px-2',
-    regular: 'h-7 px-2.5',
+    compact: 'min-h-[22px]',
+    regular: 'min-h-7',
 };
 
 export default function ViewChip({
@@ -26,7 +26,7 @@ export default function ViewChip({
     return (
         <span
             className={classNames(
-                'inline-flex min-w-0 items-center overflow-hidden whitespace-nowrap rounded-full border text-xs font-medium leading-none',
+                'soft-chip min-w-0 overflow-hidden whitespace-nowrap',
                 sizeClassNames[size],
                 className,
             )}

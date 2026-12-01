@@ -111,7 +111,7 @@ const ViewTablePropertyCell = ({ note, definition }: ViewTablePropertyCellProps)
                 type="button"
                 aria-label={`Edit ${definition.name} for ${note.title || 'Untitled'}`}
                 title={`Edit ${definition.name}`}
-                className="focus-ring-soft flex min-h-6 w-full min-w-0 cursor-pointer items-center rounded-[6px] px-1 text-left outline-none transition-colors hover:bg-hover-subtle"
+                className="focus-ring-soft flex min-h-6 max-[999px]:min-h-10 w-full min-w-0 cursor-pointer items-center rounded-[6px] px-1 text-left outline-none transition-colors hover:bg-hover-subtle"
                 disabled={pending}
                 onClick={() => setDraft({ value: property?.value ?? emptyValue, updatedAt: current.updatedAt })}
             >
@@ -137,6 +137,7 @@ const ViewTablePropertyCell = ({ note, definition }: ViewTablePropertyCellProps)
         >
             {definition.valueType === 'select' ? (
                 <Select
+                    variant="raised"
                     size="sm"
                     defaultOpen
                     ariaLabel={`${definition.name} value`}
@@ -167,6 +168,7 @@ const ViewTablePropertyCell = ({ note, definition }: ViewTablePropertyCellProps)
                 </div>
             ) : (
                 <Input
+                    variant="raised"
                     ref={input}
                     size="sm"
                     type={definition.valueType === 'text' ? 'text' : definition.valueType}
@@ -186,7 +188,7 @@ const ViewTablePropertyCell = ({ note, definition }: ViewTablePropertyCellProps)
                 <Button
                     type="button"
                     size="sm"
-                    variant="subtle"
+                    variant="raised"
                     aria-label="Reload latest value"
                     disabled={pending}
                     onClick={() => void reload()}
@@ -198,7 +200,7 @@ const ViewTablePropertyCell = ({ note, definition }: ViewTablePropertyCellProps)
                 <Button
                     type="submit"
                     size="sm"
-                    variant="subtle"
+                    variant="raised"
                     disabled={pending || error?.conflict}
                     aria-label={`Save ${definition.name}`}
                 >

@@ -59,7 +59,7 @@ export default function ViewTableColumnsDialog({
                         <Text as="p" variant="meta" tone="error">
                             Property names could not be loaded.
                         </Text>
-                        <Button type="button" variant="subtle" size="sm" onClick={onRetryProperties}>
+                        <Button type="button" variant="raised" size="sm" onClick={onRetryProperties}>
                             Retry
                         </Button>
                     </div>

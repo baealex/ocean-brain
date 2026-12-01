@@ -73,7 +73,7 @@ const ViewNoteCreateButton = ({ viewId, groupValue, label }: ViewNoteCreateButto
             <Button
                 type="button"
                 size="sm"
-                variant="subtle"
+                variant="raised"
                 aria-label={label}
                 isLoading={pending}
                 onClick={() => preparation.mutate()}
@@ -102,7 +102,7 @@ const ViewNoteCreateButton = ({ viewId, groupValue, label }: ViewNoteCreateButto
                                     <div className="flex items-center gap-3">
                                         <Button
                                             type="button"
-                                            variant="subtle"
+                                            variant="raised"
                                             size="sm"
                                             onClick={() => preparation.mutate()}
                                         >

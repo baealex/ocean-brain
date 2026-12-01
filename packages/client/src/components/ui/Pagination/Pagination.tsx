@@ -2,13 +2,14 @@ import { forwardRef } from 'react';
 import * as Icon from '~/components/icon';
 
 export interface PaginationProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange'> {
+    variant?: 'default' | 'raised';
     page: number;
     last: number;
     onChange: (page: number) => void;
 }
 
 const Pagination = forwardRef<HTMLElement, PaginationProps>(
-    ({ page: pageProp, last: lastProp, onChange, className = '', ...props }, ref) => {
+    ({ page: pageProp, last: lastProp, onChange, variant = 'default', className = '', ...props }, ref) => {
         const page = Number(pageProp);
         const last = Number(lastProp);
 
@@ -33,8 +34,13 @@ const Pagination = forwardRef<HTMLElement, PaginationProps>(
         const isLastPage = page === last;
 
         return (
-            <nav ref={ref} className={`mt-8 flex justify-center items-center gap-1 ${className}`} {...props}>
+            <nav
+                ref={ref}
+                className={`${variant === 'default' ? 'mt-8 ' : 'flex-wrap '}flex justify-center items-center gap-1 ${className}`}
+                {...props}
+            >
                 <PaginationItem
+                    variant={variant}
                     disabled={isFirstPage}
                     onClick={() => !isFirstPage && onChange(1)}
                     aria-label="First page"
@@ -45,6 +51,7 @@ const Pagination = forwardRef<HTMLElement, PaginationProps>(
                 </PaginationItem>
 
                 <PaginationItem
+                    variant={variant}
                     disabled={isFirstPage}
                     onClick={() => !isFirstPage && onChange(page - 1)}
                     aria-label="Previous page"
@@ -54,6 +61,7 @@ const Pagination = forwardRef<HTMLElement, PaginationProps>(
 
                 {pageRange.map((item) => (
                     <PaginationItem
+                        variant={variant}
                         key={item}
                         active={page === item}
                         onClick={() => onChange(item)}
@@ -65,6 +73,7 @@ const Pagination = forwardRef<HTMLElement, PaginationProps>(
                 ))}
 
                 <PaginationItem
+                    variant={variant}
                     disabled={isLastPage}
                     onClick={() => !isLastPage && onChange(page + 1)}
                     aria-label="Next page"
@@ -73,6 +82,7 @@ const Pagination = forwardRef<HTMLElement, PaginationProps>(
                 </PaginationItem>
 
                 <PaginationItem
+                    variant={variant}
                     disabled={isLastPage}
                     onClick={() => !isLastPage && onChange(last)}
                     aria-label="Last page"
@@ -89,12 +99,13 @@ const Pagination = forwardRef<HTMLElement, PaginationProps>(
 Pagination.displayName = 'Pagination';
 
 interface PaginationItemProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+    variant?: 'default' | 'raised';
     active?: boolean;
     isSkip?: boolean;
 }
 
 const PaginationItem = forwardRef<HTMLButtonElement, PaginationItemProps>(
-    ({ active, disabled, isSkip, children, className = '', ...props }, ref) => {
+    ({ active, disabled, isSkip, children, variant = 'default', className = '', ...props }, ref) => {
         const baseStyles = `
             flex justify-center items-center
             leading-normal text-base font-medium
@@ -104,6 +115,9 @@ const PaginationItem = forwardRef<HTMLButtonElement, PaginationItemProps>(
             transition-all duration-200
         `;
 
+        const raisedStyles = active
+            ? 'cursor-default bg-accent-soft-primary border-transparent text-accent-primary'
+            : 'bg-elevated border-border-subtle text-fg-tertiary hover:border-border-secondary disabled:opacity-50';
         const stateStyles = active
             ? 'cursor-default bg-cta border-cta text-fg-on-filled'
             : disabled
@@ -119,7 +133,11 @@ const PaginationItem = forwardRef<HTMLButtonElement, PaginationItemProps>(
                 ref={ref}
                 type="button"
                 disabled={disabled}
-                className={`${baseStyles} ${stateStyles} ${skipStyles} ${className}`}
+                className={`${
+                    variant === 'raised'
+                        ? `focus-ring-soft inline-flex size-8 max-[999px]:size-10 items-center justify-center rounded-md border text-meta transition-colors ${raisedStyles}`
+                        : `${baseStyles} ${stateStyles}`
+                } ${skipStyles} ${className}`}
                 {...props}
             >
                 {children}

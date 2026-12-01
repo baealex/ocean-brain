@@ -147,10 +147,7 @@ const ColumnList = ({ label, noun, items, onMove, onHide }: ColumnListProps) => 
                 if (from >= 0 && to >= 0) onMove(from, to);
             }}
         >
-            <ul
-                aria-label={label}
-                className="divide-y divide-border-subtle rounded-[12px] border border-border-subtle bg-elevated"
-            >
+            <ul aria-label={label} className="divide-y divide-border-subtle rounded-md bg-subtle">
                 {items.map((item, index) => (
                     <SortableColumn
                         key={item.id}
@@ -289,10 +286,7 @@ const ViewTableColumnsEditor = ({
                 </Text>
                 <ol aria-label={copy.orderPreviewLabel} className="mt-2 flex gap-1 overflow-x-auto pb-1">
                     {previewColumns.map((label, index) => (
-                        <li
-                            key={`${index}-${label}`}
-                            className="shrink-0 rounded-[8px] border border-border-subtle bg-subtle px-2.5 py-1.5 text-xs text-fg-secondary"
-                        >
+                        <li key={`${index}-${label}`} className="soft-chip shrink-0">
                             {label}
                         </li>
                     ))}

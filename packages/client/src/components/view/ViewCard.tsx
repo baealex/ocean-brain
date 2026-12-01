@@ -114,159 +114,122 @@ const ViewCard = ({
     };
 
     return (
-        <SurfaceCard flush className="flex h-full flex-col overflow-hidden">
-            <div className="flex items-start justify-between gap-3 border-b border-border-subtle/75 px-4 py-3.5">
-                <div className="min-w-0">
-                    <div className="flex items-center gap-1">
-                        {dragHandle && <div className="-mr-1 shrink-0 self-center">{dragHandle}</div>}
-                        <div className="min-w-0">
-                            <Text
-                                as="h2"
-                                variant="subheading"
-                                weight="semibold"
-                                tracking="tight"
-                                className="flex min-w-0 items-center gap-2"
-                            >
-                                <span className="truncate">{view.title}</span>
-                            </Text>
-                        </div>
-                    </div>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                        <Text as="p" variant="meta" tone="secondary" className="min-w-0">
-                            {layoutSummary}
+        <SurfaceCard flush className="flex h-full min-w-0 flex-col">
+            <div className="px-5 py-4 max-[540px]:px-4">
+                <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-1">
+                        {dragHandle && <div className="-ml-2 shrink-0">{dragHandle}</div>}
+                        <Text as="h3" variant="heading" weight="bold" tracking="tight" className="min-w-0 break-words">
+                            {view.title}
                         </Text>
-                        <span aria-hidden="true" className="h-4 w-px bg-border-subtle" />
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1">
+                        {!readOnly && <ViewNoteCreateButton viewId={view.id} />}
+                        <Dropdown
+                            button={<MoreButton label="View actions" disabled={readOnly} />}
+                            items={[
+                                ...(onMoveUp ? [{ name: 'Move up', onClick: onMoveUp }] : []),
+                                ...(onMoveDown ? [{ name: 'Move down', onClick: onMoveDown }] : []),
+                                ...(onMoveUp || onMoveDown ? [{ type: 'separator' as const }] : []),
+                                {
+                                    name: 'Edit view',
+                                    onClick: onEdit,
+                                },
+                                ...(isBoard && onSaveColumns
+                                    ? [{ name: 'Card fields', onClick: () => setIsColumnsOpen(true) }]
+                                    : []),
+                                ...(onDuplicate ? [{ name: 'Duplicate view', onClick: onDuplicate }] : []),
+                                ...(onDelete
+                                    ? [{ type: 'separator' as const }, { name: 'Delete view', onClick: onDelete }]
+                                    : []),
+                            ]}
+                        />
+                    </div>
+                </div>
+
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-meta text-fg-tertiary">
+                    <ViewChip size="compact">{layoutSummary}</ViewChip>
+                    <div role="group" aria-label="View filters" className="flex min-w-0 flex-wrap items-center gap-1.5">
+                        {hasFilters ? (
+                            <Text as="span" variant="label" tone="tertiary">
+                                Filters
+                            </Text>
+                        ) : (
+                            <ViewChip size="compact">All notes</ViewChip>
+                        )}
+                        {view.tagNames.map((tagName, index) => (
+                            <div key={tagName} className="flex min-w-0 items-center gap-1.5">
+                                {index > 0 && (
+                                    <Text as="span" variant="label" tone="tertiary">
+                                        {tagMatchToken}
+                                    </Text>
+                                )}
+                                <ViewChip size="compact">{formatViewTagFilterName(tagName)}</ViewChip>
+                            </div>
+                        ))}
+                        {view.propertyFilters.map((filter) => (
+                            <ViewChip key={`${filter.key}-${filter.operator}-${filter.value ?? ''}`} size="compact">
+                                {formatViewPropertyFilter(filter)}
+                            </ViewChip>
+                        ))}
+                        {conditionLabels.map((label) => (
+                            <ViewChip key={label} size="compact">
+                                {label}
+                            </ViewChip>
+                        ))}
+                    </div>
+                    {!isBoard && !isCalendar ? (
                         <div
                             role="group"
-                            aria-label="View filters"
-                            className="flex min-w-0 flex-wrap items-center gap-1.5"
+                            aria-label={`${view.title} sort`}
+                            className="flex flex-wrap items-center gap-2"
                         >
-                            {hasFilters ? (
-                                <Text as="span" variant="label" weight="medium" tone="tertiary">
-                                    Filters
-                                </Text>
-                            ) : (
-                                <Text as="span" variant="meta" tone="secondary">
-                                    All notes
-                                </Text>
-                            )}
-                            {view.tagNames.map((tagName, index) => (
-                                <div key={tagName} className="flex min-w-0 items-center gap-1.5">
-                                    {index > 0 && (
-                                        <Text
-                                            as="span"
-                                            variant="micro"
-                                            weight="semibold"
-                                            tone="tertiary"
-                                            tracking="wide"
-                                            className="px-0.5"
-                                        >
-                                            {tagMatchToken}
-                                        </Text>
-                                    )}
-                                    <ViewChip
-                                        size="compact"
-                                        className="max-w-full border-border-subtle bg-transparent text-fg-secondary"
-                                    >
-                                        {formatViewTagFilterName(tagName)}
-                                    </ViewChip>
-                                </div>
-                            ))}
-                            {view.propertyFilters.map((filter) => (
-                                <ViewChip
-                                    key={`${filter.key}-${filter.operator}-${filter.value ?? ''}`}
-                                    size="compact"
-                                    className="max-w-full border-border-subtle bg-subtle/55 text-fg-secondary"
-                                >
-                                    {formatViewPropertyFilter(filter)}
-                                </ViewChip>
-                            ))}
-                            {conditionLabels.map((label) => (
-                                <ViewChip
-                                    key={label}
-                                    size="compact"
-                                    className="max-w-full border-border-subtle bg-subtle/55 text-fg-secondary"
-                                >
-                                    {label}
-                                </ViewChip>
-                            ))}
-                        </div>
-                    </div>
-                </div>
-                <div className="flex shrink-0 items-center gap-1">
-                    {!readOnly && <ViewNoteCreateButton viewId={view.id} />}
-                    <Dropdown
-                        button={<MoreButton label="View actions" disabled={readOnly} />}
-                        items={[
-                            ...(onMoveUp ? [{ name: 'Move up', onClick: onMoveUp }] : []),
-                            ...(onMoveDown ? [{ name: 'Move down', onClick: onMoveDown }] : []),
-                            ...(onMoveUp || onMoveDown ? [{ type: 'separator' as const }] : []),
-                            {
-                                name: 'Edit view',
-                                onClick: onEdit,
-                            },
-                            ...(isBoard && onSaveColumns
-                                ? [{ name: 'Card fields', onClick: () => setIsColumnsOpen(true) }]
-                                : []),
-                            ...(onDuplicate ? [{ name: 'Duplicate view', onClick: onDuplicate }] : []),
-                            ...(onDelete
-                                ? [{ type: 'separator' as const }, { name: 'Delete view', onClick: onDelete }]
-                                : []),
-                        ]}
-                    />
-                </div>
-            </div>
-
-            {!isBoard && !isCalendar ? (
-                <div
-                    role="group"
-                    aria-label={`${view.title} sort`}
-                    className="flex flex-wrap items-center gap-2 border-b border-border-subtle/75 px-4 py-2"
-                >
-                    <ViewSortMenu
-                        sortBy={sortBy}
-                        sortOrder={sortOrder}
-                        disabled={isSavingSort}
-                        onChange={setViewSort}
-                    />
-                    {view.displayType === 'table' && onSaveColumns && !readOnly ? (
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setIsColumnsOpen(true)}
-                            disabled={isSavingSort}
-                        >
-                            <Icon.Grid className="size-4" />
-                            Columns
-                        </Button>
-                    ) : null}
-                    {hasCustomSort ? (
-                        <>
-                            {onSaveSort && !readOnly ? (
+                            <ViewSortMenu
+                                sortBy={sortBy}
+                                sortOrder={sortOrder}
+                                disabled={isSavingSort}
+                                onChange={setViewSort}
+                            />
+                            {view.displayType === 'table' && onSaveColumns && !readOnly ? (
                                 <Button
                                     type="button"
-                                    variant="subtle"
+                                    variant="ghost"
                                     size="sm"
-                                    isLoading={isSavingSort}
-                                    onClick={() => void saveSort()}
+                                    onClick={() => setIsColumnsOpen(true)}
+                                    disabled={isSavingSort}
                                 >
-                                    Save default sort
+                                    <Icon.Grid className="size-4" />
+                                    Columns
                                 </Button>
                             ) : null}
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                disabled={isSavingSort}
-                                onClick={() => setViewSort(view.sortBy, view.sortOrder)}
-                            >
-                                Reset sort
-                            </Button>
-                        </>
+                            {hasCustomSort ? (
+                                <>
+                                    {onSaveSort && !readOnly ? (
+                                        <Button
+                                            type="button"
+                                            variant="raised"
+                                            size="sm"
+                                            isLoading={isSavingSort}
+                                            onClick={() => void saveSort()}
+                                        >
+                                            Save default sort
+                                        </Button>
+                                    ) : null}
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        disabled={isSavingSort}
+                                        onClick={() => setViewSort(view.sortBy, view.sortOrder)}
+                                    >
+                                        Reset sort
+                                    </Button>
+                                </>
+                            ) : null}
+                        </div>
                     ) : null}
                 </div>
-            ) : null}
+            </div>
 
             <div className="flex flex-1 flex-col">
                 <ViewRenderer
@@ -291,7 +254,7 @@ const ViewCard = ({
             </div>
 
             {!isCalendar ? (
-                <div className="flex flex-col gap-3 border-t border-border-subtle/75 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-3 border-t border-border-subtle px-5 py-3 max-[540px]:px-4 sm:flex-row sm:items-center sm:justify-between">
                     <Text as="p" variant="meta" tone="tertiary">
                         {isBoard
                             ? `${view.limit} cards per column load`
@@ -305,7 +268,8 @@ const ViewCard = ({
                         <Pagination
                             page={Math.min(page, lastPage)}
                             last={lastPage}
-                            className="!mt-0 shrink-0 sm:justify-end"
+                            variant="raised"
+                            className="shrink-0 sm:justify-end"
                             onChange={(nextPage) =>
                                 onNavigationStateChange((current) => ({ ...current, page: nextPage }))
                             }

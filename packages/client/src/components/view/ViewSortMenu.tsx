@@ -1,6 +1,5 @@
 import * as Icon from '~/components/icon';
 import {
-    Button,
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuLabel,
@@ -39,10 +38,13 @@ const ViewSortMenu = ({
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button
+                <button
                     type="button"
-                    variant="subtle"
-                    size={compact ? 'icon-sm' : 'sm'}
+                    className={
+                        compact
+                            ? 'focus-ring-soft inline-flex size-8 items-center justify-center rounded-md bg-elevated text-fg-secondary hover:bg-hover-subtle max-[999px]:size-10 disabled:pointer-events-none disabled:opacity-50'
+                            : 'soft-chip focus-ring-soft min-h-8 gap-1.5 hover:bg-emphasis max-[999px]:min-h-10 disabled:pointer-events-none disabled:opacity-50'
+                    }
                     aria-label={`Sort: ${label}`}
                     title={label}
                     disabled={disabled}
@@ -55,7 +57,7 @@ const ViewSortMenu = ({
                             <Icon.ChevronDown className="size-3.5" />
                         </>
                     )}
-                </Button>
+                </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align={compact ? 'end' : 'start'}>
                 {summary ? (

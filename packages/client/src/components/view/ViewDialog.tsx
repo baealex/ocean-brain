@@ -417,6 +417,7 @@ const ViewDialog = ({
                             View name
                         </Label>
                         <Input
+                            variant="raised"
                             id="view-title"
                             value={title}
                             onChange={(event) => updateDraft({ title: event.target.value })}
@@ -496,6 +497,7 @@ const ViewDialog = ({
                                         Board columns
                                     </Label>
                                     <Select
+                                        variant="raised"
                                         id="view-board-group"
                                         value={boardGroupByPropertyKey || BOARD_GROUP_PLACEHOLDER_VALUE}
                                         aria-labelledby="view-board-group-label"
@@ -553,6 +555,7 @@ const ViewDialog = ({
                                         Place notes by
                                     </Label>
                                     <Select
+                                        variant="raised"
                                         id="view-calendar-date"
                                         value={
                                             calendarDateField === 'property' && calendarDatePropertyKey
@@ -613,11 +616,11 @@ const ViewDialog = ({
                                 </Text>
                             </div>
                             <div className="flex flex-wrap gap-2">
-                                <Button type="button" variant="subtle" size="sm" onClick={handleAddPropertyFilter}>
+                                <Button type="button" variant="raised" size="sm" onClick={handleAddPropertyFilter}>
                                     Add property filter
                                 </Button>
                                 {!showTagFilter && (
-                                    <Button type="button" variant="subtle" size="sm" onClick={handleAddTagFilter}>
+                                    <Button type="button" variant="raised" size="sm" onClick={handleAddTagFilter}>
                                         Add tag filter
                                     </Button>
                                 )}
@@ -647,6 +650,7 @@ const ViewDialog = ({
                                             className="grid gap-2 rounded-[16px] border border-border-subtle bg-elevated p-3 md:grid-cols-[minmax(0,1fr)_minmax(10.5rem,12rem)_minmax(0,1fr)_auto] md:items-center"
                                         >
                                             <Select
+                                                variant="raised"
                                                 value={filter.key || PROPERTY_PLACEHOLDER_VALUE}
                                                 ariaLabel="Property filter property"
                                                 className="w-full min-w-0"
@@ -669,6 +673,7 @@ const ViewDialog = ({
                                             </Select>
 
                                             <Select
+                                                variant="raised"
                                                 value={filter.operator}
                                                 disabled={!property}
                                                 ariaLabel="Property filter operator"
@@ -689,6 +694,7 @@ const ViewDialog = ({
                                             {shouldShowFilterValue(filter.operator) && property ? (
                                                 property.valueType === 'select' ? (
                                                     <Select
+                                                        variant="raised"
                                                         value={filter.value}
                                                         ariaLabel="Property filter value"
                                                         className="w-full min-w-0"
@@ -702,6 +708,7 @@ const ViewDialog = ({
                                                     </Select>
                                                 ) : property.valueType === 'boolean' ? (
                                                     <Select
+                                                        variant="raised"
                                                         value={filter.value || 'true'}
                                                         ariaLabel="Property filter value"
                                                         className="w-full min-w-0"
@@ -712,6 +719,7 @@ const ViewDialog = ({
                                                     </Select>
                                                 ) : (
                                                     <Input
+                                                        variant="raised"
                                                         type={getFilterInputType(property, filter.operator)}
                                                         value={filter.value}
                                                         onChange={(event) =>
@@ -732,7 +740,7 @@ const ViewDialog = ({
 
                                             <Button
                                                 type="button"
-                                                variant="subtle"
+                                                variant="raised"
                                                 size="sm"
                                                 onClick={() => removeFilter(filter.id)}
                                             >
@@ -755,7 +763,7 @@ const ViewDialog = ({
                                             Match notes by selected tags.
                                         </Text>
                                     </div>
-                                    <Button type="button" variant="subtle" size="sm" onClick={removeTagFilter}>
+                                    <Button type="button" variant="raised" size="sm" onClick={removeTagFilter}>
                                         Remove
                                     </Button>
                                 </div>
@@ -823,7 +831,7 @@ const ViewDialog = ({
                                                     <button
                                                         key={tag.id}
                                                         type="button"
-                                                        className={`inline-flex items-center rounded-full border px-3 py-1.5 text-sm font-medium transition-colors ${
+                                                        className={`focus-ring-soft inline-flex min-h-8 max-[999px]:min-h-10 items-center rounded-md border px-3 py-1.5 text-sm font-medium transition-colors ${
                                                             isSelected
                                                                 ? 'border-border-secondary bg-elevated text-fg-default'
                                                                 : 'border-border-subtle bg-transparent text-fg-secondary hover:border-border-secondary hover:bg-elevated hover:text-fg-default'
@@ -893,6 +901,7 @@ const ViewDialog = ({
                                         Sort by
                                     </Label>
                                     <Select
+                                        variant="raised"
                                         id="view-sort-by"
                                         value={sortBy}
                                         aria-labelledby="view-sort-by-label"
@@ -908,6 +917,7 @@ const ViewDialog = ({
                                         Order
                                     </Label>
                                     <Select
+                                        variant="raised"
                                         id="view-sort-order"
                                         value={sortOrder}
                                         aria-labelledby="view-sort-order-label"
@@ -922,6 +932,7 @@ const ViewDialog = ({
                                         {displayType === 'board' ? 'Cards per load' : 'Rows per page'}
                                     </Label>
                                     <Select
+                                        variant="raised"
                                         id="view-limit"
                                         value={limit}
                                         aria-labelledby="view-limit-label"

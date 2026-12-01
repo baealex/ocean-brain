@@ -4,6 +4,7 @@ import { Text } from '~/components/ui';
 const DAYS_OF_WEEK = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 
 interface CalendarGridProps {
+    variant?: 'default' | 'quiet';
     children: ReactNode;
     isLoading: boolean;
     className?: string;
@@ -12,6 +13,7 @@ interface CalendarGridProps {
 
 export const CalendarGrid = ({
     children,
+    variant = 'default',
     isLoading,
     className = '',
     ariaLabel = 'Month overview',
@@ -28,7 +30,7 @@ export const CalendarGrid = ({
                             weight="semibold"
                             tracking="wider"
                             transform="uppercase"
-                            tone={index === 0 ? 'weekend' : 'secondary'}
+                            tone={variant === 'quiet' ? 'tertiary' : index === 0 ? 'weekend' : 'secondary'}
                             className="py-1.5 text-center"
                         >
                             <span aria-hidden="true" className="sm:hidden">
@@ -39,7 +41,15 @@ export const CalendarGrid = ({
                     ))}
                 </div>
 
-                <div className="grid grid-cols-7 gap-1 sm:gap-1.5">{children}</div>
+                <div
+                    className={
+                        variant === 'quiet'
+                            ? 'grid grid-cols-7 gap-px overflow-hidden bg-border-subtle'
+                            : 'grid grid-cols-7 gap-1 sm:gap-1.5'
+                    }
+                >
+                    {children}
+                </div>
             </div>
         </div>
     </section>

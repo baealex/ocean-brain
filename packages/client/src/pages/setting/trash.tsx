@@ -1,7 +1,7 @@
-import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
-import { getRouteApi } from '@tanstack/react-router';
+import { useMutation, useQuery, useQueryClient, useSuspenseInfiniteQuery } from '@tanstack/react-query';
+import { getRouteApi, Link } from '@tanstack/react-router';
 import dayjs from 'dayjs';
-import { useState } from 'react';
+import { type ReactNode, useMemo, useRef, useState } from 'react';
 import type { TrashedNote } from '~/apis/note.api';
 import {
     fetchBackReferences,
@@ -13,19 +13,19 @@ import {
 import { QueryBoundary } from '~/components/app';
 import * as Icon from '~/components/icon';
 import { NoteReferenceWarningModal } from '~/components/note';
-import { Button, Empty, Modal, PageLayout, Pagination, Skeleton, SurfaceCard } from '~/components/shared';
+import { Button, Modal, PageLayout, Skeleton } from '~/components/shared';
+import InfiniteListFooter from '~/components/shared/InfiniteListFooter';
 import { Text, useConfirm, useToast } from '~/components/ui';
-import { WorkspaceSettingsBackLink } from '~/components/workspace/WorkspaceSettingsBackLink';
 import { useWorkspaceScope } from '~/hooks/useWorkspaceScope';
 import type { Note } from '~/models/note.model';
 import { queryKeys } from '~/modules/query-key-factory';
 import { invalidateQueriesForNoteDelete } from '~/modules/server-event-invalidation';
-import { NOTE_ROUTE, SETTINGS_TRASH_ROUTE } from '~/modules/url';
+import { getTrashDaysLeft, TRASH_RETENTION_DAYS } from '~/modules/trash-retention';
+import { NOTE_ROUTE, SETTINGS_ROUTE, SETTINGS_TRASH_ROUTE, SETTINGS_WORKSPACE_ROUTE } from '~/modules/url';
 import { useWorkspace } from '~/store/workspace';
 
 const PAGE_SIZE = 25;
 const Route = getRouteApi(SETTINGS_TRASH_ROUTE);
-const TRASH_RETENTION_DAYS = 30;
 const PAGE_DESCRIPTION = `Deleted notes stay here for ${TRASH_RETENTION_DAYS} days before permanent removal.`;
 const PERMANENT_DELETE_REFERENCE_WARNING = {
     title: 'Permanently delete note?',
@@ -41,6 +41,54 @@ interface PurgeWarningState {
 }
 
 const formatDate = (value: string) => dayjs(value).format('YYYY-MM-DD HH:mm');
+
+interface TrashListNote extends TrashedNote {
+    workspaceId?: string;
+}
+
+const TrashLayout = ({ totalCount, children }: { totalCount?: number; children: ReactNode }) => {
+    const { multiple, workspaceId, activeWorkspace } = useWorkspace();
+
+    return (
+        <PageLayout
+            title="Trash"
+            variant="none"
+            backLink={
+                <Link
+                    to={multiple ? SETTINGS_WORKSPACE_ROUTE : SETTINGS_ROUTE}
+                    search={multiple ? { workspace: workspaceId } : {}}
+                    className="focus-ring-soft inline-flex min-h-10 max-w-full items-center gap-2 rounded-sm text-meta text-fg-secondary outline-none hover:text-fg-default hover:underline"
+                >
+                    <Icon.ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
+                    <span className="truncate">
+                        {multiple
+                            ? `Workspace settings${activeWorkspace ? ` · ${activeWorkspace.name}` : ''}`
+                            : 'Settings'}
+                    </span>
+                </Link>
+            }
+        >
+            <div className="flex flex-col gap-4">
+                <div className="mb-1">
+                    <header className="flex flex-wrap items-baseline gap-x-3">
+                        <Text as="h1" variant="display" weight="bold" tracking="tighter">
+                            Trash
+                        </Text>
+                        <Text as="p" variant="meta" tone="secondary" role="status">
+                            {totalCount === undefined
+                                ? null
+                                : `${totalCount.toLocaleString()} note${totalCount === 1 ? '' : 's'}`}
+                        </Text>
+                    </header>
+                    <Text as="p" variant="meta" tone="tertiary" className="mt-1">
+                        {PAGE_DESCRIPTION}
+                    </Text>
+                </div>
+                {children}
+            </div>
+        </PageLayout>
+    );
+};
 
 interface TrashedNoteContentModalProps {
     note: TrashedNote | null;
@@ -107,7 +155,7 @@ const TrashedNoteContentModal = ({ note, onClose }: TrashedNoteContentModalProps
                 </div>
             </Modal.Body>
             <Modal.Footer>
-                <Button variant="ghost" size="sm" onClick={onClose}>
+                <Button variant="raised" size="sm" onClick={onClose}>
                     Close
                 </Button>
             </Modal.Footer>
@@ -116,70 +164,59 @@ const TrashedNoteContentModal = ({ note, onClose }: TrashedNoteContentModalProps
 };
 
 const TrashSkeleton = () => {
-    const { multiple } = useWorkspace();
     return (
-        <PageLayout
-            title="Trash"
-            backLink={multiple && <WorkspaceSettingsBackLink />}
-            variant="default"
-            heading={<Skeleton width={118} height={24} className="rounded-full" />}
-            description={<Skeleton width={352} height={16} className="rounded-full" />}
-        >
-            <div className="grid gap-3">
+        <TrashLayout>
+            <div role="status" aria-label="Loading trash" className="flex flex-col gap-3">
                 {Array.from({ length: 3 }, (_, index) => (
-                    <SurfaceCard key={index} padding="compact">
-                        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                            <div className="min-w-0 flex-1 space-y-2">
-                                <Skeleton width="40%" height={18} className="rounded-full" />
-                                <div className="flex flex-wrap gap-2">
-                                    <Skeleton width={168} height={14} className="rounded-full" />
-                                    <Skeleton width={176} height={14} className="rounded-full" />
-                                </div>
-                                <div className="flex flex-wrap gap-2">
-                                    <Skeleton width={56} height={24} className="rounded-full" />
-                                    <Skeleton width={72} height={24} className="rounded-full" />
-                                </div>
-                            </div>
-                            <Skeleton width={92} height={32} className="rounded-[12px]" />
-                        </div>
-                    </SurfaceCard>
+                    <Skeleton key={index} height="140px" />
                 ))}
             </div>
-        </PageLayout>
+        </TrashLayout>
     );
 };
 
 const TrashContent = () => {
-    const { multiple } = useWorkspace();
+    const { isAll, workspaces } = useWorkspace();
     const scope = useWorkspaceScope();
-    const { page } = Route.useSearch();
     const navigate = Route.useNavigate();
     const queryClient = useQueryClient();
     const toast = useToast();
     const confirm = useConfirm();
     const [selectedContentNoteId, setSelectedContentNoteId] = useState<string | null>(null);
     const [purgeWarningState, setPurgeWarningState] = useState<PurgeWarningState | null>(null);
+    const listRef = useRef<HTMLDivElement>(null);
 
-    const { data } = useSuspenseQuery({
-        queryKey: queryKeys.notes.trash({
-            scope,
-            limit: PAGE_SIZE,
-            offset: (page - 1) * PAGE_SIZE,
-        }),
-        queryFn: async () => {
-            const response = await fetchTrashedNotes({
+    const { data, fetchNextPage, hasNextPage, isFetching, isFetchingNextPage, isFetchNextPageError } =
+        useSuspenseInfiniteQuery({
+            queryKey: queryKeys.notes.trash({
                 scope,
                 limit: PAGE_SIZE,
-                offset: (page - 1) * PAGE_SIZE,
-            });
+                offset: 0,
+            }),
+            initialPageParam: 0,
+            queryFn: async ({ pageParam }) => {
+                const response = await fetchTrashedNotes({
+                    scope,
+                    limit: PAGE_SIZE,
+                    offset: pageParam,
+                });
 
-            if (response.type === 'error') {
-                throw response;
-            }
+                if (response.type === 'error') {
+                    throw response;
+                }
 
-            return response.trashedNotes;
-        },
-    });
+                return { ...response.trashedNotes, offset: pageParam };
+            },
+            getNextPageParam: (lastPage) => {
+                const nextOffset = lastPage.offset + lastPage.notes.length;
+                return nextOffset > lastPage.offset && nextOffset < lastPage.totalCount ? nextOffset : undefined;
+            },
+        });
+    const notes = useMemo(
+        () => Array.from(new Map(data.pages.flatMap((part) => part.notes.map((note) => [note.id, note]))).values()),
+        [data.pages],
+    );
+    const totalCount = data.pages.at(-1)?.totalCount ?? 0;
 
     const restoreMutation = useMutation({
         mutationFn: restoreTrashedNote,
@@ -253,132 +290,128 @@ const TrashContent = () => {
         }
     };
 
-    const heading = data.totalCount > 0 ? `Trash (${data.totalCount})` : undefined;
-    const selectedContentNote = data.notes.find((note) => note.id === selectedContentNoteId) ?? null;
-
-    if (data.notes.length === 0) {
-        return (
-            <PageLayout
-                title="Trash"
-                variant="default"
-                backLink={multiple && <WorkspaceSettingsBackLink />}
-                heading={heading}
-                description={PAGE_DESCRIPTION}
-            >
-                <Empty
-                    title="Trash is empty"
-                    description={`Delete a note and you can restore it here for ${TRASH_RETENTION_DAYS} days before permanent removal`}
-                />
-            </PageLayout>
-        );
-    }
+    const selectedContentNote = notes.find((note) => note.id === selectedContentNoteId) ?? null;
 
     return (
-        <PageLayout
-            title="Trash"
-            variant="default"
-            backLink={multiple && <WorkspaceSettingsBackLink />}
-            heading={heading}
-            description={PAGE_DESCRIPTION}
-        >
-            <div className="flex flex-col gap-4">
-                <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
-                    {data.notes.map((note) => (
-                        <SurfaceCard key={note.id} padding="compact" className="min-w-0">
-                            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                                <div className="min-w-0 flex-1">
-                                    <div className="flex min-w-0 items-start gap-1.5">
-                                        <Text
-                                            as="h2"
-                                            variant="body"
-                                            weight="medium"
-                                            className="min-w-0 flex-1 leading-[1.25] [overflow-wrap:anywhere]"
-                                        >
-                                            {note.title || 'Untitled note'}
-                                        </Text>
-                                        {note.pinned && (
-                                            <span
-                                                title="Pinned"
-                                                className="inline-flex h-5 w-5 shrink-0 items-center justify-center text-fg-tertiary"
+        <TrashLayout totalCount={totalCount}>
+            {notes.length === 0 ? (
+                <div className="py-10 text-center">
+                    <Text as="h2" variant="heading" weight="bold">
+                        Trash is empty
+                    </Text>
+                    <Text as="p" variant="meta" tone="tertiary" className="mt-2">
+                        Deleted notes will appear here.
+                    </Text>
+                </div>
+            ) : (
+                <>
+                    <div ref={listRef} className="flex flex-col gap-3">
+                        {notes.map((note: TrashListNote) => {
+                            const daysLeft = getTrashDaysLeft(note.deletedAt);
+                            const workspaceName = isAll
+                                ? (workspaces.find((workspace) => workspace.id === note.workspaceId)?.name ??
+                                  'Unknown workspace')
+                                : undefined;
+
+                            return (
+                                <article key={note.id} className="result-item">
+                                    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                                        <div className="min-w-0 flex-1">
+                                            <Text
+                                                as="h2"
+                                                variant="body"
+                                                weight="bold"
+                                                className="[overflow-wrap:anywhere]"
                                             >
-                                                <Icon.Pin className="h-3.5 w-3.5" />
-                                            </span>
-                                        )}
-                                    </div>
-                                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-                                        <Text as="div" variant="meta" weight="medium" tone="secondary">
-                                            Deleted {formatDate(note.deletedAt)}
-                                        </Text>
-                                    </div>
-                                    {note.tagNames.length > 0 && (
-                                        <div className="mt-2 flex flex-wrap gap-1.5">
-                                            {note.tagNames.map((tagName) => (
+                                                {note.pinned && (
+                                                    <span
+                                                        title="Pinned"
+                                                        className="mr-1.5 inline-flex align-middle text-accent-primary"
+                                                    >
+                                                        <Icon.Pin className="size-3.5" aria-hidden="true" />
+                                                    </span>
+                                                )}
+                                                <button
+                                                    type="button"
+                                                    className="focus-ring-soft min-h-10 rounded-sm text-left outline-none hover:underline"
+                                                    onClick={() => setSelectedContentNoteId(note.id)}
+                                                >
+                                                    {note.title || 'Untitled note'}
+                                                </button>
+                                            </Text>
+                                            {note.contentPreview && (
+                                                <Text
+                                                    as="p"
+                                                    variant="meta"
+                                                    tone="secondary"
+                                                    className="mt-1 line-clamp-2 whitespace-pre-wrap [overflow-wrap:anywhere]"
+                                                >
+                                                    {note.contentPreview}
+                                                </Text>
+                                            )}
+                                            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-meta text-fg-tertiary">
+                                                {workspaceName && (
+                                                    <span className="[overflow-wrap:anywhere]">{workspaceName}</span>
+                                                )}
+                                                <time dateTime={note.deletedAt}>
+                                                    Deleted {formatDate(note.deletedAt)}
+                                                </time>
                                                 <Text
                                                     as="span"
-                                                    key={`${note.id}-${tagName}`}
-                                                    variant="label"
-                                                    weight="medium"
-                                                    tone="tertiary"
-                                                    className="rounded-full border border-border-subtle bg-hover-subtle px-2 py-0.5"
+                                                    variant="meta"
+                                                    tone={daysLeft <= 3 ? 'error' : 'tertiary'}
                                                 >
-                                                    {tagName}
+                                                    {`${daysLeft} day${daysLeft === 1 ? '' : 's'} left`}
                                                 </Text>
-                                            ))}
+                                            </div>
                                         </div>
-                                    )}
-                                    {note.contentPreview && (
-                                        <div className="mt-3 rounded-[14px] border border-border-subtle bg-hover-subtle/50 px-3 py-2">
-                                            <Text
-                                                as="p"
-                                                variant="meta"
-                                                tone="secondary"
-                                                className="line-clamp-3 whitespace-pre-wrap [overflow-wrap:anywhere]"
+                                        <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
+                                            <Button
+                                                variant="raised"
+                                                size="sm"
+                                                isLoading={
+                                                    restoreMutation.isPending && restoreMutation.variables === note.id
+                                                }
+                                                onClick={() => restoreMutation.mutate(note.id)}
                                             >
-                                                {note.contentPreview}
-                                            </Text>
+                                                Restore
+                                            </Button>
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={() => setSelectedContentNoteId(note.id)}
+                                            >
+                                                View content
+                                            </Button>
+                                            <Button
+                                                variant="ghost-danger"
+                                                size="sm"
+                                                isLoading={
+                                                    purgeMutation.isPending && purgeMutation.variables === note.id
+                                                }
+                                                onClick={() => handlePurge(note.id)}
+                                            >
+                                                Delete now
+                                            </Button>
                                         </div>
-                                    )}
-                                </div>
-                                <div className="flex shrink-0 flex-wrap gap-2 sm:justify-end">
-                                    <Button
-                                        variant="subtle"
-                                        size="sm"
-                                        isLoading={restoreMutation.isPending && restoreMutation.variables === note.id}
-                                        onClick={() => restoreMutation.mutate(note.id)}
-                                    >
-                                        Restore
-                                    </Button>
-                                    <Button variant="ghost" size="sm" onClick={() => setSelectedContentNoteId(note.id)}>
-                                        View content
-                                    </Button>
-                                    <Button
-                                        variant="ghost-danger"
-                                        size="sm"
-                                        isLoading={purgeMutation.isPending && purgeMutation.variables === note.id}
-                                        onClick={() => handlePurge(note.id)}
-                                    >
-                                        Delete now
-                                    </Button>
-                                </div>
-                            </div>
-                        </SurfaceCard>
-                    ))}
-                </div>
-                {data.totalCount > PAGE_SIZE && (
-                    <Pagination
-                        page={page}
-                        last={Math.ceil(data.totalCount / PAGE_SIZE)}
-                        onChange={(nextPage) => {
-                            navigate({
-                                search: (prev) => ({
-                                    ...prev,
-                                    page: nextPage,
-                                }),
-                            });
-                        }}
+                                    </div>
+                                </article>
+                            );
+                        })}
+                    </div>
+                    <InfiniteListFooter
+                        itemName="notes"
+                        listRef={listRef}
+                        loadedCount={notes.length}
+                        totalCount={totalCount}
+                        hasNextPage={hasNextPage}
+                        isFetching={isFetching}
+                        isFetchingNextPage={isFetchingNextPage}
+                        isFetchNextPageError={isFetchNextPageError}
+                        onLoadMore={() => void fetchNextPage({ cancelRefetch: false })}
                     />
-                )}
-            </div>
+                </>
+            )}
             <TrashedNoteContentModal note={selectedContentNote} onClose={() => setSelectedContentNoteId(null)} />
             <NoteReferenceWarningModal
                 isOpen={Boolean(purgeWarningState)}
@@ -390,21 +423,21 @@ const TrashContent = () => {
                 onClose={() => setPurgeWarningState(null)}
                 onConfirm={handlePurgeWarningConfirm}
             />
-        </PageLayout>
+        </TrashLayout>
     );
 };
 
 const Trash = () => {
-    const { page } = Route.useSearch();
+    const scopeKey = JSON.stringify(useWorkspaceScope());
 
     return (
         <QueryBoundary
             fallback={<TrashSkeleton />}
             errorTitle="Failed to load trash"
             errorDescription="Retry loading deleted notes"
-            resetKeys={[page]}
+            resetKeys={[scopeKey]}
         >
-            <TrashContent />
+            <TrashContent key={scopeKey} />
         </QueryBoundary>
     );
 };

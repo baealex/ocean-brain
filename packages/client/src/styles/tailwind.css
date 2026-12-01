@@ -397,7 +397,8 @@ html.dark {
         gap: 16px;
     }
 
-    .note-card {
+    .note-card,
+    .result-item {
         position: relative;
         display: flex;
         min-width: 0;
@@ -406,6 +407,12 @@ html.dark {
         background: var(--surface);
         border-radius: var(--radius-lg);
         box-shadow: var(--surface-shadow);
+    }
+
+    .result-item mark {
+        border-radius: 2px;
+        background: var(--highlight);
+        color: var(--fg-default);
     }
 
     .note-title {
@@ -534,7 +541,8 @@ html.dark {
     }
 
     @media (max-width: 540px) {
-        .note-card {
+        .note-card,
+        .result-item {
             padding: 16px;
         }
 

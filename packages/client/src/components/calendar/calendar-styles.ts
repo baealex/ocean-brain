@@ -25,8 +25,8 @@ export const getCalendarDayNumberClassName = ({ isCurrentMonth, isToday, isSelec
     }
     if (isToday) {
         return isSelected
-            ? 'bg-accent-primary font-bold text-fg-on-filled max-[641px]:ring-2 max-[641px]:ring-accent-soft-primary'
-            : 'bg-accent-primary font-bold text-fg-on-filled';
+            ? 'bg-cta font-bold text-fg-on-filled max-[641px]:ring-2 max-[641px]:ring-accent-soft-primary'
+            : 'bg-cta font-bold text-fg-on-filled';
     }
     if (isSelected) {
         return 'text-fg-default max-[641px]:bg-accent-soft-primary';

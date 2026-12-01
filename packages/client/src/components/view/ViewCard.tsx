@@ -7,12 +7,10 @@ import type { View, ViewDisplayOptions, ViewSortBy, ViewSortOrder } from '~/mode
 import {
     formatViewPropertyFilter,
     formatViewTagFilterName,
-    getViewDisplayTypeLabel,
     getViewTagFilterMatchToken,
 } from '~/modules/view-dashboard';
 import type { ViewNavigationState, ViewRouteStateUpdater } from '~/modules/view-route-state';
 import useViewNotes from './useViewNotes';
-import ViewChip from './ViewChip';
 import ViewHeader from './ViewHeader';
 import ViewNoteCreateButton from './ViewNoteCreateButton';
 import ViewRenderer from './ViewRenderer';
@@ -92,17 +90,29 @@ const ViewCard = ({
         : null;
     const calendarDateLabel =
         view.displayOptions.calendarDateField === 'property'
-            ? (calendarDateProperty?.name ?? view.displayOptions.calendarDatePropertyKey ?? 'Date property')
+            ? (calendarDateProperty?.name ?? view.displayOptions.calendarDatePropertyKey ?? 'date property')
             : view.displayOptions.calendarDateField === 'updatedAt'
-              ? 'Updated date'
-              : 'Created date';
-    const displayTypeLabel = getViewDisplayTypeLabel(view.displayType);
+              ? 'updated date'
+              : 'created date';
     const boardGroupLabel = boardGroupProperty?.name ?? view.displayOptions.boardGroupByPropertyKey;
-    const layoutSummary = isCalendar
-        ? `${displayTypeLabel} · by ${calendarDateLabel}`
+    const layoutDetail = isCalendar
+        ? `By ${calendarDateLabel}`
         : isBoard && boardGroupLabel
-          ? `${displayTypeLabel} · grouped by ${boardGroupLabel}`
-          : displayTypeLabel;
+          ? `Grouped by ${boardGroupLabel}`
+          : null;
+    const filterParts = [
+        ...view.tagNames.map((tagName, index) => ({
+            key: `tag-${tagName}`,
+            separator: index > 0 ? ` ${tagMatchToken} ` : ' · ',
+            label: formatViewTagFilterName(tagName),
+        })),
+        ...view.propertyFilters.map((filter) => ({
+            key: `property-${filter.key}-${filter.operator}-${filter.value ?? ''}`,
+            separator: ' · ',
+            label: formatViewPropertyFilter(filter),
+        })),
+        ...conditionLabels.map((label) => ({ key: `condition-${label}`, separator: ' · ', label })),
+    ];
 
     const saveSort = async () => {
         if (!onSaveSort) return;
@@ -146,96 +156,78 @@ const ViewCard = ({
                         />
                     </>
                 }
-                meta={
-                    <>
-                        <ViewChip size="compact">{layoutSummary}</ViewChip>
+                summary={
+                    layoutDetail || hasFilters ? (
+                        <>
+                            {layoutDetail ? <span>{layoutDetail}</span> : null}
+                            {layoutDetail && hasFilters ? <span aria-hidden="true"> · </span> : null}
+                            {hasFilters ? (
+                                <span role="group" aria-label="View filters">
+                                    {filterParts.map((part, index) => (
+                                        <span key={part.key}>
+                                            {index > 0 ? <span aria-hidden="true">{part.separator}</span> : null}
+                                            <span>{part.label}</span>
+                                        </span>
+                                    ))}
+                                </span>
+                            ) : null}
+                        </>
+                    ) : null
+                }
+                controls={
+                    !isBoard && !isCalendar ? (
                         <div
                             role="group"
-                            aria-label="View filters"
-                            className="flex min-w-0 flex-wrap items-center gap-1.5"
+                            aria-label={`${view.title} sort`}
+                            className="flex flex-wrap items-center gap-1"
                         >
-                            {hasFilters ? (
-                                <Text as="span" variant="label" tone="tertiary">
-                                    Filters
-                                </Text>
-                            ) : (
-                                <ViewChip size="compact">All notes</ViewChip>
-                            )}
-                            {view.tagNames.map((tagName, index) => (
-                                <div key={tagName} className="flex min-w-0 items-center gap-1.5">
-                                    {index > 0 && (
-                                        <Text as="span" variant="label" tone="tertiary">
-                                            {tagMatchToken}
-                                        </Text>
-                                    )}
-                                    <ViewChip size="compact">{formatViewTagFilterName(tagName)}</ViewChip>
-                                </div>
-                            ))}
-                            {view.propertyFilters.map((filter) => (
-                                <ViewChip key={`${filter.key}-${filter.operator}-${filter.value ?? ''}`} size="compact">
-                                    {formatViewPropertyFilter(filter)}
-                                </ViewChip>
-                            ))}
-                            {conditionLabels.map((label) => (
-                                <ViewChip key={label} size="compact">
-                                    {label}
-                                </ViewChip>
-                            ))}
-                        </div>
-                        {!isBoard && !isCalendar ? (
-                            <div
-                                role="group"
-                                aria-label={`${view.title} sort`}
-                                className="flex flex-wrap items-center gap-2"
-                            >
-                                <ViewSortMenu
-                                    sortBy={sortBy}
-                                    sortOrder={sortOrder}
+                            <ViewSortMenu
+                                sortBy={sortBy}
+                                sortOrder={sortOrder}
+                                disabled={isSavingSort}
+                                onChange={setViewSort}
+                            />
+                            {view.displayType === 'table' && onSaveColumns && !readOnly ? (
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    className="min-h-11"
+                                    onClick={() => setIsColumnsOpen(true)}
                                     disabled={isSavingSort}
-                                    onChange={setViewSort}
-                                />
-                                {view.displayType === 'table' && onSaveColumns && !readOnly ? (
+                                >
+                                    <Icon.Grid className="size-4" />
+                                    Columns
+                                </Button>
+                            ) : null}
+                            {hasCustomSort ? (
+                                <>
+                                    {onSaveSort && !readOnly ? (
+                                        <Button
+                                            type="button"
+                                            variant="raised"
+                                            size="sm"
+                                            className="min-h-11"
+                                            isLoading={isSavingSort}
+                                            onClick={() => void saveSort()}
+                                        >
+                                            Save default sort
+                                        </Button>
+                                    ) : null}
                                     <Button
                                         type="button"
                                         variant="ghost"
                                         size="sm"
                                         className="min-h-11"
-                                        onClick={() => setIsColumnsOpen(true)}
                                         disabled={isSavingSort}
+                                        onClick={() => setViewSort(view.sortBy, view.sortOrder)}
                                     >
-                                        <Icon.Grid className="size-4" />
-                                        Columns
+                                        Reset sort
                                     </Button>
-                                ) : null}
-                                {hasCustomSort ? (
-                                    <>
-                                        {onSaveSort && !readOnly ? (
-                                            <Button
-                                                type="button"
-                                                variant="raised"
-                                                size="sm"
-                                                className="min-h-11"
-                                                isLoading={isSavingSort}
-                                                onClick={() => void saveSort()}
-                                            >
-                                                Save default sort
-                                            </Button>
-                                        ) : null}
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="sm"
-                                            className="min-h-11"
-                                            disabled={isSavingSort}
-                                            onClick={() => setViewSort(view.sortBy, view.sortOrder)}
-                                        >
-                                            Reset sort
-                                        </Button>
-                                    </>
-                                ) : null}
-                            </div>
-                        ) : null}
-                    </>
+                                </>
+                            ) : null}
+                        </div>
+                    ) : null
                 }
             />
 

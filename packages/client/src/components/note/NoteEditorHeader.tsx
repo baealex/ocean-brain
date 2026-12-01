@@ -81,7 +81,7 @@ export default function NoteEditorHeader({
     ];
 
     return (
-        <div className="z-[1000] mb-7 sm:sticky sm:top-[calc(3.5625rem+2px)] sm:-mt-4 sm:bg-[var(--page-bg)] sm:pt-4">
+        <div className="z-[1000] mb-7 sm:sticky sm:top-[calc(3.5625rem+2px)] sm:-mt-4 sm:bg-[var(--topbar-bg)] sm:pt-4 sm:backdrop-blur-md">
             <div className="surface-base flex flex-col gap-3.5 px-4 pt-4 pb-3.5 sm:px-5">
                 <div className="flex items-center justify-between gap-3 sm:gap-5">
                     <div className="min-w-0 flex-1">

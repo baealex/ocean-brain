@@ -6,7 +6,7 @@ import { useWorkspace } from '~/store/workspace';
 
 const rootClassName = 'px-3 pt-5 pb-2';
 const captureButtonClassName =
-    'focus-ring-soft flex min-h-10 w-full items-center gap-2 rounded-md bg-cta px-3 text-left text-fg-on-filled outline-none transition-colors hover:bg-cta-hover disabled:opacity-50';
+    'focus-ring-soft flex min-h-10 w-full items-center gap-2 cta-surface rounded-md bg-cta px-3 text-left text-fg-on-filled outline-none transition-colors hover:bg-cta-hover disabled:opacity-50';
 
 const SidebarPrimaryActions = () => {
     const navigate = useNavigate();

@@ -128,7 +128,7 @@ describe('<CalendarDay />', () => {
         );
 
         expect(screen.getByRole('button')).toHaveAttribute('aria-current', 'date');
-        expect(screen.getByText('1')).toHaveClass('size-8', 'bg-accent-primary', 'text-fg-on-filled');
+        expect(screen.getByText('1')).toHaveClass('size-8', 'bg-cta', 'text-fg-on-filled');
         if (isSelected) {
             expect(screen.getByText('1')).toHaveClass('max-[641px]:ring-2', 'max-[641px]:ring-accent-soft-primary');
         } else {

@@ -92,8 +92,10 @@ function SortablePinnedNote({ id, title, isActive = false, readOnly, children }:
             style={style}
             {...listeners}
             className={classNames(
-                'group flex min-h-10 select-none items-center gap-1.5 rounded-[12px] px-1.5 py-1 transition-colors [-webkit-touch-callout:none]',
-                isActive ? 'bg-accent-soft-primary' : 'hover:bg-hover-subtle/70',
+                'group relative flex min-h-10 select-none items-center gap-1.5 rounded-[12px] px-1.5 py-1 transition-colors [-webkit-touch-callout:none]',
+                isActive
+                    ? 'before:absolute before:inset-y-2 before:left-[-7.5px] before:w-0.5 before:rounded-full before:bg-accent-primary'
+                    : 'hover:bg-hover-subtle/70',
                 isDragging && 'cursor-grabbing',
             )}
         >

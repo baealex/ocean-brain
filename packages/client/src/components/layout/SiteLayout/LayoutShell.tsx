@@ -9,7 +9,7 @@ import { RestoreParentScroll } from '~/components/shared';
 import GlobalSearchShortcut from './GlobalSearchShortcut';
 
 const sidebarClassName =
-    'fixed inset-x-0 bottom-0 top-16 z-[1002] w-full overflow-y-auto bg-[var(--sidebar-bg)] p-1 pb-8 sm:w-72 min-[1000px]:static min-[1000px]:visible min-[1000px]:w-[248px] min-[1000px]:shrink-0 min-[1000px]:translate-x-0 min-[1000px]:pb-4';
+    'fixed inset-x-0 bottom-0 top-16 z-[1002] w-full overflow-y-auto bg-[var(--sidebar-bg)] p-1 pb-8 sm:w-72 min-[1000px]:static min-[1000px]:visible min-[1000px]:w-[248px] min-[1000px]:shrink-0 min-[1000px]:translate-x-0 min-[1000px]:pb-4 min-[1000px]:shadow-[inset_-1px_0_0_var(--sidebar-border)]';
 const contentClassName =
     'min-w-0 max-w-full grow shrink-0 px-4 pt-5 pb-[calc(2rem+env(safe-area-inset-bottom))] min-[1000px]:px-6 min-[1000px]:pt-7';
 
@@ -102,7 +102,7 @@ const LayoutShell = ({ sidebar, topNavigation, mobileAction, children, contentMo
                     contentMode === 'app' ? 'overflow-hidden' : 'overflow-x-hidden overflow-y-auto',
                 )}
             >
-                <div className="sticky top-0 z-[1003] flex min-h-16 shrink-0 items-center gap-3 bg-[var(--page-bg)] px-4 py-2 min-[1000px]:px-8">
+                <div className="sticky top-0 z-[1003] flex min-h-16 shrink-0 items-center gap-3 bg-[var(--topbar-bg)] px-4 backdrop-blur-md py-2 min-[1000px]:px-8">
                     <button
                         ref={toggleRef}
                         type="button"

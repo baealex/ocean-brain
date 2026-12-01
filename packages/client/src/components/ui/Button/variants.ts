@@ -21,6 +21,7 @@ export const buttonVariants = cva(
         variants: {
             variant: {
                 primary: [
+                    'cta-surface',
                     'bg-cta',
                     'border-transparent',
                     'text-fg-on-filled',
@@ -62,7 +63,7 @@ export const buttonVariants = cva(
                 danger: [
                     'bg-accent-danger',
                     'border-transparent',
-                    'text-fg-on-filled',
+                    'text-fg-on-danger',
                     'hover:bg-accent-danger-hover',
                     'active:bg-accent-danger-hover',
                 ],

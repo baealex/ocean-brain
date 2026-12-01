@@ -256,7 +256,7 @@ describe('<Views />', () => {
 
         expect(within(filters).getByText('@project')).toBeInTheDocument();
         expect(within(filters).queryByText(/Calendar/)).not.toBeInTheDocument();
-        expect(screen.getByText('Calendar · by Updated date')).toBeInTheDocument();
+        expect(screen.getByText('By updated date')).toBeInTheDocument();
     });
 
     it('opens table columns directly without unrelated view settings', async () => {

@@ -143,4 +143,34 @@ describe('<Calendar />', () => {
             'true',
         );
     });
+
+    it('keeps the date popover open while updating the URL and note placement with arrow keys', async () => {
+        const user = userEvent.setup();
+        const created = new Date(2026, 5, 2, 9).getTime();
+        const updated = new Date(2026, 5, 3, 15).getTime();
+        calendarMocks.useCalendarData.mockReturnValue({
+            notes: [createNoteFixture(created, updated)],
+            reminders: [],
+            isLoading: false,
+            isError: false,
+        });
+        const router = await renderPage('/calendar?year=2026&month=6&type=create');
+
+        expect(screen.getByRole('heading', { level: 1, name: 'June 2026' })).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Note date' }));
+        await user.keyboard('{ArrowDown}');
+
+        await waitFor(() =>
+            expect(router.state.location.search).toMatchObject({ year: 2026, month: 6, type: 'update' }),
+        );
+        expect(screen.getByRole('radio', { name: 'Last updated' })).toHaveFocus();
+        expect(
+            screen.getByRole('button', { name: 'Wednesday, June 3, 2026, 1 note, 0 reminders' }),
+        ).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Tuesday, June 2, 2026, 0 notes, 0 reminders' })).toBeInTheDocument();
+
+        await user.keyboard('{Escape}');
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Note date' })).toHaveFocus();
+    });
 });

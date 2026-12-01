@@ -48,29 +48,24 @@ export function GraphCanvasControls({
 
     return (
         <div className="space-y-3">
-            <section
-                aria-labelledby="graph-controls-heading"
-                className="surface-base overflow-hidden rounded-[16px] border border-border-subtle/80"
-            >
+            <section aria-labelledby="graph-controls-heading" className="surface-base overflow-hidden">
                 <div className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
                     <div className="flex min-w-0 items-start gap-2.5">
                         <Icon.Graph className="mt-0.5 h-4 w-4 shrink-0 text-fg-tertiary" aria-hidden="true" />
                         <div className="min-w-0">
-                            <Text id="graph-controls-heading" as="h2" variant="subheading" weight="semibold">
+                            <Text id="graph-controls-heading" as="h2" variant="heading" weight="bold">
                                 Explore graph
-                            </Text>
-                            <Text as="p" variant="label" tone="tertiary" className="mt-1">
-                                Choose an area or follow a connected note.
                             </Text>
                         </div>
                     </div>
                     {clusters.length > 1 && (
-                        <button
+                        <Button
                             type="button"
+                            variant="raised"
+                            size="lg"
                             aria-expanded={isAreaPickerOpen}
                             aria-controls="graph-connection-areas"
                             onClick={() => setIsAreaPickerOpen((open) => !open)}
-                            className="focus-ring-soft inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-[10px] border border-border-subtle bg-elevated px-3 text-sm font-semibold text-fg-secondary outline-none transition-colors hover:bg-hover-subtle hover:text-fg-default"
                         >
                             <Icon.Diagram className="h-4 w-4" aria-hidden="true" />
                             Explore areas
@@ -82,18 +77,14 @@ export function GraphCanvasControls({
                             ) : (
                                 <Icon.ChevronDown className="h-4 w-4" aria-hidden="true" />
                             )}
-                        </button>
+                        </Button>
                     )}
                 </div>
 
                 {isAreaPickerOpen && (
-                    <div id="graph-connection-areas" className="border-t border-border-subtle/80 px-4 py-3 sm:px-5">
-                        <Text as="p" variant="label" tone="tertiary">
-                            Areas group closely linked notes and are named after their most connected note. Select one
-                            to highlight it on the map.
-                        </Text>
+                    <div id="graph-connection-areas" className="border-t border-border-subtle px-4 py-3 sm:px-5">
                         <ul
-                            className="mt-2 max-h-52 overflow-y-auto overscroll-contain rounded-[10px] border border-border-subtle/70 divide-y divide-border-subtle/70"
+                            className="max-h-52 overflow-y-auto overscroll-contain divide-y divide-border-subtle"
                             aria-label="Connection areas"
                         >
                             {clusters.map((cluster) => {
@@ -107,9 +98,9 @@ export function GraphCanvasControls({
                                             aria-pressed={isFocused}
                                             onClick={() => onFocusCluster(cluster.id)}
                                             className={classNames(
-                                                'focus-ring-soft flex w-full min-w-0 items-center gap-2.5 px-3 py-2 text-left outline-none transition-colors',
+                                                'focus-ring-soft flex w-full min-w-0 min-h-11 items-center gap-2.5 rounded-md px-3 py-2 text-left outline-none transition-colors',
                                                 isFocused
-                                                    ? 'bg-elevated text-fg-default'
+                                                    ? 'bg-accent-soft-primary text-accent-primary'
                                                     : 'text-fg-secondary hover:bg-hover-subtle hover:text-fg-default',
                                             )}
                                         >
@@ -121,6 +112,7 @@ export function GraphCanvasControls({
                                             <Text
                                                 as="span"
                                                 variant="meta"
+                                                tone="current"
                                                 weight={isFocused ? 'semibold' : 'medium'}
                                                 truncate
                                             >
@@ -146,9 +138,9 @@ export function GraphCanvasControls({
             {selectedNode ? (
                 <section
                     aria-labelledby="graph-selected-note-heading"
-                    className="surface-base overflow-hidden rounded-[16px] border border-border-subtle/80 px-4 py-3 sm:px-5"
+                    className="surface-base overflow-hidden px-4 py-3 sm:px-5"
                 >
-                    <div className="flex min-w-0 items-start gap-3">
+                    <div className="flex min-w-0 flex-wrap items-start gap-3">
                         <span
                             className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full"
                             style={{
@@ -156,7 +148,7 @@ export function GraphCanvasControls({
                             }}
                             aria-hidden="true"
                         />
-                        <div className="min-w-0 flex-1">
+                        <div className="min-w-0 flex-1 basis-36">
                             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                                 <Text id="graph-selected-note-heading" as="h2" variant="body" weight="bold" truncate>
                                     {selectedNode.title || 'Untitled'}
@@ -171,24 +163,26 @@ export function GraphCanvasControls({
                                 </Text>
                             </div>
                         </div>
-                        <div className="flex shrink-0 items-center gap-1">
-                            <Button asChild variant="subtle" size="sm">
+                        <div className="ml-auto flex shrink-0 items-center gap-1">
+                            <Button asChild variant="raised" size="lg">
                                 <Link to={NOTE_ROUTE} params={{ id: selectedNode.id }}>
                                     Open note
                                 </Link>
                             </Button>
-                            <button
+                            <Button
                                 type="button"
+                                variant="raised"
+                                size="icon"
                                 onClick={onClearSelection}
-                                className="focus-ring-soft inline-flex h-8 w-8 items-center justify-center rounded-[9px] text-fg-secondary outline-none transition-colors hover:bg-hover-subtle hover:text-fg-default"
+                                className="min-h-11 min-w-11"
                                 aria-label="Deselect node"
                             >
                                 <Icon.Close className="h-3.5 w-3.5" aria-hidden="true" />
-                            </button>
+                            </Button>
                         </div>
                     </div>
                     {selectedConnectedNodes.length > 0 ? (
-                        <div className="mt-3 border-t border-border-subtle/80 pt-3">
+                        <div className="mt-3 border-t border-border-subtle pt-3">
                             <Text as="h4" variant="label" weight="semibold" tone="tertiary">
                                 Follow connected notes
                             </Text>
@@ -208,11 +202,11 @@ export function GraphCanvasControls({
                 hubNode && (
                     <section
                         aria-labelledby="graph-starting-point-heading"
-                        className="surface-base overflow-hidden rounded-[16px] border border-border-subtle/80 px-4 py-3 sm:px-5"
+                        className="surface-base overflow-hidden px-4 py-3 sm:px-5"
                     >
-                        <div className="flex min-w-0 items-start gap-3">
+                        <div className="flex min-w-0 flex-wrap items-start gap-3">
                             <Icon.Graph className="mt-1 h-4 w-4 shrink-0 text-fg-tertiary" aria-hidden="true" />
-                            <div className="min-w-0 flex-1">
+                            <div className="min-w-0 flex-1 basis-36">
                                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                                     <Text
                                         id="graph-starting-point-heading"
@@ -228,16 +222,12 @@ export function GraphCanvasControls({
                                     </Text>
                                 </div>
                             </div>
-                            <button
-                                type="button"
-                                onClick={() => onSelectNode(hubNode.id)}
-                                className="focus-ring-soft inline-flex h-8 shrink-0 items-center rounded-[9px] border border-border-subtle bg-elevated px-2.5 text-xs font-semibold text-fg-secondary outline-none transition-colors hover:bg-hover-subtle hover:text-fg-default"
-                            >
+                            <Button type="button" variant="raised" size="lg" onClick={() => onSelectNode(hubNode.id)}>
                                 Select
-                            </button>
+                            </Button>
                         </div>
                         {hubConnectedNodes.length > 0 && (
-                            <div className="mt-3 border-t border-border-subtle/80 pt-3">
+                            <div className="mt-3 border-t border-border-subtle pt-3">
                                 <Text as="h4" variant="label" weight="semibold" tone="tertiary">
                                     Continue with a connected note
                                 </Text>

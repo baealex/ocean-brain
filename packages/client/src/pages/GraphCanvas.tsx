@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import ForceGraph2D, { type ForceGraphMethods, type LinkObject, type NodeObject } from 'react-force-graph-2d';
 
 import * as Icon from '~/components/icon';
+import { Button } from '~/components/ui';
 import { useTheme } from '~/store/theme';
 import { type GraphData, type GraphVisualNode, getNodeSize } from './graph-data';
 import { getGraphAreaShape, getGraphViewportFit } from './graph-fit';
@@ -494,31 +495,37 @@ export function GraphCanvas({
             className="surface-base graph-canvas relative h-[clamp(36rem,calc(100dvh-8rem),72rem)] w-full max-w-full overflow-hidden"
             style={{ '--graph-bg': graphTheme.background } as React.CSSProperties}
         >
-            <div className="surface-floating absolute top-3 right-3 z-20 flex items-center">
-                <button
+            <div className="absolute top-3 right-3 z-20 flex items-center gap-1" role="group" aria-label="Graph zoom">
+                <Button
                     type="button"
+                    variant="raised"
+                    size="icon"
                     onClick={() => zoomGraph(0.8)}
-                    className="focus-ring-soft inline-flex h-10 w-10 items-center justify-center text-fg-secondary outline-none transition-colors hover:bg-hover-subtle hover:text-fg-default"
+                    className="min-h-11 min-w-11"
                     aria-label="Zoom out"
                 >
                     <Icon.ZoomOut className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <button
+                </Button>
+                <Button
                     type="button"
+                    variant="raised"
+                    size="icon"
                     onClick={fitGraph}
-                    className="focus-ring-soft inline-flex h-10 w-10 items-center justify-center text-fg-secondary outline-none transition-colors hover:bg-hover-subtle hover:text-fg-default"
+                    className="min-h-11 min-w-11"
                     aria-label="Fit connection map"
                 >
                     <Icon.Crosshair className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <button
+                </Button>
+                <Button
                     type="button"
+                    variant="raised"
+                    size="icon"
                     onClick={() => zoomGraph(1.25)}
-                    className="focus-ring-soft inline-flex h-10 w-10 items-center justify-center text-fg-secondary outline-none transition-colors hover:bg-hover-subtle hover:text-fg-default"
+                    className="min-h-11 min-w-11"
                     aria-label="Zoom in"
                 >
                     <Icon.ZoomIn className="h-4 w-4" aria-hidden="true" />
-                </button>
+                </Button>
             </div>
             <div aria-hidden="true">
                 <ForceGraph2D<GraphVisualNode, object>

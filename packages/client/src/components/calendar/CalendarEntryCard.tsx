@@ -22,10 +22,10 @@ export const CalendarEntryCard = ({
     titleClassName = '',
 }: CalendarEntryCardProps) => {
     return (
-        <Link to={NOTE_ROUTE} params={params} className="focus-ring-soft group block rounded-[8px] outline-none">
+        <Link to={NOTE_ROUTE} params={params} className="focus-ring-soft group block outline-none">
             <div
                 className={classNames(
-                    'flex items-start gap-1.5 rounded-[8px] px-1.5 py-1 transition-colors group-hover:bg-muted',
+                    'flex min-h-14 items-start gap-2 px-1 py-3 transition-colors group-hover:bg-hover-subtle',
                     toneClassName,
                 )}
             >
@@ -38,23 +38,11 @@ export const CalendarEntryCard = ({
                 )}
 
                 <div className="min-w-0 flex-1">
-                    <Text
-                        as="div"
-                        variant="label"
-                        weight="medium"
-                        tone="secondary"
-                        className={classNames('line-clamp-1', titleClassName)}
-                    >
+                    <Text as="div" variant="body" weight="bold" className={classNames('line-clamp-1', titleClassName)}>
                         {title}
                     </Text>
                     {meta ? (
-                        <Text
-                            as="div"
-                            variant="micro"
-                            weight="medium"
-                            tone="secondary"
-                            className="mt-0.5 !text-[11px] !leading-4"
-                        >
+                        <Text as="div" variant="label" tone="tertiary" className="mt-0.5">
                             {meta}
                         </Text>
                     ) : null}

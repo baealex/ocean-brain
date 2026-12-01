@@ -18,37 +18,39 @@ export const CalendarMonthNavigation = ({
     onNextMonth,
     onToday,
 }: CalendarMonthNavigationProps) => (
-    <div className={classNames('flex shrink-0 items-center gap-1.5', className)}>
+    <div
+        className={classNames('flex shrink-0 items-center gap-1', className)}
+        role="group"
+        aria-label="Month navigation"
+    >
+        <Button
+            type="button"
+            variant={variant === 'raised' ? 'raised' : 'ghost'}
+            size="icon"
+            className={variant === 'default' ? 'min-h-10 min-w-10 sm:min-h-9 sm:min-w-9' : 'min-h-11 min-w-11'}
+            aria-label="Previous month"
+            onClick={onPrevMonth}
+        >
+            <Icon.ChevronLeft width={18} height={18} />
+        </Button>
         <Button
             type="button"
             variant={variant === 'raised' ? 'raised' : 'subtle'}
-            size="sm"
+            size={variant === 'raised' ? 'lg' : 'sm'}
             className={variant === 'default' ? 'min-h-10 sm:min-h-8' : undefined}
             onClick={onToday}
         >
             Today
         </Button>
-        <div className="flex items-center gap-1" role="group" aria-label="Month navigation">
-            <Button
-                type="button"
-                variant={variant === 'raised' ? 'raised' : 'ghost'}
-                size="icon"
-                className={variant === 'default' ? 'min-h-10 min-w-10 sm:min-h-9 sm:min-w-9' : undefined}
-                aria-label="Previous month"
-                onClick={onPrevMonth}
-            >
-                <Icon.ChevronLeft width={18} height={18} />
-            </Button>
-            <Button
-                type="button"
-                variant={variant === 'raised' ? 'raised' : 'ghost'}
-                size="icon"
-                className={variant === 'default' ? 'min-h-10 min-w-10 sm:min-h-9 sm:min-w-9' : undefined}
-                aria-label="Next month"
-                onClick={onNextMonth}
-            >
-                <Icon.ChevronRight width={18} height={18} />
-            </Button>
-        </div>
+        <Button
+            type="button"
+            variant={variant === 'raised' ? 'raised' : 'ghost'}
+            size="icon"
+            className={variant === 'default' ? 'min-h-10 min-w-10 sm:min-h-9 sm:min-w-9' : 'min-h-11 min-w-11'}
+            aria-label="Next month"
+            onClick={onNextMonth}
+        >
+            <Icon.ChevronRight width={18} height={18} />
+        </Button>
     </div>
 );

@@ -12,17 +12,18 @@ interface CalendarDayDetailProps {
     day?: CalendarDayData;
     type: CalendarDisplayType;
     isLoading: boolean;
-    presentation?: 'rail' | 'modal';
 }
 
 const renderItems = (items: CalendarItem[], type: CalendarDisplayType) =>
-    items.map((calendarItem) =>
-        calendarItem.type === 'note' ? (
-            <NoteCard key={`note-${calendarItem.item.id}`} note={calendarItem.item} type={type} />
-        ) : (
-            <ReminderCard key={`reminder-${calendarItem.item.id}`} reminder={calendarItem.item} />
-        ),
-    );
+    items.map((calendarItem) => (
+        <li key={`${calendarItem.type}-${calendarItem.item.id}`}>
+            {calendarItem.type === 'note' ? (
+                <NoteCard note={calendarItem.item} type={type} />
+            ) : (
+                <ReminderCard reminder={calendarItem.item} />
+            )}
+        </li>
+    ));
 
 const formatCount = (count: number, singular: string) => `${count} ${count === 1 ? singular : `${singular}s`}`;
 
@@ -31,12 +32,12 @@ const getItemTimestamp = (calendarItem: CalendarItem, type: CalendarDisplayType)
         ? toCalendarTimestamp(type === 'create' ? calendarItem.item.createdAt : calendarItem.item.updatedAt)
         : toCalendarTimestamp(calendarItem.item.reminderDate);
 const RAIL_ACTIVITY_CLASS_NAME =
-    'mt-3 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-y-contain pr-2 [scrollbar-color:var(--border-secondary)_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-border-secondary [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar]:w-1.5';
+    'flex min-h-0 flex-1 flex-col divide-y divide-border-subtle overflow-y-auto overscroll-y-contain [scrollbar-color:var(--border-secondary)_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-border-secondary [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar]:w-1.5';
 
 export const getCalendarDayHeading = (day: CalendarDayData) =>
     dayjs(new Date(day.year, day.month - 1, day.day)).format('dddd, MMMM D');
 
-export const CalendarDayDetail = ({ day, type, isLoading, presentation = 'rail' }: CalendarDayDetailProps) => {
+export const CalendarDayDetail = ({ day, type, isLoading }: CalendarDayDetailProps) => {
     const sortedItems = useMemo<CalendarItem[]>(() => {
         if (!day) return [];
 
@@ -62,38 +63,25 @@ export const CalendarDayDetail = ({ day, type, isLoading, presentation = 'rail' 
     const summary = isLoading
         ? 'Loading activity...'
         : [formatCount(day.notes.length, 'note'), formatCount(day.reminders.length, 'reminder')].join(' · ');
-    const activity = isLoading ? null : (
-        <div className={presentation === 'rail' ? RAIL_ACTIVITY_CLASS_NAME : 'flex flex-col gap-1'}>
-            {sortedItems.length > 0 ? (
-                renderItems(sortedItems, type)
-            ) : (
-                <Text as="p" variant="meta" weight="medium" tone="secondary" className="py-8 text-center">
-                    No activity on this day.
-                </Text>
-            )}
-        </div>
+    const activity = isLoading ? null : sortedItems.length > 0 ? (
+        <ul aria-label={`${heading} activity`} className={RAIL_ACTIVITY_CLASS_NAME}>
+            {renderItems(sortedItems, type)}
+        </ul>
+    ) : (
+        <Text as="p" variant="meta" weight="medium" tone="secondary" className="py-8 text-center">
+            No activity on this day.
+        </Text>
     );
-
-    if (presentation === 'modal') {
-        return (
-            <div aria-label={`${heading} activity`}>
-                <Text as="p" variant="label" weight="medium" tone="secondary" className="mb-3">
-                    {summary}
-                </Text>
-                {activity}
-            </div>
-        );
-    }
 
     return (
         <section aria-label={`${heading} details`} className="flex h-full min-h-0 flex-col">
-            <div className="flex shrink-0 items-start gap-2 border-b border-border-subtle/80 pb-3">
+            <div className="flex shrink-0 items-start gap-2 border-b border-border-subtle pb-3">
                 <Icon.Calendar aria-hidden="true" className="mt-0.5 shrink-0 text-fg-tertiary" size={15} />
                 <div className="min-w-0">
-                    <Text as="h2" variant="subheading" weight="semibold" tracking="tight">
+                    <Text as="h2" variant="heading" weight="bold" tracking="tight" tabIndex={-1} data-day-heading>
                         {heading}
                     </Text>
-                    <Text as="p" variant="label" weight="medium" tone="secondary" className="mt-0.5">
+                    <Text as="p" variant="meta" tone="tertiary" className="mt-0.5">
                         {summary}
                     </Text>
                 </div>

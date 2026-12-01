@@ -20,8 +20,8 @@ export const CalendarGrid = ({
 }: CalendarGridProps) => (
     <section aria-label={ariaLabel} aria-busy={isLoading} className={`min-w-0 ${className}`}>
         <div className="overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <div className="min-w-[19rem] p-0.5">
-                <div className="mb-2 grid grid-cols-7 gap-px">
+            <div className="min-w-[17.5rem]">
+                <div className="grid grid-cols-7 gap-px">
                     {DAYS_OF_WEEK.map((day, index) => (
                         <Text
                             key={day}
@@ -31,7 +31,7 @@ export const CalendarGrid = ({
                             tracking="wider"
                             transform="uppercase"
                             tone={variant === 'quiet' ? 'tertiary' : index === 0 ? 'weekend' : 'secondary'}
-                            className="py-1.5 text-center"
+                            className="py-3 text-center"
                         >
                             <span aria-hidden="true" className="sm:hidden">
                                 {day.slice(0, 1)}
@@ -44,7 +44,7 @@ export const CalendarGrid = ({
                 <div
                     className={
                         variant === 'quiet'
-                            ? 'grid grid-cols-7 gap-px overflow-hidden bg-border-subtle'
+                            ? 'grid grid-cols-7 gap-px overflow-hidden border-t border-border-subtle bg-border-subtle'
                             : 'grid grid-cols-7 gap-1 sm:gap-1.5'
                     }
                 >

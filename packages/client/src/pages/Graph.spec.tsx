@@ -180,6 +180,7 @@ describe('<Graph />', () => {
         const startingPoint = await screen.findByRole('region', { name: 'Start with Graph ideas' });
         const insights = await screen.findByRole('region', { name: 'Next steps' });
 
+        expect(screen.getByRole('heading', { level: 1, name: 'Knowledge Graph' })).toHaveTextContent('Graph');
         expect(within(controls).getByRole('button', { name: /Explore areas/ })).toBeInTheDocument();
         expect(insights).toBeInTheDocument();
         expect(screen.getByTestId('force-graph')).toBeInTheDocument();

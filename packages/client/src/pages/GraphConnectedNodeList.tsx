@@ -23,7 +23,7 @@ export function GraphConnectedNodeList({ className, nodes, onSelectNode }: Graph
                         <button
                             type="button"
                             onClick={() => onSelectNode(node.id)}
-                            className="focus-ring-soft flex h-9 max-w-52 min-w-28 shrink-0 items-center gap-2 rounded-[10px] border border-border-subtle bg-surface px-2.5 text-left text-fg-secondary outline-none transition-colors hover:bg-hover-subtle hover:text-fg-default"
+                            className="soft-chip focus-ring-soft min-h-10 max-w-52 min-w-28 shrink-0 gap-2 text-left outline-none transition-colors hover:bg-emphasis max-[999px]:min-h-11"
                             title={node.title || 'Untitled'}
                         >
                             <span
@@ -31,7 +31,7 @@ export function GraphConnectedNodeList({ className, nodes, onSelectNode }: Graph
                                 style={{ backgroundColor: getGraphClusterColor(theme, node.clusterColorIndex) }}
                                 aria-hidden="true"
                             />
-                            <Text as="span" variant="meta" weight="medium" truncate>
+                            <Text as="span" variant="label" tone="current" truncate>
                                 {node.title || 'Untitled'}
                             </Text>
                             <Icon.ArrowRight className="h-3.5 w-3.5 shrink-0 text-fg-tertiary" aria-hidden="true" />

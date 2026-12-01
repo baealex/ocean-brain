@@ -31,15 +31,12 @@ export function GraphUnlinkedNotesPanel({ nodes }: GraphUnlinkedNotesPanelProps)
     return (
         <section
             aria-labelledby="graph-unlinked-notes-heading"
-            className="border-t border-border-subtle/80 px-4 py-4 sm:px-5"
+            className="border-t border-border-subtle px-4 py-4 sm:px-5"
         >
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                     <Text id="graph-unlinked-notes-heading" as="h3" variant="subheading" weight="semibold">
                         Review notes without connections
-                    </Text>
-                    <Text as="p" variant="label" tone="tertiary" className="mt-1">
-                        Start with recently updated notes. Some notes may be intentionally standalone.
                     </Text>
                 </div>
                 <Text as="span" variant="meta" tone="tertiary" className="shrink-0 tabular-nums">
@@ -47,7 +44,7 @@ export function GraphUnlinkedNotesPanel({ nodes }: GraphUnlinkedNotesPanelProps)
                 </Text>
             </div>
 
-            <div className="mt-3 flex h-10 items-center gap-2 rounded-[10px] border border-border-subtle bg-surface px-3 focus-within:border-border-focus">
+            <div className="mt-3 flex min-h-11 items-center gap-2 rounded-[10px] border border-border-subtle bg-elevated px-3 focus-within:border-border-focus">
                 <Icon.Search className="h-4 w-4 shrink-0 text-fg-tertiary" aria-hidden="true" />
                 <input
                     type="search"
@@ -60,8 +57,8 @@ export function GraphUnlinkedNotesPanel({ nodes }: GraphUnlinkedNotesPanelProps)
             </div>
 
             {filteredNodes.length > 0 ? (
-                <div className="mt-3 max-h-80 overflow-y-auto overscroll-contain rounded-[12px] border border-border-subtle/70">
-                    <ul className="divide-y divide-border-subtle/70">
+                <div className="mt-3 max-h-80 overflow-y-auto overscroll-contain">
+                    <ul className="divide-y divide-border-subtle">
                         {filteredNodes.map((node) => (
                             <li key={node.id}>
                                 <Link

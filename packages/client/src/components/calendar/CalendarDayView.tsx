@@ -118,10 +118,10 @@ export const CalendarDayView = ({
                                 <Icon.FileNote className="shrink-0" size={10} />
                                 <Text
                                     as="span"
-                                    variant="micro"
-                                    weight="semibold"
+                                    variant="label"
+                                    weight="bold"
                                     tone="secondary"
-                                    className="whitespace-nowrap !text-[10px] !leading-3 tabular-nums"
+                                    className="whitespace-nowrap tabular-nums"
                                 >
                                     {noteCount}
                                 </Text>
@@ -132,10 +132,10 @@ export const CalendarDayView = ({
                                 <Icon.Bell className="shrink-0" size={10} />
                                 <Text
                                     as="span"
-                                    variant="micro"
-                                    weight="semibold"
+                                    variant="label"
+                                    weight="bold"
                                     tone="secondary"
-                                    className="whitespace-nowrap !text-[10px] !leading-3 tabular-nums"
+                                    className="whitespace-nowrap tabular-nums"
                                 >
                                     {reminderCount}
                                 </Text>
@@ -149,7 +149,7 @@ export const CalendarDayView = ({
                                 key={item.key}
                                 className={classNames(
                                     variant === 'quiet'
-                                        ? 'soft-chip min-h-7 min-w-0'
+                                        ? 'soft-chip min-h-7 w-full min-w-0'
                                         : 'flex min-h-7 min-w-0 items-center rounded-[8px] px-1.5 py-1',
                                     variant === 'default' && getPreviewToneClassName(item),
                                 )}
@@ -199,10 +199,9 @@ export const CalendarDayView = ({
                         {overflowCount > 0 ? (
                             <Text
                                 as="span"
-                                variant="micro"
-                                weight="medium"
-                                tone="secondary"
-                                className="flex min-h-4 items-center px-2 !text-[11px] !leading-4"
+                                variant="label"
+                                tone="tertiary"
+                                className="flex min-h-4 items-center px-1.5"
                             >
                                 +{overflowCount} more
                             </Text>

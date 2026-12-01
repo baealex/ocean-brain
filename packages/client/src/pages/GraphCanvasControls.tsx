@@ -38,7 +38,7 @@ export function GraphCanvasControls({
                     tabIndex={-1}
                     variant="body"
                     weight="bold"
-                    className="focus-ring-soft min-w-0 flex-1 rounded-sm outline-none"
+                    className="min-w-0 flex-1 rounded-sm outline-none"
                 >
                     <Link
                         to={NOTE_ROUTE}

@@ -700,6 +700,9 @@ html.dark {
         opacity: 1;
         pointer-events: auto;
     }
+    .graph-note-panel-anchored > section {
+        border: 1px solid var(--border-subtle);
+    }
 }
 
 @media (max-width: 999px) {

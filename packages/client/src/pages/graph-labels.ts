@@ -29,6 +29,107 @@ export interface GraphLabelBounds {
     bottom: number;
 }
 
+export interface GraphAreaLabel {
+    id: string;
+    text: string;
+    width: number;
+    height: number;
+    area: GraphLabelBounds;
+    noteCount: number;
+    isSelected: boolean;
+}
+
+interface GraphAreaLabelLayoutOptions {
+    labels: GraphAreaLabel[];
+    width: number;
+    height: number;
+    obstacles: GraphLabelBounds[];
+    nodes: GraphLabelBounds[];
+}
+
+export function layoutGraphAreaLabels({ labels, width, height, obstacles, nodes }: GraphAreaLabelLayoutOptions) {
+    const placed: Array<GraphAreaLabel & { bounds: GraphLabelBounds }> = [];
+    const margin = 8;
+    const gap = 6;
+    const ordered = [...labels].sort(
+        (first, second) =>
+            Number(second.isSelected) - Number(first.isSelected) ||
+            second.noteCount - first.noteCount ||
+            first.id.localeCompare(second.id),
+    );
+
+    if (width <= margin * 2 || height <= margin * 2) return placed;
+
+    for (const label of ordered) {
+        const labelWidth = Math.min(label.width, width - margin * 2);
+        const center = clampGraphLabelCenter(
+            (label.area.left + label.area.right) / 2,
+            labelWidth,
+            margin,
+            width - margin,
+        );
+        const above = label.area.top - gap - label.height;
+        const candidates = [{ x: center - labelWidth / 2, y: above }];
+
+        for (const obstacle of obstacles) {
+            if (
+                !doGraphLabelBoundsOverlap(
+                    {
+                        left: center - labelWidth / 2,
+                        top: above,
+                        right: center + labelWidth / 2,
+                        bottom: above + label.height,
+                    },
+                    obstacle,
+                    4,
+                )
+            )
+                continue;
+            candidates.push({ x: obstacle.right + gap, y: above }, { x: obstacle.left - gap - labelWidth, y: above });
+        }
+
+        if (label.isSelected) {
+            candidates.push({ x: center - labelWidth / 2, y: label.area.bottom + gap });
+            for (let y = margin; y + label.height <= height - margin; y += label.height + gap) {
+                candidates.push(
+                    { x: center - labelWidth / 2, y },
+                    { x: margin, y },
+                    { x: width - margin - labelWidth, y },
+                );
+            }
+        }
+
+        for (const candidate of candidates) {
+            const bounds = {
+                left: candidate.x,
+                top: candidate.y,
+                right: candidate.x + labelWidth,
+                bottom: candidate.y + label.height,
+            };
+            if (
+                bounds.left < margin ||
+                bounds.right > width - margin ||
+                bounds.top < margin ||
+                bounds.bottom > height - margin
+            ) {
+                continue;
+            }
+            if (
+                [...obstacles, ...nodes, ...placed.map((item) => item.bounds)].some((other) =>
+                    doGraphLabelBoundsOverlap(bounds, other, 4),
+                )
+            ) {
+                continue;
+            }
+
+            placed.push({ ...label, bounds });
+            break;
+        }
+    }
+
+    return placed;
+}
+
 export function shouldShowGraphNodeLabel(
     node: GraphVisualNode,
     { globalScale, isConnected = false, isHovered = false, isSelected = false }: GraphNodeLabelVisibilityOptions,
@@ -74,13 +175,8 @@ export function getGraphAreaName(cluster: Pick<GraphCluster, 'label' | 'isIsolat
     return cluster.isIsolated ? cluster.label : `${cluster.label} area`;
 }
 
-export function getGraphAreaLabelText(cluster: Pick<GraphCluster, 'label' | 'isIsolated' | 'nodeIds'>) {
-    const name = getGraphAreaName({
-        ...cluster,
-        label: truncateLabel(cluster.label.trim() || 'Untitled', MAX_AREA_LABEL_TITLE_LENGTH),
-    });
-    const noteCount = cluster.nodeIds.length;
-    return `${name} · ${noteCount} ${noteCount === 1 ? 'note' : 'notes'}`;
+export function getGraphAreaLabelText(cluster: Pick<GraphCluster, 'label'>) {
+    return truncateLabel(cluster.label.trim() || 'Untitled', MAX_AREA_LABEL_TITLE_LENGTH);
 }
 
 export function clampGraphLabelCenter(center: number, labelWidth: number, start: number, end: number) {

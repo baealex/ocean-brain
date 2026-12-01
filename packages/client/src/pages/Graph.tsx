@@ -1,5 +1,5 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { type ReactNode, useCallback, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
 import { fetchNoteGraph } from '~/apis/note.api';
 import { QueryBoundary, QueryErrorView } from '~/components/app';
 import { Empty, PageLayout, Skeleton } from '~/components/shared';
@@ -7,7 +7,7 @@ import { Text } from '~/components/ui';
 import { useWorkspaceScope } from '~/hooks/useWorkspaceScope';
 import { queryKeys } from '~/modules/query-key-factory';
 import { GraphCanvas } from './GraphCanvas';
-import { GraphCanvasControls } from './GraphCanvasControls';
+import { GraphAreaControl, GraphCanvasControls } from './GraphCanvasControls';
 import { GraphInsights } from './GraphInsights';
 import {
     createAdjacencyMap,
@@ -18,17 +18,20 @@ import {
 } from './graph-data';
 import { useGraphSelection } from './useGraphSelection';
 
-function GraphHeader({ description }: { description?: ReactNode }) {
+function GraphHeader({ description, controls }: { description?: ReactNode; controls?: ReactNode }) {
     return (
-        <header className="mb-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <Text as="h1" variant="display" weight="bold" tracking="tighter" aria-label="Knowledge Graph">
-                Graph
-            </Text>
-            {description ? (
-                <Text as="span" variant="meta" tone="secondary">
-                    {description}
+        <header className="mb-4 flex items-start justify-between gap-3 min-[1000px]:items-center">
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+                <Text as="h1" variant="display" weight="bold" tracking="tighter" aria-label="Knowledge Graph">
+                    Graph
                 </Text>
-            ) : null}
+                {description ? (
+                    <Text as="span" variant="meta" tone="secondary">
+                        {description}
+                    </Text>
+                ) : null}
+            </div>
+            {controls}
         </header>
     );
 }
@@ -36,13 +39,14 @@ function GraphHeader({ description }: { description?: ReactNode }) {
 const graphPageFallback = (
     <PageLayout title="Knowledge Graph" variant="none">
         <GraphHeader description={<Skeleton width={184} height={16} className="rounded-full" />} />
-        <div className="surface-base relative h-[clamp(36rem,calc(100dvh-8rem),72rem)] w-full overflow-hidden">
+        <div className="surface-base graph-viewport relative w-full overflow-hidden">
             <Skeleton width="100%" height="100%" />
         </div>
     </PageLayout>
 );
 
 function GraphContent() {
+    const notePanelRef = useRef<HTMLDivElement>(null);
     const scope = useWorkspaceScope();
     const [focusedClusterId, setFocusedClusterId] = useState<string | null>(null);
     const { clearSelection, openNode, selectNode, selectedNodeId } = useGraphSelection();
@@ -126,33 +130,49 @@ function GraphContent() {
 
     return (
         <PageLayout title="Knowledge Graph" variant="none">
-            <GraphHeader description={graphDescription} />
-            <div className="relative min-w-0 space-y-4">
-                {graphData.nodes.length > 0 ? (
-                    <>
-                        <GraphCanvasControls
+            <GraphHeader
+                description={graphDescription}
+                controls={
+                    graphData.clusters.length > 0 ? (
+                        <GraphAreaControl
                             clusters={graphData.clusters}
                             focusedClusterId={activeClusterId}
-                            hubConnectedNodes={hubConnectedNodes}
-                            hubNode={hubNode}
-                            onClearSelection={clearSelection}
                             onFocusCluster={handleFocusCluster}
-                            onSelectNode={handleSelectNode}
-                            selectedConnectedNodes={selectedConnectedNodes}
-                            selectedNode={selectedNode}
                         />
+                    ) : null
+                }
+            />
+            <div className="relative min-w-0">
+                {graphData.nodes.length > 0 ? (
+                    <>
                         <GraphCanvas
                             adjacencyMap={adjacencyMap}
                             focusedClusterId={activeClusterId}
                             graphData={graphData}
+                            notePanelRef={notePanelRef}
                             onClearFocus={handleClearMapFocus}
                             onOpenNode={openNode}
                             onSelectNode={handleSelectNode}
                             selectedNodeId={selectedNode?.id ?? null}
                         />
+                        <div
+                            ref={notePanelRef}
+                            className="graph-note-panel mt-4 min-[1000px]:absolute min-[1000px]:top-4 min-[1000px]:left-4 min-[1000px]:z-10 min-[1000px]:mt-0 min-[1000px]:max-h-[calc(100%-2rem)] min-[1000px]:w-[280px] min-[1000px]:overflow-y-auto min-[1000px]:overscroll-contain"
+                        >
+                            <GraphCanvasControls
+                                clusters={graphData.clusters}
+                                focusedClusterId={activeClusterId}
+                                hubConnectedNodes={hubConnectedNodes}
+                                hubNode={hubNode}
+                                onClearSelection={clearSelection}
+                                onSelectNode={handleSelectNode}
+                                selectedConnectedNodes={selectedConnectedNodes}
+                                selectedNode={selectedNode}
+                            />
+                        </div>
                     </>
                 ) : (
-                    <div className="surface-base flex h-[clamp(36rem,calc(100dvh-8rem),72rem)] w-full items-center justify-center p-6">
+                    <div className="surface-base graph-viewport flex w-full items-center justify-center p-6">
                         <Empty title="No connections yet" />
                     </div>
                 )}

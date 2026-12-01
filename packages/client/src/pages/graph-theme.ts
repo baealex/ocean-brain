@@ -46,13 +46,13 @@ const withOpacity = (color: string, opacity: number) => {
 const createClusterPalette = (colors: string[], labelColor: string) => ({
     clusterNode: colors,
     clusterNodeDimmed: colors.map((color) => withOpacity(color, 0.2)),
-    clusterArea: colors.map((color) => withOpacity(color, 0.06)),
-    clusterAreaFocused: colors.map((color) => withOpacity(color, 0.12)),
+    clusterArea: colors.map((color) => withOpacity(color, 0.04)),
+    clusterAreaFocused: colors.map((color) => withOpacity(color, 0.08)),
     clusterLabel: colors.map(() => labelColor),
 });
 
 const LIGHT_THEME: GraphTheme = {
-    ...createClusterPalette(['#08697a', '#506a75', '#426e5c', '#af475c'], '#506a75'),
+    ...createClusterPalette(['#08697a', '#506a75', '#426e5c', '#af475c'], '#58717b'),
     background: '#ffffff',
     nodeStroke: '#ffffff',
     nodeSelectedStroke: '#08697a',
@@ -66,7 +66,7 @@ const LIGHT_THEME: GraphTheme = {
 };
 
 const DARK_THEME: GraphTheme = {
-    ...createClusterPalette(['#86d4db', '#b0c7d1', '#90aea4', '#f19aa9'], '#b0c7d1'),
+    ...createClusterPalette(['#86d4db', '#b0c7d1', '#90aea4', '#f19aa9'], '#a4bdc8'),
     background: '#1b303f',
     nodeStroke: '#1b303f',
     nodeSelectedStroke: '#86d4db',

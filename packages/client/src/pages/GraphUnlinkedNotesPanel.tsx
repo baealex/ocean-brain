@@ -29,10 +29,7 @@ export function GraphUnlinkedNotesPanel({ nodes }: GraphUnlinkedNotesPanelProps)
     const filteredNodes = useMemo(() => filterGraphNodes(sortedNodes, query), [query, sortedNodes]);
 
     return (
-        <section
-            aria-labelledby="graph-unlinked-notes-heading"
-            className="border-t border-border-subtle px-4 py-4 sm:px-5"
-        >
+        <section id="graph-unlinked-review" aria-labelledby="graph-unlinked-notes-heading" className="mt-4">
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                     <Text id="graph-unlinked-notes-heading" as="h3" variant="subheading" weight="semibold">

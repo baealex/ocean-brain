@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { NoteGraph } from '~/apis/note.api';
 import { createConnectionMapData } from './graph-data';
+import { getGraphAreaShape, getGraphViewportFit } from './graph-fit';
 
 const graph: NoteGraph = {
     nodes: [
@@ -131,6 +132,43 @@ describe('createConnectionMapData', () => {
             hubNodeId: '1',
             tagNames: [],
         });
+    });
+
+    it('fits six compact areas with a readable largest cluster on desktop and mobile', () => {
+        const sizes = [30, 20, 6, 4, 3, 2];
+        const nodes = sizes.flatMap((size, area) =>
+            Array.from({ length: size }, (_, index) => ({
+                id: `${area}-${index * 7919}`,
+                title: `Area ${area}, note ${index}`,
+                connections: index === 0 ? size - 1 : 1,
+                updatedAt: '1',
+                tags: [],
+            })),
+        );
+        const links = sizes.flatMap((size, area) =>
+            Array.from({ length: size - 1 }, (_, index) => ({
+                source: `${area}-0`,
+                target: `${area}-${(index + 1) * 7919}`,
+            })),
+        );
+        const result = createConnectionMapData({ nodes, links })!;
+        const areas = result.clusters.map((cluster) =>
+            getGraphAreaShape(
+                result.nodes.filter((node) => node.clusterId === cluster.id),
+                cluster,
+            ),
+        );
+        expect(result.clusters).toHaveLength(6);
+
+        for (const viewport of [
+            { width: 1104, height: 724, padding: { top: 50, right: 32, bottom: 32, left: 320 } },
+            { width: 358, height: 506, padding: { top: 38, right: 20, bottom: 20, left: 20 } },
+        ]) {
+            const fit = getGraphViewportFit({ ...viewport, areas, minZoom: 0.3, maxZoom: 5 })!;
+            const largestAreaWidth = areas[0].radiusX * 2 * fit.zoom;
+            expect(largestAreaWidth).toBeGreaterThanOrEqual(viewport.width * 0.25);
+            if (viewport.width < 400) expect(largestAreaWidth).toBeGreaterThanOrEqual(100);
+        }
     });
 
     it('never merges disconnected components just to satisfy the visual area target', () => {

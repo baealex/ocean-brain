@@ -1,44 +1,56 @@
-import classNames from 'classnames';
+import { useId, useState } from 'react';
 
 import * as Icon from '~/components/icon';
-import { Text } from '~/components/ui';
-import { useTheme } from '~/store/theme';
+import { Button, Text } from '~/components/ui';
 import type { GraphVisualNode } from './graph-data';
-import { getGraphClusterColor } from './graph-theme';
 
 interface GraphConnectedNodeListProps {
-    className?: string;
     nodes: GraphVisualNode[];
     onSelectNode: (nodeId: string) => void;
 }
 
-export function GraphConnectedNodeList({ className, nodes, onSelectNode }: GraphConnectedNodeListProps) {
-    const { theme } = useTheme((state) => state);
+const PREVIEW_COUNT = 6;
+
+export function GraphConnectedNodeList({ nodes, onSelectNode }: GraphConnectedNodeListProps) {
+    const [isExpanded, setIsExpanded] = useState(false);
+    const listId = useId();
+    const visibleNodes = isExpanded ? nodes : nodes.slice(0, PREVIEW_COUNT);
 
     return (
-        <div className={classNames('w-full overflow-x-auto overscroll-contain pb-1', className)}>
-            <ul className="flex w-max min-w-full gap-2" aria-label="Connected notes">
-                {nodes.map((node) => (
+        <div>
+            <ul id={listId} className="divide-y divide-border-subtle" aria-label="Connected notes">
+                {visibleNodes.map((node) => (
                     <li key={node.id}>
                         <button
                             type="button"
                             onClick={() => onSelectNode(node.id)}
-                            className="soft-chip focus-ring-soft min-h-10 max-w-52 min-w-28 shrink-0 gap-2 text-left outline-none transition-colors hover:bg-emphasis max-[999px]:min-h-11"
+                            className="focus-ring-soft group flex min-h-9 w-full min-w-0 items-center gap-2 rounded-sm py-2 text-left text-fg-default outline-none hover:underline max-[999px]:min-h-11"
                             title={node.title || 'Untitled'}
                         >
-                            <span
-                                className="h-2 w-2 shrink-0 rounded-full"
-                                style={{ backgroundColor: getGraphClusterColor(theme, node.clusterColorIndex) }}
-                                aria-hidden="true"
-                            />
-                            <Text as="span" variant="label" tone="current" truncate>
+                            <Text as="span" variant="meta" tone="current" className="min-w-0 flex-1" truncate>
                                 {node.title || 'Untitled'}
                             </Text>
-                            <Icon.ArrowRight className="h-3.5 w-3.5 shrink-0 text-fg-tertiary" aria-hidden="true" />
+                            <Icon.ArrowRight
+                                className="h-3 w-3 shrink-0 text-fg-tertiary opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
+                                aria-hidden="true"
+                            />
                         </button>
                     </li>
                 ))}
             </ul>
+            {nodes.length > PREVIEW_COUNT && (
+                <Button
+                    type="button"
+                    variant="raised"
+                    size="sm"
+                    className="mt-2 w-full"
+                    aria-expanded={isExpanded}
+                    aria-controls={listId}
+                    onClick={() => setIsExpanded((expanded) => !expanded)}
+                >
+                    {isExpanded ? 'Show less' : `Show all ${nodes.length}`}
+                </Button>
+            )}
         </div>
     );
 }

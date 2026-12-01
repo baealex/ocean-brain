@@ -677,9 +677,34 @@ html.dark {
     opacity: var(--skeleton-opacity, 1);
 }
 
+.graph-viewport {
+    height: max(520px, calc(100dvh - 11rem));
+}
+
 .graph-canvas {
-    background: var(--graph-bg);
     user-select: none;
+}
+
+.graph-cluster-dot[data-color-index="0"] {
+    background: var(--accent-primary);
+}
+
+.graph-cluster-dot[data-color-index="1"] {
+    background: var(--fg-secondary);
+}
+
+.graph-cluster-dot[data-color-index="2"] {
+    background: var(--accent-success);
+}
+
+.graph-cluster-dot[data-color-index="3"] {
+    background: var(--fg-weekend);
+}
+
+@media (max-width: 999px) {
+    .graph-viewport {
+        height: 60dvh;
+    }
 }
 
 .legend-dot {

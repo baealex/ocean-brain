@@ -1,3 +1,4 @@
+import * as Popover from '@radix-ui/react-popover';
 import { Link } from '@tanstack/react-router';
 import classNames from 'classnames';
 import { useState } from 'react';
@@ -5,11 +6,15 @@ import { useState } from 'react';
 import * as Icon from '~/components/icon';
 import { Button, Text } from '~/components/ui';
 import { NOTE_ROUTE } from '~/modules/url';
-import { useTheme } from '~/store/theme';
 import { GraphConnectedNodeList } from './GraphConnectedNodeList';
 import type { GraphCluster, GraphVisualNode } from './graph-data';
 import { getGraphAreaName } from './graph-labels';
-import { getGraphClusterColor } from './graph-theme';
+
+interface GraphAreaControlProps {
+    clusters: GraphCluster[];
+    focusedClusterId: string | null;
+    onFocusCluster: (clusterId: string) => void;
+}
 
 interface GraphCanvasControlsProps {
     clusters: GraphCluster[];
@@ -17,7 +22,6 @@ interface GraphCanvasControlsProps {
     hubConnectedNodes: GraphVisualNode[];
     hubNode: GraphVisualNode | null;
     onClearSelection: () => void;
-    onFocusCluster: (clusterId: string) => void;
     onSelectNode: (nodeId: string) => void;
     selectedConnectedNodes: GraphVisualNode[];
     selectedNode: GraphVisualNode | null;
@@ -27,19 +31,93 @@ function formatConnectionCount(count: number) {
     return `${count} ${count === 1 ? 'connection' : 'connections'}`;
 }
 
+export function GraphAreaControl({ clusters, focusedClusterId, onFocusCluster }: GraphAreaControlProps) {
+    const [isOpen, setIsOpen] = useState(false);
+
+    return (
+        <Popover.Root open={isOpen} onOpenChange={setIsOpen}>
+            <Popover.Trigger asChild>
+                <Button
+                    type="button"
+                    variant="raised"
+                    size="lg"
+                    className="shrink-0"
+                    aria-label={`Explore areas ${clusters.length}`}
+                >
+                    Areas
+                    <Text as="span" variant="label" tone="tertiary" className="tabular-nums">
+                        {clusters.length}
+                    </Text>
+                    <Icon.ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                </Button>
+            </Popover.Trigger>
+            <Popover.Portal>
+                <Popover.Content
+                    aria-label="Explore graph"
+                    align="end"
+                    sideOffset={8}
+                    collisionPadding={12}
+                    className="z-[1100] w-80 max-w-[var(--radix-popover-content-available-width)] rounded-lg bg-elevated p-2 shadow-[var(--surface-shadow)]"
+                >
+                    <ul className="max-h-64 overflow-y-auto overscroll-contain" aria-label="Connection areas">
+                        {clusters.map((cluster) => {
+                            const isFocused = focusedClusterId === cluster.id;
+                            const name = `${getGraphAreaName(cluster)} · ${cluster.nodeIds.length} ${cluster.nodeIds.length === 1 ? 'note' : 'notes'}`;
+
+                            return (
+                                <li key={cluster.id}>
+                                    <button
+                                        type="button"
+                                        aria-label={name}
+                                        title={name}
+                                        aria-pressed={isFocused}
+                                        onClick={() => onFocusCluster(cluster.id)}
+                                        className={classNames(
+                                            'focus-ring-soft flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-md px-3 py-2 text-left outline-none transition-colors',
+                                            isFocused
+                                                ? 'bg-accent-soft-primary text-accent-primary'
+                                                : 'text-fg-secondary hover:bg-hover-subtle hover:text-fg-default',
+                                        )}
+                                    >
+                                        <span
+                                            className="graph-cluster-dot h-2 w-2 shrink-0 rounded-full"
+                                            data-color-index={cluster.colorIndex % 4}
+                                            aria-hidden="true"
+                                        />
+                                        <Text as="span" variant="meta" tone="current" truncate>
+                                            {cluster.label}
+                                        </Text>
+                                        <Text
+                                            as="span"
+                                            variant="label"
+                                            tone="tertiary"
+                                            className="ml-auto shrink-0 tabular-nums"
+                                        >
+                                            {cluster.nodeIds.length}
+                                        </Text>
+                                    </button>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </Popover.Content>
+            </Popover.Portal>
+        </Popover.Root>
+    );
+}
+
 export function GraphCanvasControls({
     clusters,
     focusedClusterId,
     hubConnectedNodes,
     hubNode,
     onClearSelection,
-    onFocusCluster,
     onSelectNode,
     selectedConnectedNodes,
     selectedNode,
 }: GraphCanvasControlsProps) {
-    const { theme } = useTheme((state) => state);
-    const [isAreaPickerOpen, setIsAreaPickerOpen] = useState(false);
+    const node = selectedNode ?? hubNode;
+    const connectedNodes = selectedNode ? selectedConnectedNodes : hubConnectedNodes;
     const selectedAreaName = selectedNode
         ? getGraphAreaName({ label: selectedNode.clusterLabel, isIsolated: selectedNode.isIsolated })
         : null;
@@ -47,201 +125,77 @@ export function GraphCanvasControls({
     const focusedCluster = clusters.find((cluster) => cluster.id === focusedClusterId) ?? null;
 
     return (
-        <div className="space-y-3">
-            <section aria-labelledby="graph-controls-heading" className="surface-base overflow-hidden">
-                <div className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-                    <div className="flex min-w-0 items-start gap-2.5">
-                        <Icon.Graph className="mt-0.5 h-4 w-4 shrink-0 text-fg-tertiary" aria-hidden="true" />
-                        <div className="min-w-0">
-                            <Text id="graph-controls-heading" as="h2" variant="heading" weight="bold">
-                                Explore graph
-                            </Text>
-                        </div>
-                    </div>
-                    {clusters.length > 1 && (
-                        <Button
-                            type="button"
-                            variant="raised"
-                            size="lg"
-                            aria-expanded={isAreaPickerOpen}
-                            aria-controls="graph-connection-areas"
-                            onClick={() => setIsAreaPickerOpen((open) => !open)}
-                        >
-                            <Icon.Diagram className="h-4 w-4" aria-hidden="true" />
-                            Explore areas
-                            <Text as="span" variant="label" tone="tertiary" className="tabular-nums">
-                                {clusters.length}
-                            </Text>
-                            {isAreaPickerOpen ? (
-                                <Icon.ChevronUp className="h-4 w-4" aria-hidden="true" />
-                            ) : (
-                                <Icon.ChevronDown className="h-4 w-4" aria-hidden="true" />
-                            )}
-                        </Button>
-                    )}
-                </div>
-
-                {isAreaPickerOpen && (
-                    <div id="graph-connection-areas" className="border-t border-border-subtle px-4 py-3 sm:px-5">
-                        <ul
-                            className="max-h-52 overflow-y-auto overscroll-contain divide-y divide-border-subtle"
-                            aria-label="Connection areas"
-                        >
-                            {clusters.map((cluster) => {
-                                const isFocused = focusedClusterId === cluster.id;
-                                const clusterColor = getGraphClusterColor(theme, cluster.colorIndex);
-
-                                return (
-                                    <li key={cluster.id}>
-                                        <button
-                                            type="button"
-                                            aria-pressed={isFocused}
-                                            onClick={() => onFocusCluster(cluster.id)}
-                                            className={classNames(
-                                                'focus-ring-soft flex w-full min-w-0 min-h-11 items-center gap-2.5 rounded-md px-3 py-2 text-left outline-none transition-colors',
-                                                isFocused
-                                                    ? 'bg-accent-soft-primary text-accent-primary'
-                                                    : 'text-fg-secondary hover:bg-hover-subtle hover:text-fg-default',
-                                            )}
-                                        >
-                                            <span
-                                                className="h-2.5 w-2.5 shrink-0 rounded-full"
-                                                style={{ backgroundColor: clusterColor }}
-                                                aria-hidden="true"
-                                            />
-                                            <Text
-                                                as="span"
-                                                variant="meta"
-                                                tone="current"
-                                                weight={isFocused ? 'semibold' : 'medium'}
-                                                truncate
-                                            >
-                                                {getGraphAreaName(cluster)}
-                                            </Text>
-                                            <Text
-                                                as="span"
-                                                variant="label"
-                                                tone="tertiary"
-                                                className="ml-auto shrink-0 tabular-nums"
-                                            >
-                                                {cluster.nodeIds.length} notes
-                                            </Text>
-                                        </button>
-                                    </li>
-                                );
-                            })}
-                        </ul>
-                    </div>
-                )}
-            </section>
-
-            {selectedNode ? (
+        <>
+            {node && (
                 <section
-                    aria-labelledby="graph-selected-note-heading"
-                    className="surface-base overflow-hidden px-4 py-3 sm:px-5"
+                    aria-labelledby="graph-note-heading"
+                    className="rounded-lg bg-elevated p-4 shadow-[var(--surface-shadow)]"
                 >
-                    <div className="flex min-w-0 flex-wrap items-start gap-3">
-                        <span
-                            className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full"
-                            style={{
-                                backgroundColor: getGraphClusterColor(theme, selectedNode.clusterColorIndex),
-                            }}
-                            aria-hidden="true"
-                        />
-                        <div className="min-w-0 flex-1 basis-36">
-                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                                <Text id="graph-selected-note-heading" as="h2" variant="body" weight="bold" truncate>
-                                    {selectedNode.title || 'Untitled'}
-                                </Text>
-                                {isSelectedAreaHub ? null : (
-                                    <Text as="span" variant="label" tone="tertiary" truncate>
-                                        {selectedAreaName}
-                                    </Text>
-                                )}
-                                <Text as="span" variant="label" tone="tertiary" className="tabular-nums">
-                                    {formatConnectionCount(selectedConnectedNodes.length)}
-                                </Text>
-                            </div>
-                        </div>
-                        <div className="ml-auto flex shrink-0 items-center gap-1">
-                            <Button asChild variant="raised" size="lg">
-                                <Link to={NOTE_ROUTE} params={{ id: selectedNode.id }}>
-                                    Open note
+                    <div className="flex min-w-0 items-start gap-3">
+                        <div className="min-w-0 flex-1">
+                            <Text
+                                id="graph-note-heading"
+                                as="h2"
+                                variant="body"
+                                weight="bold"
+                                aria-label={
+                                    selectedNode ? node.title || 'Untitled' : `Start with ${node.title || 'Untitled'}`
+                                }
+                            >
+                                {!selectedNode && <span className="sr-only">Start with </span>}
+                                <Link
+                                    to={NOTE_ROUTE}
+                                    params={{ id: node.id }}
+                                    title={node.title || 'Untitled'}
+                                    className="focus-ring-soft flex min-h-10 items-center rounded-sm outline-none hover:underline min-[1000px]:min-h-0"
+                                >
+                                    <span className="line-clamp-2">{node.title || 'Untitled'}</span>
                                 </Link>
-                            </Button>
+                            </Text>
+                            {selectedNode && !isSelectedAreaHub && (
+                                <Text as="p" variant="label" tone="tertiary" className="mt-1" truncate>
+                                    {selectedAreaName}
+                                </Text>
+                            )}
+                            <Text as="p" variant="label" tone="tertiary" className="mt-1 tabular-nums">
+                                {formatConnectionCount(selectedNode ? connectedNodes.length : node.connections)}
+                            </Text>
+                        </div>
+                        {selectedNode ? (
                             <Button
                                 type="button"
-                                variant="raised"
-                                size="icon"
+                                variant="ghost"
+                                size="icon-sm"
                                 onClick={onClearSelection}
-                                className="min-h-11 min-w-11"
                                 aria-label="Deselect node"
+                                className="shrink-0"
                             >
                                 <Icon.Close className="h-3.5 w-3.5" aria-hidden="true" />
                             </Button>
-                        </div>
+                        ) : (
+                            <button
+                                type="button"
+                                className="focus-ring-soft min-h-10 shrink-0 rounded-sm px-1 text-meta text-fg-secondary outline-none hover:text-fg-default hover:underline min-[1000px]:min-h-8"
+                                onClick={() => onSelectNode(node.id)}
+                            >
+                                Select
+                            </button>
+                        )}
                     </div>
-                    {selectedConnectedNodes.length > 0 ? (
-                        <div className="mt-3 border-t border-border-subtle pt-3">
-                            <Text as="h4" variant="label" weight="semibold" tone="tertiary">
-                                Follow connected notes
+                    {connectedNodes.length > 0 ? (
+                        <div className="mt-2">
+                            <Text as="h3" variant="label" weight="bold" tone="tertiary" className="sr-only">
+                                {selectedNode ? 'Follow connected notes' : 'Continue with a connected note'}
                             </Text>
-                            <GraphConnectedNodeList
-                                className="mt-1"
-                                nodes={selectedConnectedNodes}
-                                onSelectNode={onSelectNode}
-                            />
+                            <GraphConnectedNodeList key={node.id} nodes={connectedNodes} onSelectNode={onSelectNode} />
                         </div>
                     ) : (
-                        <Text as="p" variant="label" tone="tertiary" className="mt-2">
+                        <Text as="p" variant="label" tone="tertiary" className="mt-3">
                             No connected notes yet.
                         </Text>
                     )}
                 </section>
-            ) : (
-                hubNode && (
-                    <section
-                        aria-labelledby="graph-starting-point-heading"
-                        className="surface-base overflow-hidden px-4 py-3 sm:px-5"
-                    >
-                        <div className="flex min-w-0 flex-wrap items-start gap-3">
-                            <Icon.Graph className="mt-1 h-4 w-4 shrink-0 text-fg-tertiary" aria-hidden="true" />
-                            <div className="min-w-0 flex-1 basis-36">
-                                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                                    <Text
-                                        id="graph-starting-point-heading"
-                                        as="h2"
-                                        variant="body"
-                                        weight="bold"
-                                        truncate
-                                    >
-                                        Start with {hubNode.title || 'Untitled'}
-                                    </Text>
-                                    <Text as="span" variant="label" tone="tertiary">
-                                        {formatConnectionCount(hubNode.connections)}
-                                    </Text>
-                                </div>
-                            </div>
-                            <Button type="button" variant="raised" size="lg" onClick={() => onSelectNode(hubNode.id)}>
-                                Select
-                            </Button>
-                        </div>
-                        {hubConnectedNodes.length > 0 && (
-                            <div className="mt-3 border-t border-border-subtle pt-3">
-                                <Text as="h4" variant="label" weight="semibold" tone="tertiary">
-                                    Continue with a connected note
-                                </Text>
-                                <GraphConnectedNodeList
-                                    className="mt-1"
-                                    nodes={hubConnectedNodes}
-                                    onSelectNode={onSelectNode}
-                                />
-                            </div>
-                        )}
-                    </section>
-                )
             )}
-
             <Text as="p" role="status" aria-live="polite" className="sr-only">
                 {selectedNode
                     ? `${selectedNode.title || 'Untitled'} selected ${isSelectedAreaHub ? 'as the center of its area' : `in ${selectedAreaName}`}, with ${selectedConnectedNodes.length} direct connections.`
@@ -249,6 +203,6 @@ export function GraphCanvasControls({
                       ? `${getGraphAreaName(focusedCluster)} highlighted.`
                       : `${clusters.length} connection areas available.`}
             </Text>
-        </div>
+        </>
     );
 }

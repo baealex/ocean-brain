@@ -4,10 +4,12 @@ import type { GraphVisualNode } from './graph-data';
 import {
     clampGraphLabelCenter,
     doGraphLabelBoundsOverlap,
+    type GraphAreaLabel,
     getGraphAreaLabelText,
     getGraphAreaName,
     getGraphNodeFocusState,
     getGraphNodeLabelText,
+    layoutGraphAreaLabels,
     shouldShowGraphNodeLabel,
 } from './graph-labels';
 
@@ -27,6 +29,91 @@ const createNode = (overrides: Partial<GraphVisualNode> = {}): GraphVisualNode =
     x: 0,
     y: 0,
     ...overrides,
+});
+
+describe('screen-space area label layout', () => {
+    const label = (overrides: Partial<GraphAreaLabel> = {}): GraphAreaLabel => ({
+        id: 'large',
+        text: 'Knowledge management',
+        width: 160,
+        height: 14,
+        area: { left: 100, top: 150, right: 240, bottom: 280 },
+        noteCount: 30,
+        isSelected: false,
+        ...overrides,
+    });
+    const viewport = { width: 358, height: 506, obstacles: [], nodes: [] };
+
+    it('keeps the larger area label when zoomed-out labels overlap, regardless of input order', () => {
+        const large = label();
+        const small = label({ id: 'small', noteCount: 3, area: { left: 30, top: 145, right: 90, bottom: 180 } });
+        for (const labels of [
+            [small, large],
+            [large, small],
+        ]) {
+            expect(layoutGraphAreaLabels({ ...viewport, labels }).map((item) => item.id)).toEqual(['large']);
+        }
+    });
+
+    it('gives a selected smaller area priority and leaves a gap above its nodes', () => {
+        const selected = label({ id: 'selected', isSelected: true, noteCount: 2 });
+        const placed = layoutGraphAreaLabels({
+            ...viewport,
+            labels: [label(), selected],
+            nodes: [{ left: 160, top: 150, right: 180, bottom: 170 }],
+        });
+        expect(placed.map((item) => item.id)).toEqual(['selected']);
+        expect(placed[0].bounds.bottom).toBe(selected.area.top - 6);
+    });
+
+    it('moves the full label past a floating panel instead of letting its start be covered', () => {
+        const panel = { left: 16, top: 16, right: 296, bottom: 370 };
+        const placed = layoutGraphAreaLabels({
+            ...viewport,
+            width: 1104,
+            labels: [label()],
+            obstacles: [panel],
+        });
+        expect(placed).toHaveLength(1);
+        expect(placed[0].bounds.left).toBeGreaterThan(panel.right);
+        expect(doGraphLabelBoundsOverlap(placed[0].bounds, panel)).toBe(false);
+    });
+
+    it('hides a covered label if neither side of the panel has room', () => {
+        expect(
+            layoutGraphAreaLabels({
+                ...viewport,
+                labels: [label()],
+                obstacles: [{ left: 16, top: 16, right: 296, bottom: 370 }],
+            }),
+        ).toEqual([]);
+    });
+
+    it('keeps the selected label visible below its area when an expanded panel covers the top', () => {
+        const panel = { left: 16, top: 16, right: 296, bottom: 370 };
+        const selected = label({ isSelected: true, area: { left: 100, top: 150, right: 240, bottom: 390 } });
+        const placed = layoutGraphAreaLabels({ ...viewport, labels: [selected], obstacles: [panel] });
+        expect(placed).toHaveLength(1);
+        expect(placed[0].bounds.top).toBe(selected.area.bottom + 6);
+        expect(doGraphLabelBoundsOverlap(placed[0].bounds, panel)).toBe(false);
+    });
+
+    it('hides labels that would touch another area’s nodes or the zoom controls', () => {
+        const occupied = { left: 100, top: 125, right: 240, bottom: 145 };
+        expect(layoutGraphAreaLabels({ ...viewport, labels: [label()], nodes: [occupied] })).toEqual([]);
+        expect(layoutGraphAreaLabels({ ...viewport, labels: [label()], obstacles: [occupied] })).toEqual([]);
+    });
+
+    it('docks an offscreen selected label inside the viewport without overlapping nodes', () => {
+        const placed = layoutGraphAreaLabels({
+            ...viewport,
+            labels: [label({ isSelected: true, area: { left: -100, top: -60, right: 40, bottom: 300 } })],
+            nodes: [{ left: 0, top: 300, right: 160, bottom: 350 }],
+        });
+        expect(placed).toHaveLength(1);
+        expect(placed[0].bounds.left).toBeGreaterThanOrEqual(8);
+        expect(placed[0].bounds.top).toBeGreaterThanOrEqual(8);
+    });
 });
 
 describe('graph zoom labels', () => {
@@ -115,9 +202,9 @@ describe('graph area names', () => {
         expect(clampGraphLabelCenter(center, 100, 8, 292)).toBe(expected);
     });
 
-    it('labels an area on the canvas with its size so it never reads as a note title', () => {
-        expect(getGraphAreaLabelText({ label: 'Graph ideas', isIsolated: false, nodeIds: ['1', '2', '3'] })).toBe(
-            'Graph ideas area · 3 notes',
-        );
+    it('keeps area labels to the hub title while shortening long unicode titles', () => {
+        expect(getGraphAreaLabelText({ label: 'Graph ideas' })).toBe('Graph ideas');
+        expect(getGraphAreaLabelText({ label: '🌊'.repeat(30) })).toBe(`${'🌊'.repeat(27)}…`);
+        expect(getGraphAreaLabelText({ label: ' ' })).toBe('Untitled');
     });
 });

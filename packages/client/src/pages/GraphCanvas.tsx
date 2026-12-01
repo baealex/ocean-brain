@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import ForceGraph2D, { type ForceGraphMethods, type LinkObject, type NodeObject } from 'react-force-graph-2d';
 
 import * as Icon from '~/components/icon';
@@ -7,13 +7,13 @@ import { useTheme } from '~/store/theme';
 import { type GraphData, type GraphVisualNode, getNodeSize } from './graph-data';
 import { getGraphAreaShape, getGraphViewportFit } from './graph-fit';
 import {
-    clampGraphLabelCenter,
     doGraphLabelBoundsOverlap,
     GRAPH_DIMMED_LABEL_OPACITY,
     type GraphLabelBounds,
     getGraphAreaLabelText,
     getGraphNodeFocusState,
     getGraphNodeLabelText,
+    layoutGraphAreaLabels,
     shouldShowGraphNodeLabel,
 } from './graph-labels';
 import {
@@ -30,9 +30,7 @@ type CanvasLink = LinkObject<GraphVisualNode, object>;
 
 const MIN_ZOOM = 0.3;
 const MAX_ZOOM = 5;
-const AREA_LABEL_FONT_SIZE = 11;
-const AREA_LABEL_EDGE_MARGIN = 8;
-const ZOOM_CONTROLS_CLEARANCE = 60;
+const AREA_LABEL_FONT_SIZE = 12;
 
 type ClusterForce = ((alpha: number) => void) & {
     initialize: (nodes: CanvasNode[]) => void;
@@ -42,6 +40,7 @@ interface GraphCanvasProps {
     adjacencyMap: Map<string, Set<string>>;
     focusedClusterId: string | null;
     graphData: GraphData;
+    notePanelRef: RefObject<HTMLDivElement | null>;
     onClearFocus: () => void;
     onOpenNode: (nodeId: string) => void;
     onSelectNode: (nodeId: string) => void;
@@ -83,12 +82,14 @@ export function GraphCanvas({
     adjacencyMap,
     focusedClusterId,
     graphData,
+    notePanelRef,
     onClearFocus,
     onOpenNode,
     onSelectNode,
     selectedNodeId,
 }: GraphCanvasProps) {
     const containerRef = useRef<HTMLDivElement>(null);
+    const zoomControlsRef = useRef<HTMLDivElement>(null);
     const graphRef = useRef<ForceGraphMethods<GraphVisualNode, object> | undefined>(undefined);
     const [dimensions, setDimensions] = useState({
         width: 0,
@@ -184,6 +185,21 @@ export function GraphCanvas({
         };
     }, [graphData]);
 
+    const redrawGraph = useCallback(() => {
+        const graph = graphRef.current;
+        const zoom = graph?.zoom();
+        if (typeof zoom === 'number' && Number.isFinite(zoom)) {
+            graph?.zoom(zoom, 0);
+        }
+    }, []);
+
+    useEffect(() => {
+        redrawGraph();
+        const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(redrawGraph) : null;
+        if (notePanelRef.current) observer?.observe(notePanelRef.current);
+        return () => observer?.disconnect();
+    }, [focusedClusterId, hoveredNodeId, notePanelRef, redrawGraph, selectedNodeId, theme]);
+
     const fitGraph = useCallback(() => {
         const graph = graphRef.current;
         if (!graph) {
@@ -193,7 +209,13 @@ export function GraphCanvas({
         const prefersReducedMotion =
             typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const duration = prefersReducedMotion ? 0 : 360;
-        const edgePadding = dimensions.width < 768 ? 24 : 64;
+        const edgePadding = dimensions.width < 768 ? 20 : 32;
+        const canvasRect = containerRef.current?.getBoundingClientRect();
+        const panelRect = notePanelRef.current?.getBoundingClientRect();
+        const panelClearance =
+            canvasRect && panelRect && panelRect.top < canvasRect.bottom
+                ? panelRect.right - canvasRect.left + 24
+                : edgePadding;
         const areas = graphData.clusters.flatMap((cluster) => {
             const nodes = nodesByCluster.get(cluster.id) ?? [];
             return nodes.length > 0 ? [getGraphAreaShape(nodes, cluster)] : [];
@@ -203,10 +225,10 @@ export function GraphCanvas({
             width: dimensions.width,
             height: dimensions.height,
             padding: {
-                top: Math.max(edgePadding, ZOOM_CONTROLS_CLEARANCE),
+                top: edgePadding + AREA_LABEL_FONT_SIZE + 6,
                 right: edgePadding,
                 bottom: edgePadding,
-                left: edgePadding,
+                left: panelClearance,
             },
             minZoom: MIN_ZOOM,
             maxZoom: MAX_ZOOM,
@@ -219,7 +241,7 @@ export function GraphCanvas({
 
         graph.centerAt(fit.centerX, fit.centerY, duration);
         graph.zoom(fit.zoom, duration);
-    }, [dimensions.height, dimensions.width, graphData.clusters, nodesByCluster]);
+    }, [dimensions.height, dimensions.width, graphData.clusters, nodesByCluster, notePanelRef]);
 
     const zoomGraph = useCallback((factor: number) => {
         const graph = graphRef.current;
@@ -249,13 +271,10 @@ export function GraphCanvas({
 
     const handleNodeHover = useCallback((node: CanvasNode | null) => {
         setHoveredNodeId(node ? String(node.id) : null);
-        if (containerRef.current) {
-            containerRef.current.style.cursor = node ? 'pointer' : 'default';
-        }
     }, []);
 
     const drawClusterRegions = useCallback(
-        (ctx: CanvasRenderingContext2D, globalScale: number) => {
+        (ctx: CanvasRenderingContext2D) => {
             const selectedClusterId = selectedNodeId ? (clusterByNodeIdRef.current.get(selectedNodeId) ?? null) : null;
             const focusedId = focusedClusterIdRef.current;
 
@@ -296,26 +315,6 @@ export function GraphCanvas({
                 ctx.fillStyle = getGraphClusterAreaFill(theme, cluster.colorIndex, { isFocused, isDimmed });
                 ctx.fill();
 
-                if (!isDimmed) {
-                    const fontSize = Math.max(AREA_LABEL_FONT_SIZE / globalScale, 3);
-                    const labelText = getGraphAreaLabelText(cluster);
-                    ctx.font = getGraphLabelFont(theme, { fontSize, emphasize: isFocused });
-                    ctx.textAlign = 'center';
-                    ctx.textBaseline = 'bottom';
-                    ctx.fillStyle = getGraphClusterLabelColor(theme, cluster.colorIndex);
-                    const edgeMargin = AREA_LABEL_EDGE_MARGIN * (transform.a / globalScale);
-                    const labelCenterX = clampGraphLabelCenter(
-                        transform.a * centerX + transform.e,
-                        ctx.measureText(labelText).width * transform.a,
-                        edgeMargin,
-                        ctx.canvas.width - edgeMargin,
-                    );
-                    ctx.fillText(
-                        labelText,
-                        (labelCenterX - transform.e) / transform.a,
-                        centerY - radiusY + 12 / globalScale,
-                    );
-                }
                 ctx.restore();
             }
         },
@@ -372,8 +371,82 @@ export function GraphCanvas({
 
     const drawNodeLabels = useCallback(
         (ctx: CanvasRenderingContext2D, globalScale: number) => {
+            if (dimensions.width <= 0) return;
             const palette = graphThemeRef.current;
             const selectedId = selectedNodeIdRef.current;
+            const selectedClusterId = selectedId ? clusterByNodeIdRef.current.get(selectedId) : null;
+            const activeClusterId = selectedClusterId ?? focusedClusterIdRef.current;
+            const transform = ctx.getTransform();
+            const pixelRatio = ctx.canvas.width / dimensions.width;
+            const toScreen = (x: number, y: number) => ({
+                x: (transform.a * x + transform.e) / pixelRatio,
+                y: (transform.d * y + transform.f) / pixelRatio,
+            });
+            const canvasRect = containerRef.current?.getBoundingClientRect();
+            const obstacles: GraphLabelBounds[] = [];
+            if (canvasRect) {
+                for (const element of [notePanelRef.current, zoomControlsRef.current]) {
+                    if (!element) continue;
+                    const rect = element.getBoundingClientRect();
+                    if (rect.top >= canvasRect.bottom || rect.bottom <= canvasRect.top) continue;
+                    obstacles.push({
+                        left: rect.left - canvasRect.left,
+                        top: rect.top - canvasRect.top,
+                        right: rect.right - canvasRect.left,
+                        bottom: rect.bottom - canvasRect.top,
+                    });
+                }
+            }
+            const nodeBounds = graphData.nodes.map((node) => {
+                const point = toScreen(node.x, node.y);
+                const radius = getNodeSize(node.connections) * globalScale + 2;
+                return {
+                    left: point.x - radius,
+                    top: point.y - radius,
+                    right: point.x + radius,
+                    bottom: point.y + radius,
+                };
+            });
+
+            ctx.save();
+            ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+            ctx.font = getGraphLabelFont(theme, { fontSize: AREA_LABEL_FONT_SIZE, emphasize: false });
+            const areaLabels = layoutGraphAreaLabels({
+                width: dimensions.width,
+                height: dimensions.height,
+                obstacles,
+                nodes: nodeBounds,
+                labels: graphData.clusters.flatMap((cluster) => {
+                    const nodes = nodesByCluster.get(cluster.id) ?? [];
+                    if (nodes.length === 0 || (activeClusterId && activeClusterId !== cluster.id)) return [];
+                    const area = getGraphAreaShape(nodes, cluster);
+                    const topLeft = toScreen(area.centerX - area.radiusX, area.centerY - area.radiusY);
+                    const bottomRight = toScreen(area.centerX + area.radiusX, area.centerY + area.radiusY);
+                    const text = getGraphAreaLabelText(cluster);
+                    return [
+                        {
+                            id: cluster.id,
+                            text,
+                            width: ctx.measureText(text).width,
+                            height: AREA_LABEL_FONT_SIZE + 2,
+                            area: { left: topLeft.x, top: topLeft.y, right: bottomRight.x, bottom: bottomRight.y },
+                            noteCount: cluster.nodeIds.length,
+                            isSelected: activeClusterId === cluster.id,
+                        },
+                    ];
+                }),
+            });
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            for (const label of areaLabels) {
+                ctx.fillStyle = getGraphClusterLabelColor(theme, 0);
+                ctx.fillText(
+                    label.text,
+                    (label.bounds.left + label.bounds.right) / 2,
+                    label.bounds.top,
+                    label.bounds.right - label.bounds.left,
+                );
+            }
             const focusOptions = {
                 adjacency: adjacencyMapRef.current,
                 focusedClusterId: focusedClusterIdRef.current,
@@ -408,7 +481,7 @@ export function GraphCanvas({
                 addNode(node);
             }
 
-            const occupiedBounds: GraphLabelBounds[] = [];
+            const occupiedBounds = [...obstacles, ...areaLabels.map((label) => label.bounds)];
             for (const node of orderedNodes) {
                 const focusState = focusStates.get(node.id);
                 if (!focusState) {
@@ -422,27 +495,27 @@ export function GraphCanvas({
 
                 const isEmphasized = isSelected || isHovered || node.isClusterHub;
                 const label = getGraphNodeLabelText(node.title, { globalScale, isEmphasized });
-                const fontSize = Math.max((isEmphasized ? 11.5 : 10.5) / globalScale, 2.4);
+                const fontSize = isEmphasized ? 11.5 : 10.5;
                 ctx.font = getGraphLabelFont(theme, { fontSize, emphasize: isEmphasized });
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'top';
 
                 const textWidth = ctx.measureText(label).width;
-                const horizontalPadding = 3 / globalScale;
-                const verticalPadding = 2 / globalScale;
-                const x = node.x ?? 0;
-                const y = (node.y ?? 0) + getNodeSize(node.connections) + 3 / globalScale;
+                const horizontalPadding = 3;
+                const verticalPadding = 2;
+                const point = toScreen(node.x, node.y);
+                const x = point.x;
+                const y = point.y + getNodeSize(node.connections) * globalScale + 6;
                 const bounds = {
                     left: x - textWidth / 2 - horizontalPadding,
                     top: y,
                     right: x + textWidth / 2 + horizontalPadding,
                     bottom: y + fontSize + verticalPadding * 2,
                 };
-                const isForced = isSelected || isHovered;
-                const overlaps = occupiedBounds.some((occupied) =>
-                    doGraphLabelBoundsOverlap(occupied, bounds, 3 / globalScale),
+                const overlaps = [...occupiedBounds, ...nodeBounds].some((occupied) =>
+                    doGraphLabelBoundsOverlap(occupied, bounds, 2),
                 );
-                if (overlaps && !isForced) {
+                if (overlaps) {
                     continue;
                 }
 
@@ -455,8 +528,9 @@ export function GraphCanvas({
                 ctx.fillText(label, x, y + verticalPadding);
                 ctx.restore();
             }
+            ctx.restore();
         },
-        [hoveredNodeId, labelPriorityNodes, nodeById, theme],
+        [dimensions, graphData, hoveredNodeId, labelPriorityNodes, nodeById, nodesByCluster, notePanelRef, theme],
     );
 
     const linkCanvasObject = useCallback(
@@ -492,36 +566,42 @@ export function GraphCanvas({
     return (
         <div
             ref={containerRef}
-            className="surface-base graph-canvas relative h-[clamp(36rem,calc(100dvh-8rem),72rem)] w-full max-w-full overflow-hidden"
-            style={{ '--graph-bg': graphTheme.background } as React.CSSProperties}
+            className={`surface-base graph-viewport graph-canvas relative w-full max-w-full overflow-hidden ${hoveredNodeId ? 'cursor-pointer' : 'cursor-default'}`}
+            role="region"
+            aria-label="Connection map"
+            aria-describedby="graph-map-areas"
         >
-            <div className="absolute top-3 right-3 z-20 flex items-center gap-1" role="group" aria-label="Graph zoom">
+            <p id="graph-map-areas" className="sr-only">
+                {graphData.clusters
+                    .map(
+                        (cluster) =>
+                            `${cluster.label} · ${cluster.nodeIds.length} ${cluster.nodeIds.length === 1 ? 'note' : 'notes'}`,
+                    )
+                    .join('; ')}
+            </p>
+            <div
+                ref={zoomControlsRef}
+                className="absolute right-3 bottom-3 z-20 flex flex-col rounded-md border border-border-subtle bg-elevated p-1 shadow-[var(--surface-shadow)]"
+                role="group"
+                aria-label="Graph zoom"
+            >
                 <Button
                     type="button"
-                    variant="raised"
-                    size="icon"
+                    variant="ghost"
+                    size="icon-sm"
                     onClick={() => zoomGraph(0.8)}
-                    className="min-h-11 min-w-11"
                     aria-label="Zoom out"
                 >
                     <Icon.ZoomOut className="h-4 w-4" aria-hidden="true" />
                 </Button>
-                <Button
-                    type="button"
-                    variant="raised"
-                    size="icon"
-                    onClick={fitGraph}
-                    className="min-h-11 min-w-11"
-                    aria-label="Fit connection map"
-                >
+                <Button type="button" variant="ghost" size="icon-sm" onClick={fitGraph} aria-label="Fit connection map">
                     <Icon.Crosshair className="h-4 w-4" aria-hidden="true" />
                 </Button>
                 <Button
                     type="button"
-                    variant="raised"
-                    size="icon"
+                    variant="ghost"
+                    size="icon-sm"
                     onClick={() => zoomGraph(1.25)}
-                    className="min-h-11 min-w-11"
                     aria-label="Zoom in"
                 >
                     <Icon.ZoomIn className="h-4 w-4" aria-hidden="true" />

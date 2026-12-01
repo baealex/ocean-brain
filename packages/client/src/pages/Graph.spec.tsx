@@ -173,15 +173,20 @@ describe('<Graph />', () => {
         });
     });
 
-    it('presents the graph with unobstructed next steps', async () => {
+    it('puts area controls in the header and keeps next steps after the canvas', async () => {
         renderGraph();
 
-        const controls = await screen.findByRole('region', { name: 'Explore graph' });
+        const areas = await screen.findByRole('button', { name: /Explore areas/ });
         const startingPoint = await screen.findByRole('region', { name: 'Start with Graph ideas' });
         const insights = await screen.findByRole('region', { name: 'Next steps' });
 
         expect(screen.getByRole('heading', { level: 1, name: 'Knowledge Graph' })).toHaveTextContent('Graph');
-        expect(within(controls).getByRole('button', { name: /Explore areas/ })).toBeInTheDocument();
+        expect(areas.closest('header')).toContainElement(screen.getByRole('heading', { level: 1 }));
+        expect(screen.queryByRole('region', { name: 'Explore graph' })).not.toBeInTheDocument();
+        expect(screen.getByRole('region', { name: 'Connection map' }).compareDocumentPosition(startingPoint)).toBe(
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        );
+        expect(startingPoint.compareDocumentPosition(insights)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
         expect(insights).toBeInTheDocument();
         expect(screen.getByTestId('force-graph')).toBeInTheDocument();
         expect(within(startingPoint).getByRole('heading', { name: 'Start with Graph ideas' })).toBeInTheDocument();
@@ -223,8 +228,8 @@ describe('<Graph />', () => {
         });
         renderGraph();
 
-        const controls = await screen.findByRole('region', { name: 'Explore graph' });
-        await user.click(within(controls).getByRole('button', { name: /Explore areas/ }));
+        const areas = await screen.findByRole('button', { name: /Explore areas/ });
+        await user.click(areas);
         const areaList = await screen.findByRole('list', { name: 'Connection areas' });
         expect(within(areaList).getAllByRole('button')).toHaveLength(4);
 
@@ -251,8 +256,8 @@ describe('<Graph />', () => {
         const user = userEvent.setup();
         renderGraph();
 
-        const controls = await screen.findByRole('region', { name: 'Explore graph' });
-        await user.click(within(controls).getByRole('button', { name: /Explore areas/ }));
+        const areas = await screen.findByRole('button', { name: /Explore areas/ });
+        await user.click(areas);
         const areaList = await screen.findByRole('list', { name: 'Connection areas' });
         const readingCluster = within(areaList).getByRole('button', { name: /Reading queue/ });
         await user.click(readingCluster);
@@ -273,7 +278,7 @@ describe('<Graph />', () => {
         expect(within(selectedNote).getByRole('heading', { name: 'Graph ideas' })).toBeInTheDocument();
         expect(within(selectedNote).getByRole('button', { name: 'Product direction' })).toBeInTheDocument();
         expect(within(selectedNote).getByRole('button', { name: 'Search notes' })).toBeInTheDocument();
-        expect(within(selectedNote).getByRole('link', { name: 'Open note' })).toHaveAttribute('href', '/2');
+        expect(within(selectedNote).getByRole('link', { name: 'Graph ideas' })).toHaveAttribute('href', '/2');
         expect(screen.getByRole('status')).toHaveTextContent('Graph ideas selected as the center of its area');
     });
 
@@ -302,7 +307,7 @@ describe('<Graph />', () => {
         const selectedNote = await screen.findByRole('region', { name: 'Unlinked scratch' });
 
         expect(within(selectedNote).getByText('Unlinked notes')).toBeInTheDocument();
-        expect(within(selectedNote).getByRole('link', { name: 'Open note' })).toHaveAttribute('href', '/6');
+        expect(within(selectedNote).getByRole('link', { name: 'Unlinked scratch' })).toHaveAttribute('href', '/6');
         expect(screen.getByRole('status')).toHaveTextContent('Unlinked scratch selected in Unlinked notes');
     });
 
@@ -336,6 +341,79 @@ describe('<Graph />', () => {
 
         await user.click(screen.getByRole('button', { name: 'Fit connection map' }));
         expect(forceGraphState.zoomToFit).toHaveBeenCalled();
+    });
+
+    it('expands a short connected-note list so every connection can still be selected', async () => {
+        const user = userEvent.setup();
+        apiMocks.fetchNoteGraph.mockResolvedValue({
+            type: 'success',
+            noteGraph: {
+                nodes: Array.from({ length: 9 }, (_, index) => ({
+                    id: String(index),
+                    title: index === 0 ? 'Team meeting' : `Connected note ${index}`,
+                    connections: index === 0 ? 8 : 1,
+                    updatedAt: '1785600000000',
+                    tags: [],
+                })),
+                links: Array.from({ length: 8 }, (_, index) => ({ source: '0', target: String(index + 1) })),
+            },
+        });
+        renderGraph();
+        const panel = await screen.findByRole('region', { name: 'Start with Team meeting' });
+        const connections = within(panel).getByRole('list', { name: 'Connected notes' });
+
+        expect(within(connections).getAllByRole('button')).toHaveLength(6);
+        expect(within(panel).getByRole('link', { name: 'Team meeting' })).toHaveAttribute('href', '/0');
+        await user.click(within(panel).getByRole('button', { name: 'Show all 8' }));
+        expect(within(connections).getAllByRole('button')).toHaveLength(8);
+        await user.click(within(panel).getByRole('button', { name: 'Show less' }));
+        expect(within(connections).getAllByRole('button')).toHaveLength(6);
+        await user.click(within(panel).getByRole('button', { name: 'Show all 8' }));
+        await user.click(within(connections).getByRole('button', { name: 'Connected note 8' }));
+
+        expect(routeState.navigate.mock.calls[0][0].search({})).toEqual({ selected: '8' });
+    });
+
+    it('returns keyboard focus to Areas when the picker is dismissed', async () => {
+        const user = userEvent.setup();
+        renderGraph();
+        const areas = await screen.findByRole('button', { name: /Explore areas/ });
+        areas.focus();
+
+        await user.keyboard('{Enter}');
+        expect(await screen.findByRole('list', { name: 'Connection areas' })).toBeInTheDocument();
+        await user.keyboard('{Escape}');
+
+        expect(screen.queryByRole('list', { name: 'Connection areas' })).not.toBeInTheDocument();
+        expect(areas).toHaveFocus();
+    });
+
+    it('redraws settled labels when the floating panel changes height', async () => {
+        const callbacks = new Map<Element, () => void>();
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                callback: () => void;
+                constructor(callback: () => void) {
+                    this.callback = callback;
+                }
+                observe(element: Element) {
+                    callbacks.set(element, this.callback);
+                }
+                disconnect = vi.fn();
+            },
+        );
+        try {
+            renderGraph();
+            const panel = await screen.findByRole('region', { name: 'Start with Graph ideas' });
+            forceGraphState.zoom.mockReturnValue(1.5);
+            const resize = callbacks.get(panel.parentElement!);
+            expect(resize).toBeDefined();
+            act(() => resize?.());
+            expect(forceGraphState.zoom).toHaveBeenCalledWith(1.5, 0);
+        } finally {
+            vi.unstubAllGlobals();
+        }
     });
 
     it('keeps the empty state tied to the presence of notes', async () => {

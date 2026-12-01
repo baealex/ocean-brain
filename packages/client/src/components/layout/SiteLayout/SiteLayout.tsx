@@ -1,6 +1,10 @@
+import { useQuery } from '@tanstack/react-query';
 import { useMatches } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
+import { fetchNavigationSettings } from '~/apis/navigation-settings.api';
 import DemoSidebarPromoSlot from '~/components/demo/DemoSidebarPromoSlot';
+import { isCoreMenuVisible } from '~/modules/navigation-preferences';
+import { queryKeys } from '~/modules/query-key-factory';
 import { INTEGRATION_ROUTE } from '~/modules/url';
 import { useWorkspace } from '~/store/workspace';
 
@@ -22,21 +26,21 @@ const SiteLayout = ({ children }: SiteLayoutProps) => {
         select: (matches) => matches.some((match) => match.routeId === INTEGRATION_ROUTE),
     });
     const { multiple } = useWorkspace();
+    const { data: navigationSettings } = useQuery({
+        queryKey: queryKeys.navigation.settings(),
+        queryFn: fetchNavigationSettings,
+    });
+    const isSearchInNavigation = isCoreMenuVisible('core:search', navigationSettings?.preferences);
+
     return (
         <LayoutShell
             contentMode={isAppRoute ? 'app' : 'page'}
             sidebar={
                 <>
                     <SidebarHeroBanner />
-                    {multiple ? (
-                        <SidebarWorkspaces />
-                    ) : (
-                        <>
-                            <SidebarPrimaryActions />
-                            <SidebarSearch />
-                            <SidebarPinnedNotes />
-                        </>
-                    )}
+                    <SidebarPrimaryActions />
+                    {!isSearchInNavigation && <SidebarSearch />}
+                    {multiple ? <SidebarWorkspaces /> : <SidebarPinnedNotes />}
                     <DemoSidebarPromoSlot />
                 </>
             }

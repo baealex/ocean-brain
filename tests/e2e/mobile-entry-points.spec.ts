@@ -60,17 +60,23 @@ test('the mobile capture button stays clear of editing and returns when the edit
     expect(runtimeErrors).toEqual([]);
 });
 
-test('a note reopened from a far tab on mobile keeps the Search tab in view', async ({ page }) => {
+test('a note reopened from another page on mobile keeps Search one tap away in the page menu', async ({ page }) => {
     const runtimeErrors = collectRuntimeErrors(page);
     const navigation = page.getByRole('navigation', { name: 'Primary navigation' });
+    const pageMenu = navigation.getByRole('button', { name: 'Choose page' });
     await signIn(page);
     await openSavedNote(page);
+    await pageMenu.click();
     await navigation.getByRole('link', { name: 'Tags' }).click();
-    await expect(navigation.getByRole('link', { name: 'Search' })).not.toBeInViewport();
+    await expect(page).toHaveURL((url) => url.pathname === '/tag');
+    await expect(pageMenu).toHaveAttribute('aria-expanded', 'false');
+    await expect(pageMenu).toBeFocused();
+    await expect(navigation.getByRole('link', { name: 'Search' })).toBeHidden();
 
     await page.goBack();
 
     await expect(page.getByRole('textbox', { name: 'Note title' })).toHaveValue('Groceries');
+    await pageMenu.click();
     await expect(navigation.getByRole('link', { name: 'Search' })).toBeInViewport({ ratio: 1 });
     expect(runtimeErrors).toEqual([]);
 });

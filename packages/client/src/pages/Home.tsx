@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient, useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { type FetchNoteListParams, fetchNoteList } from '~/apis/note-list.api';
 import { createView, createViewGroup, fetchViewWorkspace } from '~/apis/view.api';
 import { QueryBoundary } from '~/components/app';
@@ -24,7 +24,14 @@ import {
 } from '~/modules/note-list-filter';
 import { queryKeys } from '~/modules/query-key-factory';
 import { validateHomeSearch } from '~/modules/route-search';
-import { HOME_ROUTE, SETTINGS_IMPORT_ROUTE, SETTINGS_WORKSPACES_ROUTE, VIEWS_ROUTE } from '~/modules/url';
+import {
+    HOME_ROUTE,
+    NEW_NOTE_ID,
+    NOTE_ROUTE,
+    SETTINGS_IMPORT_ROUTE,
+    SETTINGS_WORKSPACES_ROUTE,
+    VIEWS_ROUTE,
+} from '~/modules/url';
 import { ALL_LISTED_WORKSPACES, workspaceScope } from '~/modules/workspace-scope';
 import { useWorkspace } from '~/store/workspace';
 
@@ -34,9 +41,11 @@ const formatNoteCount = (count: number) => (count === 1 ? '1 note' : `${count.to
 
 const NoteListResults = ({
     params,
+    onTotalCount,
     render,
 }: {
     params: FetchNoteListParams;
+    onTotalCount: (totalCount: number) => void;
     render: (data: {
         notes: Note[];
         totalCount: number;
@@ -104,6 +113,10 @@ const NoteListResults = ({
     );
     const totalCount = data.pages.at(-1)?.totalCount ?? 0;
     useNoteGridScrollAnchor(gridRef, notes.length > 0);
+
+    useEffect(() => {
+        onTotalCount(totalCount);
+    }, [onTotalCount, totalCount]);
 
     return (
         <>
@@ -195,7 +208,13 @@ export default function Home() {
     }, [listKey]);
 
     const workspaceNameById = new Map(workspaces.map((workspace) => [workspace.id, workspace.name]));
-    const workspaceName = multiple && !isAll ? activeWorkspace?.name : undefined;
+    const workspaceName = isAll ? 'All workspaces' : (activeWorkspace?.name ?? 'Notes');
+    const [listCount, setListCount] = useState<{ listKey: string; totalCount: number } | null>(null);
+    const totalCount = listCount?.listKey === listKey ? listCount.totalCount : undefined;
+    const handleTotalCount = useCallback(
+        (nextTotalCount: number) => setListCount({ listKey, totalCount: nextTotalCount }),
+        [listKey],
+    );
     const viewWorkspaceName = activeWorkspace?.name ?? 'Notes';
 
     const { data: viewGroups = [], isPending: isViewGroupsPending } = useQuery({
@@ -257,9 +276,16 @@ export default function Home() {
     });
 
     return (
-        <PageLayout title={workspaceName || 'Notes'} variant={workspaceName ? 'subtle' : 'none'}>
+        <PageLayout title={workspaceName} variant="none">
             <div ref={pageRef} className="flex flex-col gap-4">
-                {!workspaceName && <h1 className="sr-only">Notes</h1>}
+                <header className="mb-1 flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <Text as="h1" variant="display" weight="bold" tracking="tighter">
+                        {workspaceName}
+                    </Text>
+                    <Text as="p" variant="meta" tone="secondary" role="status">
+                        {totalCount === undefined ? null : formatNoteCount(totalCount)}
+                    </Text>
+                </header>
                 {multiple && describeScope(workspaces, isAll, activeWorkspace)}
                 <NoteListFilterBar
                     filter={filter}
@@ -300,10 +326,10 @@ export default function Home() {
                 />
                 <QueryBoundary
                     fallback={
-                        <div className="grid-auto-cards grid gap-5">
-                            <Skeleton height="112px" />
-                            <Skeleton height="112px" />
-                            <Skeleton height="112px" />
+                        <div className="notes-grid">
+                            <Skeleton height="192px" />
+                            <Skeleton height="192px" />
+                            <Skeleton height="192px" />
                         </div>
                     }
                     errorTitle="Failed to load notes"
@@ -314,17 +340,11 @@ export default function Home() {
                         <NoteListResults
                             key={listKey}
                             params={listParams}
-                            render={({ notes, totalCount, gridRef }) => (
+                            onTotalCount={handleTotalCount}
+                            render={({ notes, gridRef }) => (
                                 <>
-                                    <Text as="p" variant="label" weight="medium" tone="secondary" role="status">
-                                        {formatNoteCount(totalCount)}
-                                    </Text>
                                     {notes.length > 0 ? (
-                                        <section
-                                            ref={gridRef}
-                                            aria-label="Note results"
-                                            className="grid-auto-cards grid gap-5"
-                                        >
+                                        <section ref={gridRef} aria-label="Note results" className="notes-grid">
                                             {notes.map((note) => (
                                                 <NoteListCard
                                                     key={note.id}
@@ -340,26 +360,57 @@ export default function Home() {
                                             ))}
                                         </section>
                                     ) : hasNoteListConditions(filter) ? (
-                                        <Empty
-                                            title="No notes match these filters"
-                                            description="Remove a filter or look in another workspace."
-                                        />
+                                        <div>
+                                            <Empty
+                                                title="No notes match these filters"
+                                                description="Remove a filter or look in another workspace."
+                                            />
+                                            <div className="mt-4 flex justify-center">
+                                                <Button
+                                                    variant="soft"
+                                                    onClick={() =>
+                                                        updateFilter({
+                                                            query: '',
+                                                            tagNames: [],
+                                                            mode: 'and',
+                                                            propertyFilters: [],
+                                                            pinned: false,
+                                                            updatedWithinDays: null,
+                                                        })
+                                                    }
+                                                >
+                                                    Clear filters
+                                                </Button>
+                                            </div>
+                                        </div>
                                     ) : (
                                         <div>
                                             <Empty
-                                                title="Ocean is calm"
-                                                description="Capture anything and make waves in the ocean!"
+                                                title="No notes yet"
+                                                description={
+                                                    activeWorkspace?.archivedAt
+                                                        ? 'This workspace is read only.'
+                                                        : undefined
+                                                }
                                             />
-                                            {!IS_LOCAL_ONLY_DEMO_MODE && (
-                                                <div className="mt-4 flex justify-center">
+                                            <div className="mt-4 flex flex-wrap justify-center gap-2">
+                                                {!activeWorkspace?.archivedAt && (
+                                                    <Button asChild>
+                                                        <Link to={NOTE_ROUTE} params={{ id: NEW_NOTE_ID }}>
+                                                            <Icon.Plus aria-hidden="true" className="size-4" />
+                                                            Capture
+                                                        </Link>
+                                                    </Button>
+                                                )}
+                                                {!IS_LOCAL_ONLY_DEMO_MODE && (
                                                     <Button asChild variant="subtle">
                                                         <Link to={SETTINGS_IMPORT_ROUTE}>
                                                             <Icon.Upload className="h-4 w-4" />
                                                             Import Markdown
                                                         </Link>
                                                     </Button>
-                                                </div>
-                                            )}
+                                                )}
+                                            </div>
                                         </div>
                                     )}
                                 </>

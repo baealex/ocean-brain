@@ -165,7 +165,9 @@ test('desktop dialogs, pinch zoom and other mobile sheets retain their existing 
     await expect.poll(() => page.getByRole('dialog').boundingBox()).toEqual(unzoomed);
     await page.getByRole('button', { name: 'Cancel', exact: true }).click();
     await setVisibleArea(page, 844);
-    await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Views', exact: true }).click();
+    const navigation = page.getByRole('navigation', { name: 'Primary navigation' });
+    await navigation.getByRole('button', { name: 'Choose page' }).click();
+    await navigation.getByRole('link', { name: 'Views', exact: true }).click();
     await page.getByRole('button', { name: 'Create first group', exact: true }).click();
     await page.getByRole('dialog').evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
     const original = await page.getByRole('dialog').boundingBox();

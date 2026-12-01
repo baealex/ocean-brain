@@ -152,7 +152,29 @@ test('menu layout persists mixed order and visibility, shares app pins and reset
 
     await page.getByRole('button', { name: 'Reset menu layout' }).click();
     await expect(page.getByRole('switch', { name: 'Show Graph in top bar' })).toBeChecked();
+    await navigation.getByRole('button', { name: 'Choose page' }).click();
     await expect(navigation.getByRole('link').first()).toHaveText('Search');
     expect((await (await page.request.get('/api/navigation-settings')).json()).preferences).toBeNull();
+    expect(errors).toEqual([]);
+});
+
+test('hiding Search from the top bar keeps detailed search one click away in the sidebar', async ({ page }) => {
+    const errors = collectRuntimeErrors(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/');
+    await page.getByLabel('Password').fill('e2e-password');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page).toHaveURL((url) => url.pathname === '/');
+    await expect(page.getByRole('button', { name: 'Open detailed search' })).toHaveCount(0);
+    await page.goto('/setting/navigation');
+    await page.getByRole('switch', { name: 'Show Search in top bar' }).click();
+    await page.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+    const navigation = page.getByRole('navigation', { name: 'Primary navigation' });
+    await expect(navigation.getByRole('link', { name: 'Search', exact: true })).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Open detailed search' }).click();
+
+    await expect(page).toHaveURL((url) => url.pathname === '/search');
     expect(errors).toEqual([]);
 });

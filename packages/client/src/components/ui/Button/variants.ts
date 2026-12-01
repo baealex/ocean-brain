@@ -42,6 +42,14 @@ export const buttonVariants = cva(
                     'hover:border-border-secondary',
                     'active:bg-hover',
                 ],
+                soft: ['bg-muted', 'border-transparent', 'text-fg-default', 'hover:bg-emphasis', 'active:bg-emphasis'],
+                raised: [
+                    'bg-elevated',
+                    'border-border-subtle',
+                    'text-fg-default',
+                    'hover:border-border-secondary',
+                    'active:bg-subtle',
+                ],
                 ghost: [
                     'border-transparent',
                     'bg-transparent',
@@ -81,11 +89,11 @@ export const buttonVariants = cva(
                 ],
             },
             size: {
-                sm: 'h-8 px-3 text-sm rounded-[12px]',
-                md: 'h-9 px-4 text-sm rounded-[14px]',
-                lg: 'h-11 px-5 text-body rounded-[16px]',
-                icon: 'h-9 w-9 rounded-[14px]',
-                'icon-sm': 'h-8 w-8 rounded-[12px]',
+                sm: 'h-8 max-[999px]:min-h-10 px-3 text-sm rounded-md',
+                md: 'h-10 px-4 text-sm rounded-md',
+                lg: 'h-11 px-5 text-body rounded-md',
+                icon: 'size-10 rounded-md',
+                'icon-sm': 'size-8 max-[999px]:size-10 rounded-md',
             },
         },
         defaultVariants: {

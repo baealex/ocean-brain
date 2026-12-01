@@ -9,7 +9,8 @@ import NoteListPopover from './NoteListPopover';
 import { useWorkspaceFields } from './useWorkspaceFields';
 
 const QUERY_DEBOUNCE_MS = 350;
-const toolbarPopoverButtonClass = 'group min-h-10 aria-expanded:bg-accent-soft-primary';
+const toolbarPopoverButtonClass =
+    'group min-h-11 max-[540px]:size-11 max-[540px]:p-0 aria-expanded:bg-accent-soft-primary aria-expanded:text-accent-primary';
 const disclosureIconClass = 'size-3 shrink-0 text-fg-tertiary group-aria-expanded:rotate-180';
 
 interface NoteListFilterBarProps {
@@ -24,13 +25,13 @@ interface NoteListFilterBarProps {
 }
 
 const Chip = ({ label, onRemove }: { label: string; onRemove: () => void }) => (
-    <span className="inline-flex h-7 max-w-full items-center gap-1 rounded-md bg-muted pl-2.5 pr-1 text-xs font-medium text-fg-default">
+    <span className="inline-flex min-h-8 max-w-full items-center gap-1 rounded-sm bg-accent-soft-primary pl-2.5 pr-1 text-xs text-accent-primary">
         <span className="truncate">{label}</span>
         <button
             type="button"
             aria-label={`Remove filter ${label}`}
             onClick={onRemove}
-            className="focus-ring-soft inline-flex size-5 shrink-0 items-center justify-center rounded-full text-fg-tertiary outline-none hover:bg-hover hover:text-fg-default"
+            className="focus-ring-soft inline-flex size-6 max-[999px]:size-10 shrink-0 items-center justify-center rounded-full text-fg-tertiary outline-none hover:bg-hover hover:text-fg-default"
         >
             <Icon.Close className="size-3" weight="bold" />
         </button>
@@ -69,8 +70,8 @@ export default function NoteListFilterBar({
 
     return (
         <section aria-label="Note filters" className="flex flex-col items-start gap-3">
-            <div className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-1.5 rounded-[16px] border border-border-subtle bg-surface p-1.5 max-[540px]:grid-cols-1">
-                <div className="relative min-w-0">
+            <div className="filter-toolbar">
+                <div className="relative min-w-0 flex-1">
                     <Icon.Search
                         aria-hidden="true"
                         className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-tertiary"
@@ -78,32 +79,35 @@ export default function NoteListFilterBar({
                     <Input
                         type="search"
                         size="md"
-                        variant="ghost"
+                        variant="raised"
                         aria-label="Filter notes by words"
                         placeholder="Search notes"
-                        className="min-h-10 min-w-0 pl-9"
+                        className="min-h-11 min-w-0 pl-10 max-[540px]:text-base"
                         value={draftQuery}
                         onChange={(event) => setDraftQuery(event.target.value)}
                         onCompositionStart={() => setIsComposing(true)}
                         onCompositionEnd={() => setIsComposing(false)}
                     />
                 </div>
-                <div className="flex justify-end gap-1.5">
+                <div className="contents">
                     <NoteListPopover
                         label="Note filters"
                         open={panel === 'filters'}
                         onOpenChange={(open) => onPanelChange(open ? 'filters' : null)}
                         trigger={
                             <Button
-                                variant="subtle"
+                                variant="raised"
                                 size="md"
                                 aria-label="Filters"
                                 title="Filters"
                                 className={toolbarPopoverButtonClass}
                             >
                                 <Icon.Filter aria-hidden="true" className="size-4 shrink-0" />
-                                Filters
-                                <Icon.ChevronDown aria-hidden="true" className={disclosureIconClass} />
+                                <span className="max-[540px]:sr-only">Filters</span>
+                                <Icon.ChevronDown
+                                    aria-hidden="true"
+                                    className={`${disclosureIconClass} max-[540px]:hidden`}
+                                />
                             </Button>
                         }
                     >
@@ -123,15 +127,18 @@ export default function NoteListFilterBar({
                         onOpenChange={(open) => onPanelChange(open ? 'sort' : null)}
                         trigger={
                             <Button
-                                variant="subtle"
+                                variant="raised"
                                 size="md"
                                 aria-label="Sort and display settings"
                                 title="Sort and display settings"
                                 className={toolbarPopoverButtonClass}
                             >
                                 <Icon.SortAscending aria-hidden="true" className="size-4 shrink-0" />
-                                Sort
-                                <Icon.ChevronDown aria-hidden="true" className={disclosureIconClass} />
+                                <span className="max-[540px]:sr-only">Sort</span>
+                                <Icon.ChevronDown
+                                    aria-hidden="true"
+                                    className={`${disclosureIconClass} max-[540px]:hidden`}
+                                />
                             </Button>
                         }
                     >
@@ -141,6 +148,7 @@ export default function NoteListFilterBar({
             </div>
             {hasNoteListConditions(filter) && (
                 <div className="flex max-w-full flex-wrap items-center gap-1.5">
+                    {filter.query && <Chip label={`Words: ${filter.query}`} onRemove={() => onChange({ query: '' })} />}
                     {filter.tagNames.length > 0 && (
                         <Chip
                             label={`Tags: ${filter.tagNames.join(tagJoiner)}`}
@@ -173,7 +181,7 @@ export default function NoteListFilterBar({
                             />
                         );
                     })}
-                    <Button variant="ghost" size="sm" onClick={onClear}>
+                    <Button variant="soft" size="sm" onClick={onClear}>
                         Clear filters
                     </Button>
                     <NoteListPopover

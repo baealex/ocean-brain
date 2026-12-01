@@ -8,6 +8,7 @@ import {
     RouterProvider,
 } from '@tanstack/react-router';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { GRAPH_ROUTE, HOME_ROUTE, NOTE_ROUTE, SEARCH_ROUTE, VIEWS_ROUTE } from '~/modules/url';
 import { createTestQueryClient } from '~/test/test-utils';
 
@@ -91,6 +92,42 @@ describe('<TopNavigation />', () => {
         expect(graphLink).toHaveAttribute('aria-current', 'page');
         expect(notesLink).toHaveAttribute('href', HOME_ROUTE);
         expect(viewsLink).toHaveAttribute('href', VIEWS_ROUTE);
+    });
+
+    it('dismisses the page chooser with Escape and restores focus', async () => {
+        const user = userEvent.setup();
+        await renderNavigation(GRAPH_ROUTE);
+        const chooser = screen.getByRole('button', { name: 'Choose page' });
+
+        await user.click(chooser);
+        expect(chooser).toHaveAttribute('aria-expanded', 'true');
+        await user.keyboard('{Escape}');
+
+        expect(chooser).toHaveAttribute('aria-expanded', 'false');
+        expect(chooser).toHaveFocus();
+    });
+
+    it('closes the page chooser after selecting a destination', async () => {
+        const user = userEvent.setup();
+        const { navigation } = await renderNavigation(GRAPH_ROUTE);
+        const chooser = screen.getByRole('button', { name: 'Choose page' });
+
+        await user.click(chooser);
+        await user.click(within(navigation).getByRole('link', { name: 'Notes' }));
+
+        expect(chooser).toHaveAttribute('aria-expanded', 'false');
+        expect(within(navigation).getByRole('link', { name: 'Notes' })).toHaveAttribute('aria-current', 'page');
+    });
+
+    it('returns focus to the page chooser after a destination is chosen from it', async () => {
+        const user = userEvent.setup();
+        const { navigation } = await renderNavigation(GRAPH_ROUTE);
+        const chooser = screen.getByRole('button', { name: 'Choose page' });
+        await user.click(chooser);
+
+        await user.click(within(navigation).getByRole('link', { name: 'Graph' }));
+
+        expect(chooser).toHaveFocus();
     });
 
     it('scrolls the active destination into view when the page opens', async () => {

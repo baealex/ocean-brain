@@ -17,11 +17,11 @@ import { useWorkspace } from '~/store/workspace';
 import PinnedNotesPanel from './PinnedNotesPanel';
 
 const headerClassName =
-    'group flex min-h-[38px] select-none items-center gap-1 rounded-[12px] pr-1 transition-colors hover:bg-hover-subtle/70 [-webkit-touch-callout:none]';
+    'group flex min-h-10 select-none items-center gap-1 rounded-[12px] pr-1 transition-colors hover:bg-hover-subtle/70 [-webkit-touch-callout:none]';
 const nameLinkClassName =
-    'focus-ring-soft flex min-w-0 flex-1 items-center gap-2 rounded-[10px] px-2 py-1.5 outline-none transition-colors';
+    'focus-ring-soft flex min-w-0 flex-1 items-center gap-2 rounded-[10px] min-h-10 px-2 py-2 outline-none transition-colors';
 const actionClassName =
-    'focus-ring-soft inline-flex size-9 shrink-0 items-center justify-center rounded-[10px] text-fg-tertiary outline-none transition-colors hover:bg-hover-subtle hover:text-fg-default min-[1000px]:size-8';
+    'workspace-action focus-ring-soft inline-flex size-10 shrink-0 items-center justify-center rounded-md text-fg-secondary outline-none transition-colors hover:bg-hover hover:text-fg-default min-[1000px]:size-8';
 
 export const moveWorkspace = (workspaces: Workspace[], activeId: string, overId: string) => {
     const from = workspaces.findIndex((workspace) => workspace.id === activeId);
@@ -70,17 +70,27 @@ function SortableWorkspace({ workspace, isCurrent, staysOnPage }: SortableWorksp
             style={{ transform: CSS.Translate.toString(transform), transition, opacity: isDragging ? 0.5 : 1 }}
             aria-label={workspace.name}
         >
-            <div {...listeners} className={classNames(headerClassName, isDragging && 'cursor-grabbing')}>
+            <div
+                {...listeners}
+                className={classNames(
+                    headerClassName,
+                    isCurrent && 'bg-accent-soft-primary',
+                    isDragging && 'cursor-grabbing',
+                )}
+            >
                 <Link
                     {...scopeLink(staysOnPage, workspace.id)}
                     aria-current={currentMarker(isCurrent, staysOnPage)}
                     className={classNames(
                         nameLinkClassName,
-                        isCurrent ? 'text-fg-default' : 'text-fg-secondary hover:text-fg-default',
+                        isCurrent ? 'text-accent-primary' : 'text-fg-secondary hover:text-fg-default',
                     )}
                 >
                     <Icon.Grid
-                        className={classNames('size-4 shrink-0', isCurrent ? 'text-fg-default' : 'text-fg-tertiary')}
+                        className={classNames(
+                            'size-4 shrink-0',
+                            isCurrent ? 'text-accent-primary' : 'text-fg-tertiary',
+                        )}
                         weight={isCurrent ? 'fill' : 'regular'}
                         aria-hidden="true"
                     />
@@ -125,7 +135,7 @@ function SortableWorkspace({ workspace, isCurrent, staysOnPage }: SortableWorksp
                     <Icon.Gear className="size-4" />
                 </Link>
             </div>
-            <div className="ml-[15px]">
+            <div className="mb-2 ml-4">
                 <PinnedNotesPanel workspaceId={workspace.id} emptyMessage={null} />
             </div>
         </section>
@@ -157,7 +167,7 @@ const SidebarWorkspaces = () => {
     };
 
     return (
-        <nav className="p-3" aria-label="Workspaces">
+        <nav className="px-3 py-2" aria-label="Workspaces">
             <div className="flex flex-col gap-2">
                 <div className={headerClassName}>
                     <Link
@@ -165,11 +175,16 @@ const SidebarWorkspaces = () => {
                         aria-current={currentMarker(isAll, isScopedPage)}
                         className={classNames(
                             nameLinkClassName,
-                            isAll ? 'text-fg-default' : 'text-fg-secondary hover:text-fg-default',
+                            isAll
+                                ? 'bg-accent-soft-primary text-accent-primary'
+                                : 'text-fg-secondary hover:text-fg-default',
                         )}
                     >
                         <Icon.ListBullets
-                            className={classNames('size-4 shrink-0', isAll ? 'text-fg-default' : 'text-fg-tertiary')}
+                            className={classNames(
+                                'size-4 shrink-0',
+                                isAll ? 'text-accent-primary' : 'text-fg-tertiary',
+                            )}
                             weight={isAll ? 'fill' : 'regular'}
                             aria-hidden="true"
                         />

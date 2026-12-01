@@ -57,7 +57,7 @@ export default function TagFilterPanel({ scope, tagNames, mode, onApply }: TagFi
                                 type="button"
                                 aria-label={`Remove ${name}`}
                                 onClick={() => toggle(name)}
-                                className="focus-ring-soft inline-flex h-7 items-center gap-1 rounded-full border border-border-secondary bg-subtle px-2.5 text-xs font-medium text-fg-default outline-none hover:bg-hover-subtle"
+                                className="focus-ring-soft inline-flex min-h-8 max-[999px]:min-h-10 items-center gap-1 rounded-sm bg-accent-soft-primary px-2.5 text-xs text-accent-primary outline-none hover:bg-hover-subtle"
                             >
                                 {name}
                                 <span aria-hidden="true">×</span>
@@ -115,7 +115,7 @@ export default function TagFilterPanel({ scope, tagNames, mode, onApply }: TagFi
                                         />
                                         <label
                                             htmlFor={`tag-filter-${tag.id}`}
-                                            className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5"
+                                            className="flex min-h-10 min-w-0 flex-1 cursor-pointer items-center gap-2.5"
                                         >
                                             <Text as="span" variant="meta" weight="medium" truncate className="flex-1">
                                                 {tag.name}

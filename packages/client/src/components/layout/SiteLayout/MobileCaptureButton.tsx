@@ -7,7 +7,7 @@ import { useWorkspace } from '~/store/workspace';
 
 const buttonClassName = classNames(
     'focus-ring-soft flex size-10 shrink-0 items-center justify-center rounded-md',
-    'bg-cta text-fg-on-filled outline-none transition-colors hover:bg-cta-hover editing:hidden',
+    'cta-surface bg-cta text-fg-on-filled outline-none transition-colors hover:bg-cta-hover editing:hidden',
 );
 
 const MobileCaptureButton = () => {

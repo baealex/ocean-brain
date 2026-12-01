@@ -43,31 +43,31 @@ const createClusterPalette = (colors: string[], labelColor: string) => ({
 });
 
 const LIGHT_THEME: GraphTheme = {
-    ...createClusterPalette(['#08697a', '#506a75', '#426e5c', '#af475c'], '#58717b'),
+    ...createClusterPalette(['#2f86e8', '#5e6b82', '#426e5c', '#af475c'], '#5e6b82'),
     background: '#ffffff',
     nodeStroke: '#ffffff',
-    nodeSelectedStroke: '#08697a',
-    nodeConnectedStroke: '#758d98',
+    nodeSelectedStroke: '#1663c7',
+    nodeConnectedStroke: '#878f9b',
     labelBackground: 'rgba(255,255,255,0.96)',
-    labelText: '#183641',
+    labelText: '#14213a',
     labelFontFamily: 'Pretendard, system-ui, sans-serif',
-    linkIdle: 'rgba(88,113,123,0.28)',
-    linkConnected: '#08697a',
-    linkDimmed: 'rgba(88,113,123,0.08)',
+    linkIdle: 'rgba(94,107,130,0.28)',
+    linkConnected: '#2f86e8',
+    linkDimmed: 'rgba(94,107,130,0.08)',
 };
 
 const DARK_THEME: GraphTheme = {
-    ...createClusterPalette(['#86d4db', '#b0c7d1', '#90aea4', '#f19aa9'], '#a4bdc8'),
-    background: '#1b303f',
-    nodeStroke: '#1b303f',
-    nodeSelectedStroke: '#86d4db',
-    nodeConnectedStroke: '#7c9aa8',
-    labelBackground: 'rgba(27,48,63,0.96)',
-    labelText: '#e9f3f6',
+    ...createClusterPalette(['#57abff', '#a1a1aa', '#90aea4', '#f19aa9'], '#a1a1aa'),
+    background: '#18181b',
+    nodeStroke: '#18181b',
+    nodeSelectedStroke: '#57abff',
+    nodeConnectedStroke: '#71717a',
+    labelBackground: 'rgba(24,24,27,0.96)',
+    labelText: '#f4f4f5',
     labelFontFamily: 'Pretendard, system-ui, sans-serif',
-    linkIdle: 'rgba(164,189,200,0.34)',
-    linkConnected: '#86d4db',
-    linkDimmed: 'rgba(164,189,200,0.08)',
+    linkIdle: 'rgba(161,161,170,0.34)',
+    linkConnected: '#57abff',
+    linkDimmed: 'rgba(161,161,170,0.08)',
 };
 
 export function getGraphTheme(theme: Theme): GraphTheme {

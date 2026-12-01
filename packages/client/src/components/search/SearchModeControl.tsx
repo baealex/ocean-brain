@@ -1,12 +1,12 @@
 import classNames from 'classnames';
+import { useId } from 'react';
 
 import type { SearchMode } from '~/apis/search.api';
-import { Select, SelectItem } from '~/components/ui';
 
 const SEARCH_MODE_OPTIONS: Array<{ value: SearchMode; label: string }> = [
-    { value: 'hybrid', label: 'Keyword + Meaning' },
-    { value: 'lexical', label: 'Keyword only' },
-    { value: 'semantic', label: 'Meaning only' },
+    { value: 'hybrid', label: 'All' },
+    { value: 'lexical', label: 'Keyword' },
+    { value: 'semantic', label: 'Meaning' },
 ];
 
 interface SearchModeControlProps {
@@ -16,27 +16,30 @@ interface SearchModeControlProps {
 }
 
 const SearchModeControl = ({ value, onChange, className }: SearchModeControlProps) => {
+    const name = useId();
+
     return (
-        <Select
-            value={value}
-            ariaLabel="Search mode"
-            variant="ghost"
-            size="md"
-            className={classNames('max-w-[12rem] shrink-0', className)}
-            onValueChange={(nextValue) => {
-                if (SEARCH_MODE_OPTIONS.some((option) => option.value === nextValue)) {
-                    onChange(nextValue as SearchMode);
-                }
-            }}
+        <div
+            role="radiogroup"
+            aria-label="Search mode"
+            className={classNames('inline-flex h-11 shrink-0 rounded-md bg-muted', className)}
         >
-            {SEARCH_MODE_OPTIONS.map((option) => {
-                return (
-                    <SelectItem key={option.value} value={option.value}>
+            {SEARCH_MODE_OPTIONS.map((option) => (
+                <label key={option.value} className="min-w-10 flex-1 cursor-pointer">
+                    <input
+                        type="radio"
+                        name={name}
+                        value={option.value}
+                        checked={value === option.value}
+                        onChange={() => onChange(option.value)}
+                        className="peer sr-only"
+                    />
+                    <span className="flex h-11 items-center justify-center rounded-md px-3 text-meta text-fg-secondary transition-colors hover:text-fg-default peer-checked:bg-accent-soft-primary peer-checked:font-bold peer-checked:text-accent-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-border-focus">
                         {option.label}
-                    </SelectItem>
-                );
-            })}
-        </Select>
+                    </span>
+                </label>
+            ))}
+        </div>
     );
 };
 

@@ -16,7 +16,7 @@ const disclosureIconClass = 'size-3 shrink-0 text-fg-tertiary group-aria-expande
 interface NoteListFilterBarProps {
     filter: NoteListFilter;
     tagScope: WorkspaceScope;
-    onChange: (changes: Partial<NoteListFilter>) => void;
+    onChange: (changes: Partial<NoteListFilter>, options?: { replace?: boolean }) => void;
     onClear: () => void;
     panel: 'filters' | 'sort' | 'save' | null;
     onPanelChange: (panel: NoteListFilterBarProps['panel']) => void;
@@ -61,7 +61,10 @@ export default function NoteListFilterBar({
 
     useEffect(() => {
         if (isComposing || draftQuery.trim() === filter.query) return;
-        const timer = setTimeout(() => onChangeRef.current({ query: draftQuery.trim() }), QUERY_DEBOUNCE_MS);
+        const timer = setTimeout(
+            () => onChangeRef.current({ query: draftQuery.trim() }, { replace: true }),
+            QUERY_DEBOUNCE_MS,
+        );
         return () => clearTimeout(timer);
     }, [draftQuery, filter.query, isComposing]);
 

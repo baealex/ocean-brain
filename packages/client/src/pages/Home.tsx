@@ -228,9 +228,10 @@ export default function Home() {
         select: (viewWorkspace) => viewWorkspace.groups,
     });
 
-    const updateFilter = (changes: Partial<NoteListFilter>) =>
+    const updateFilter = (changes: Partial<NoteListFilter>, options?: { replace?: boolean }) =>
         navigate({
             search: { ...validateHomeSearch({}), limit, ...toNoteListRouteState({ ...filter, ...changes }) },
+            replace: options?.replace,
         });
 
     const saveView = useMutation({

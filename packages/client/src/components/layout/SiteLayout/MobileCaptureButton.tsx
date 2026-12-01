@@ -2,7 +2,7 @@ import { useMatches, useNavigate } from '@tanstack/react-router';
 import classNames from 'classnames';
 
 import * as Icon from '~/components/icon';
-import { getNoteURL, HOME_ROUTE, NEW_NOTE_ID, NOTE_ROUTE } from '~/modules/url';
+import { getNoteURL, NEW_NOTE_ID, NOTE_ROUTE } from '~/modules/url';
 import { useWorkspace } from '~/store/workspace';
 
 const buttonClassName = classNames(
@@ -13,16 +13,12 @@ const buttonClassName = classNames(
 const MobileCaptureButton = () => {
     const navigate = useNavigate();
     const { multiple, activeWorkspace } = useWorkspace();
-    const isCaptureScreen = useMatches({
+    const isNewNote = useMatches({
         select: (matches) =>
-            matches.some(
-                (match) =>
-                    match.routeId === HOME_ROUTE ||
-                    (match.routeId === NOTE_ROUTE && match.pathname !== getNoteURL(NEW_NOTE_ID)),
-            ),
+            matches.some((match) => match.routeId === NOTE_ROUTE && match.pathname === getNoteURL(NEW_NOTE_ID)),
     });
 
-    if (!isCaptureScreen || activeWorkspace?.archivedAt) {
+    if (isNewNote || activeWorkspace?.archivedAt) {
         return null;
     }
 

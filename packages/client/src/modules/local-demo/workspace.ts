@@ -47,7 +47,6 @@ export const localViewWorkspace = (state: LocalDemoState, value: unknown = '1') 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const toTime = (value: string) => (Number.isFinite(Number(value)) ? Number(value) : Date.parse(value));
 
-/** Workspaces the combined note list shows: not opted out and not archived. */
 export const localCombinedWorkspaceIds = (state: LocalDemoState) =>
     new Set(
         state.workspaces

@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 
 declare const __LOGIN_PAGE_TEMPLATE__: string | undefined;
 
-const LOGIN_ERROR_TOKEN = '<!-- OCEAN_BRAIN_LOGIN_ERROR -->';
+const LOGIN_ERROR_TOKEN = '<template data-ocean-brain="login-error"></template>';
+const CSRF_INPUT_TOKEN = '<template data-ocean-brain="csrf-input"></template>';
 const NEXT_PATH_TOKEN = 'OCEAN_BRAIN_NEXT_PATH';
 const SESSION_GENERATION_TOKEN = 'OCEAN_BRAIN_SESSION_GENERATION';
 
@@ -56,7 +57,7 @@ const renderLoginTemplate = (values: {
     return LOGIN_PAGE_TEMPLATE.replace(LOGIN_ERROR_TOKEN, values.errorBlock)
         .replace(SESSION_GENERATION_TOKEN, values.sessionGeneration)
         .replace(NEXT_PATH_TOKEN, values.nextPath)
-        .replace('<!-- OCEAN_BRAIN_CSRF_INPUT -->', values.csrfInput);
+        .replace(CSRF_INPUT_TOKEN, values.csrfInput);
 };
 
 export const renderLoginPage = ({ nextPath, errorMessage, csrfToken, sessionGeneration }: LoginPageParams) =>

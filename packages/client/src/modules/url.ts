@@ -1,5 +1,3 @@
-// Keep every client route in this object. The production route preloader derives
-// reserved root segments from it so a new static route is never mistaken for /$id.
 export const APP_ROUTE_PATHS = {
     HOME_ROUTE: '/',
     VIEWS_ROUTE: '/views',

@@ -25,7 +25,6 @@ export const isCoreMenuVisible = (id: string, preferences?: NavigationPreference
 export const isIntegrationMenuVisible = (integration: IntegrationConnection) =>
     Boolean(integration.enabled && integration.pinned && integration.manifest.launch);
 
-// Keep IDs unknown to this client, including menus introduced by a newer version.
 export const replaceKnownMenuOrder = (savedOrder: string[], orderedIds: string[]) => {
     const knownIds = new Set(orderedIds);
     const remaining = [...orderedIds];

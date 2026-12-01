@@ -147,8 +147,6 @@ test('an external app preserves navigation and applies permission changes', asyn
                     main.querySelector('nav[aria-label="Connection settings"]')
                 ) {
                     const bounds = currentHeading.getBoundingClientRect();
-                    // History restoration and scrolling a navigation link into view may change scrollTop.
-                    // Compare document positions to detect layout shifts independently of scrolling.
                     if (
                         Math.abs(bounds.x - heading.x) > 1 ||
                         Math.abs(bounds.y + main.scrollTop - headingTop) > 1

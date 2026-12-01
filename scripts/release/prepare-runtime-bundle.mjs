@@ -27,7 +27,6 @@ export const prepareRuntimeBundle = () => {
             dependencies,
             overrides: root.pnpm.overrides,
         }));
-        // Ship JavaScript only; Prisma generates/downloads engines for the installation platform.
         runNpm(['install', '--ignore-scripts', '--no-fund', '--no-audit']);
         runNpm(['audit']);
         const destination = path.join(rootDir, 'packages', 'cli', 'node_modules');

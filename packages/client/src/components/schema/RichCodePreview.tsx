@@ -83,8 +83,6 @@ export const RichCodePreview = ({ kind, source }: RichCodePreviewProps) => {
             {state.status === 'success' && (
                 <div
                     className="[&_.katex-display]:m-0 [&_svg]:mx-auto [&_svg]:block [&_svg]:h-auto [&_svg]:max-h-[min(68vh,640px)] [&_svg]:max-w-full"
-                    // Mermaid runs in strict mode and KaTeX runs with trust disabled.
-                    // Both libraries return the HTML required for their visual output.
                     dangerouslySetInnerHTML={{ __html: state.html }}
                 />
             )}

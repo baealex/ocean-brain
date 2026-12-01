@@ -14,7 +14,6 @@ const unquote = (value: string) => {
     return value.replace(/^'(.*)'$/s, (_, content: string) => content.replace(/''/g, "'"));
 };
 
-// A conservative YAML subset: unfamiliar nested values remain literal text, never disappear.
 export function parseFrontmatter(text: string) {
     const match = /^\uFEFF?---\n([\s\S]*?)\n(?:---|\.\.\.)[ \t]*(?:\n|$)/.exec(text);
     const properties: Record<string, MetadataValue> = Object.create(null);
@@ -96,7 +95,6 @@ export function recommendPropertyType(values: string[]): PropertyType {
 export function normalizePropertyValue(value: MetadataValue, type: PropertyType) {
     const text = Array.isArray(value) ? value.join(', ') : value;
     if (type !== 'date' || !parseImportDate(text)) return text;
-    // Keep the day as written; converting a time or offset to UTC can move it to another day.
     const englishDay = /^[A-Za-z]+ \d{1,2}, \d{4}/.exec(text)?.[0];
     return englishDay ? (parseImportDate(englishDay)?.slice(0, 10) ?? text) : text.slice(0, 10);
 }

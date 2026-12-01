@@ -3,7 +3,6 @@ import { type MarkdownReadInput, readMarkdownRange } from '~/features/note/servi
 import models from '~/models.js';
 import schema from '~/schema/index.js';
 
-// Deliberately explicit: new browser/admin queries never become public by accident.
 const READ_FIELDS = new Set([
     'workspaces',
     'allNotes',

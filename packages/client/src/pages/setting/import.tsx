@@ -51,6 +51,14 @@ const readRecovery = (): ImportResult | undefined => {
         return inMemoryResult;
     }
 };
+const clearRecovery = () => {
+    try {
+        sessionStorage.removeItem(RECOVERY_KEY);
+    } catch {
+        return;
+    }
+};
+
 const downloadReport = (value: unknown) => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(value, null, 2)], { type: 'application/json' }));
     const anchor = document.createElement('a');
@@ -113,7 +121,6 @@ function StepSection({
     );
 }
 
-/** A transparent native input covers the card so clicks, keyboard focus and folder drops reach the picker. */
 function SourceCard({
     id,
     icon,
@@ -351,7 +358,7 @@ function ImportPage() {
                 }),
             );
         } catch {
-            /* The complete result remains available during navigation in this tab. */
+            return;
         }
     };
     const read = async (selected: File[]) => {
@@ -447,11 +454,7 @@ function ImportPage() {
         }
     };
     const startOver = () => {
-        try {
-            sessionStorage.removeItem(RECOVERY_KEY);
-        } catch {
-            /* Browser storage can be unavailable. */
-        }
+        clearRecovery();
         inMemoryResult = undefined;
         compactRecovery = false;
         setResult(undefined);

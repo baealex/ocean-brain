@@ -26,9 +26,7 @@ test('server events handler streams emitted events and unsubscribes when the req
             this.headers.set(name, value);
             return this;
         },
-        flushHeaders() {
-            // The fake response records streamed body writes only.
-        },
+        flushHeaders: () => undefined,
         write(chunk: string) {
             this.writes.push(chunk);
             return true;

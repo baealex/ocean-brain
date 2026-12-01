@@ -18,7 +18,6 @@ vi.mock('~/apis/navigation-settings.api', () => ({
     fetchNavigationSettings: vi.fn(async () => ({ preferences: null, revision: null, status: 'ready' })),
 }));
 
-// jsdom does not implement scrolling, so the browser API is the observable boundary here.
 const scrollIntoView = vi.fn();
 
 beforeAll(() => {

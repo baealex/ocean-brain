@@ -1,4 +1,3 @@
-// @vitest-environment node
 import {
     buildViewInput,
     EMPTY_VIEWS_WORKSPACE,

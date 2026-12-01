@@ -52,13 +52,11 @@ const readProperties = async (page: Page, id: string) => {
 };
 
 test('table edits persist typed values and clearing removes only one property', async ({ page }, testInfo) => {
-    // Arrange: a table with both existing and unset properties of each supported type.
     const errors = collectRuntimeErrors(page);
     const { noteId } = await setupTable(page);
     await page.goto('/views');
     const cell = (name: string) => page.getByRole('button', { name: `Edit ${name} for Review release` });
 
-    // Act: edit the note in place without navigating to its editor.
     await cell('State').click();
     await page.getByRole('option', { name: 'Doing', exact: true }).click();
     await expect(cell('State')).toContainText('Doing');
@@ -83,7 +81,6 @@ test('table edits persist typed values and clearing removes only one property', 
     await expect(cell('Summary')).toContainText('—');
     await page.reload();
 
-    // Assert: the server kept typed falsy values, and clearing left the other properties intact.
     await expect(cell('State')).toContainText('Doing');
     await expect(cell('Priority')).toContainText('0');
     await expect(cell('Done')).toContainText('False');
@@ -102,7 +99,6 @@ test('table edits persist typed values and clearing removes only one property', 
 });
 
 test('editing a linked table updates its filter membership without changing the parent note', async ({ page }) => {
-    // Arrange: a linked table showing notes that are still todo.
     const errors = collectRuntimeErrors(page);
     const { noteId, viewId } = await setupTable(page);
     await graph(page, `mutation($id: ID!) { updateView(id: $id, input: {
@@ -118,7 +114,6 @@ test('editing a linked table updates its filter membership without changing the 
     await page.goto(`/${parent.createNote.id}`);
     const linked = page.locator(`[data-linked-view-id="${viewId}"]`);
 
-    // Act: cancel a keyboard edit, then move the linked note outside the saved filter.
     await linked.getByRole('button', { name: 'Edit Priority for Review release' }).click();
     await linked.getByRole('spinbutton', { name: 'Priority value' }).fill('9');
     await linked.getByRole('spinbutton', { name: 'Priority value' }).press('Escape');
@@ -126,7 +121,6 @@ test('editing a linked table updates its filter membership without changing the 
     await linked.getByRole('button', { name: 'Edit State for Review release' }).click();
     await page.getByRole('option', { name: 'Doing', exact: true }).click();
 
-    // Assert: the linked result refreshes while the parent content remains untouched.
     await expect(linked.getByRole('link', { name: 'Review release', exact: true })).toHaveCount(0);
     const child = await readProperties(page, noteId);
     expect(child.properties).toContainEqual({ key: 'state', value: 'doing' });
@@ -138,7 +132,6 @@ test('editing a linked table updates its filter membership without changing the 
 });
 
 test('a stale table draft cannot overwrite a newer note property', async ({ page }) => {
-    // Arrange: an open draft and a later update from another client.
     const errors = collectRuntimeErrors(page);
     const { noteId } = await setupTable(page);
     await page.goto('/views');
@@ -149,7 +142,6 @@ test('a stale table draft cannot overwrite a newer note property', async ({ page
         updateNoteProperties(id: $id, expectedUpdatedAt: $version, patch: { set: [{ key: "priority", valueType: number, value: "4" }] }) { id }
     }`, { id: noteId, version: before.updatedAt });
 
-    // Act: submit the stale draft, explicitly reload, then save against the new version.
     await page.getByRole('button', { name: 'Save Priority', exact: true }).click();
     await expect(page.getByRole('alert')).toBeVisible();
     await expect(page.getByRole('spinbutton', { name: 'Priority value' })).toHaveValue('3');
@@ -160,7 +152,6 @@ test('a stale table draft cannot overwrite a newer note property', async ({ page
     await page.getByRole('spinbutton', { name: 'Priority value' }).fill('5');
     await page.getByRole('button', { name: 'Save Priority', exact: true }).click();
 
-    // Assert: only an explicit edit after reloading can replace the newer value.
     await expect(page.getByRole('button', { name: 'Edit Priority for Review release' })).toContainText('5');
     expect((await readProperties(page, noteId)).properties).toContainEqual({ key: 'priority', value: '5' });
     expect(errors).toEqual([]);

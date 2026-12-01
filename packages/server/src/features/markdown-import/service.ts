@@ -167,7 +167,6 @@ export function createMarkdownImportService() {
         }
         const mappings: Mapping[] = [];
         for (const mapping of pending) {
-            // Let the existing service generate a globally unique key, including cross-workspace collisions.
             const definition =
                 mapping.existing ??
                 (await createNotePropertyDefinition({
@@ -238,7 +237,6 @@ export function createMarkdownImportService() {
                         title: note.title,
                         content: '[]',
                     });
-                    // Dates are import-only writes; ordinary authoring contracts remain unchanged.
                     const imported = { ...note, id: created.id, saved: false };
                     session.notes.set(note.path, imported);
                     if (note.createdAt || note.updatedAt)
@@ -299,7 +297,6 @@ export function createMarkdownImportService() {
                         saved.push(note.path);
                         continue;
                     }
-                    // A value that does not fit its destination property must not cost the note its content.
                     const accepted: NotePropertySetInput[] = [];
                     const dropped: typeof droppedProperties = [];
                     for (const property of properties) {
@@ -339,7 +336,6 @@ export function createMarkdownImportService() {
                                 updatedAt: note.updatedAt ?? current.updatedAt,
                             },
                         });
-                        // One property update accepts a limited number of values; a note may map more fields.
                         for (let start = 0; start < accepted.length; start += PROPERTY_PATCH_SET_LIMIT)
                             await setNotePropertyValues(tx, note.id, {
                                 set: accepted.slice(start, start + PROPERTY_PATCH_SET_LIMIT),

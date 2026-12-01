@@ -49,7 +49,6 @@ describe('<NoteEditorHeader />', () => {
     it('stays in the title when Enter confirms an IME composition reported by isComposing', () => {
         const { onTitleEnter, title } = renderHeader();
 
-        // userEvent cannot simulate IME composition.
         fireEvent.keyDown(title, { key: 'Enter', isComposing: true });
 
         expect(onTitleEnter).not.toHaveBeenCalled();
@@ -58,7 +57,6 @@ describe('<NoteEditorHeader />', () => {
     it('stays in the title when Enter confirms an IME composition reported by keyCode 229', () => {
         const { onTitleEnter, title } = renderHeader();
 
-        // userEvent cannot simulate IME composition.
         fireEvent.keyDown(title, { key: 'Enter', keyCode: 229 });
 
         expect(onTitleEnter).not.toHaveBeenCalled();

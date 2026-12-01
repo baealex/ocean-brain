@@ -152,7 +152,7 @@ export const createIntegrationNoteEventsHandler = (
                 try {
                     response.end();
                 } catch {
-                    // The socket is already unusable; cleanup above released every listener.
+                    return;
                 }
             }
         };

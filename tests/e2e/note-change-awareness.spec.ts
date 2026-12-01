@@ -44,7 +44,6 @@ test('MCP changes appear in place without saving decorations or moving the readi
     await expect(editor).toContainText('Original launch plan.');
     await page.clock.install();
     const scrolling = page.locator('[data-layout-scroll-container]');
-    // Capture the actual scrolling ancestor rather than assuming window scrolling.
     const scrollTop = await editor.evaluate((element) => {
         let parent = element.parentElement;
         while (
@@ -77,7 +76,6 @@ test('MCP changes appear in place without saving decorations or moving the readi
     await expect(editor).not.toContainText('Remove this obsolete instruction.');
     await expect(editor.locator('.note-change-review')).toHaveText('AI changesDone reviewing');
     await expect.poll(() => scrolling.evaluate((element) => element.scrollTop)).toBe(scrollTop);
-    // Every wrapped line has its own highlight box, ending at the last glyph rather than the editor edge.
     const wrappedMark = editor.locator('[data-external-change="modified"] .note-change-text');
     const fragments = await wrappedMark.evaluate((element) => {
         const rects = [...element.getClientRects()];
@@ -113,7 +111,6 @@ test('MCP changes appear in place without saving decorations or moving the readi
     expect(secondUpdate.ok()).toBeTruthy();
     await expect(editor.locator('[data-external-change]')).toHaveCount(1);
     await expect(editor.locator('[data-external-change]')).toContainText('Revised first paragraph.');
-    // Finish reviewing at the last changed paragraph, before the unchanged remainder.
     const review = editor.locator('.note-change-review');
     await expect(review).toHaveCount(1);
     await expect(review.locator('xpath=preceding-sibling::*[1]')).toContainText('Revised first paragraph.');

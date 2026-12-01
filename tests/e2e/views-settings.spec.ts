@@ -126,13 +126,11 @@ test('dragging over an expanded property group previews the new order before sav
     await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2 + 10, { steps: 3 });
     await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 15 });
     await expect(page.getByRole('status').filter({ hasText: 'droppable area properties' })).toHaveCount(1);
-    // Reordering a short row over an expanded group must not scale either row.
     await expect.poll(async () => (await titleRow.boundingBox())?.height).toBeCloseTo(titleSize.height, 1);
     await expect.poll(async () => (await propertiesRow.boundingBox())?.height).toBeCloseTo(propertiesSize.height, 1);
     await page.mouse.up();
 
     await expect(page.getByRole('list', { name: 'Column order preview' }).getByRole('listitem')).toHaveText(['Source', 'Priority', 'Title', 'Updated']);
-    // Drag completion briefly suppresses pointer clicks. Escape cancels the draft immediately.
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByRole('table').getByRole('columnheader').first()).toContainText('Title');

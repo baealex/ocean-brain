@@ -265,7 +265,6 @@ export const createGatewayResponseHeaders = (source: IncomingHttpHeaders, reques
     headers['permissions-policy'] = 'camera=(), geolocation=(), microphone=(), payment=(), usb=()';
     headers['referrer-policy'] = 'no-referrer';
     headers['x-content-type-options'] = 'nosniff';
-    // Every response is gated by an access grant, even when the upstream permits public caching.
     headers['cache-control'] = 'private, no-store';
 
     if (request.appGatewayCorsAllowed) {

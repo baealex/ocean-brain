@@ -236,7 +236,7 @@ export const publishClientNoteUpdatedEvent = ({
     try {
         window.localStorage.setItem(WEB_NOTE_EVENT_STORAGE_KEY, JSON.stringify(event));
     } catch {
-        // Cross-tab notification is best-effort; the guarded write still protects the note.
+        return;
     }
 };
 

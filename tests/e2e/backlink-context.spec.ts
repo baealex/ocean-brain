@@ -33,7 +33,6 @@ const seed = async (page: Page) => {
 };
 
 test('backlinks show the real mention and open its source block without modifying the source', async ({ page }, testInfo) => {
-    // Arrange: two equally named notes, only one of which is the backlink target.
     const errors = collectRuntimeErrors(page);
     const { targetId, source } = await seed(page);
     await page.goto(`/${targetId}`);
@@ -44,10 +43,8 @@ test('backlinks show the real mention and open its source block without modifyin
     await expect(excerpt).toHaveAttribute('href', `/${source.id}?block=meeting-decision`);
     await page.screenshot({ path: testInfo.outputPath('backlink-context.png'), fullPage: true });
 
-    // Act: follow the excerpt to a paragraph well below the first screen.
     await excerpt.click();
 
-    // Assert: navigation scrolls to the source block and never saves UI decorations.
     await expect(page).toHaveURL((url) => url.pathname === `/${source.id}` && url.searchParams.get('block') === 'meeting-decision');
     const block = page.locator('[data-id="meeting-decision"]').first();
     await expect(block).toBeInViewport();
@@ -61,7 +58,6 @@ test('backlinks show the real mention and open its source block without modifyin
 });
 
 test('a removed mention block leaves its source note readable', async ({ page }) => {
-    // Arrange: a valid link whose source paragraph is later removed.
     const { targetId, source } = await seed(page);
     await page.goto(`/${targetId}`);
     const excerpt = page.getByRole('region', { name: 'Back References' }).getByRole('link', { name: /^다른 팀의/ });
@@ -71,10 +67,8 @@ test('a removed mention block leaves its source note readable', async ({ page })
         id: source.id, version: source.updatedAt, content: JSON.stringify([paragraph('replacement', [text('해당 논의는 다른 회의로 옮겼습니다.')])]),
     });
 
-    // Act: open the previously captured destination.
     await page.goto(destination ?? '/');
 
-    // Assert: a stale block ID does not prevent reading or editing the note.
     await expect(page.getByRole('textbox', { name: 'Note title' })).toHaveValue('10/28 회의록');
     await expect(page.getByText('해당 논의는 다른 회의로 옮겼습니다.', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeEnabled();

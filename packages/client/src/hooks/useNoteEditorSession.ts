@@ -95,7 +95,6 @@ export function useNoteEditorSession({
     const sessionGenerationRef = useRef(0);
 
     const noteQuery = useSuspenseQuery({
-        // Outside `notes` so note invalidations never refetch an unsaved new note.
         queryKey: noteId ? queryKeys.notes.detail(noteId) : ['new-note', sessionKey],
         queryFn: async () => {
             if (!noteId) {
@@ -246,7 +245,6 @@ export function useNoteEditorSession({
         noteId,
         workspaceId: draftNote.workspaceId,
         initialContent: note.content,
-        // A refetch is not an accepted baseline until the session's dirty guards allow it.
         initialUpdatedAt: appliedNoteVersionRef.current,
         editSessionIdRef,
         serverVersionRef,

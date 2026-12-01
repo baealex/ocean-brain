@@ -70,9 +70,7 @@ export interface ViewRecord {
     order: number;
 }
 
-/** Conditions a view can save on top of its tags and field filters. */
 export interface ViewNoteConditions {
-    /** Lists every workspace shown in the combined note list instead of the view's own. */
     allWorkspaces: boolean;
     query: string;
     pinned: boolean;
@@ -505,7 +503,6 @@ const serializeStoredViewQuery = ({
     return JSON.stringify({
         ...(defaultTemplateNoteId ? { defaultTemplateNoteId } : {}),
         propertyFilters,
-        // Only stored when set, so views saved before these conditions existed stay byte-identical.
         ...(allWorkspaces ? { allWorkspaces } : {}),
         ...(query ? { query } : {}),
         ...(pinned ? { pinned } : {}),
@@ -583,7 +580,6 @@ export const normalizeViewInput = (input: ViewInput) => {
         tagNames,
         mode: input.mode === 'or' ? 'or' : 'and',
         propertyFilters,
-        // Left undefined when the caller does not mention them, so an edit keeps what the view already has.
         conditions: {
             ...(input.allWorkspaces != null ? { allWorkspaces: input.allWorkspaces } : {}),
             ...(input.query != null ? { query: input.query } : {}),
@@ -1089,7 +1085,6 @@ export const buildNoteConditionsWhere = (
     now = Date.now(),
 ): Prisma.NoteWhereInput[] => {
     const parsed = parseNoteSearchQuery(conditions.query);
-    // Titles keep notes findable while their search text is still being rebuilt.
     const matches = (keyword: string): Prisma.NoteWhereInput => ({
         OR: [{ searchableText: { contains: keyword } }, { title: { contains: keyword } }],
     });
@@ -1104,7 +1099,6 @@ export const buildNoteConditionsWhere = (
     ];
 };
 
-/** Workspaces the combined note list shows: not opted out and not archived. */
 export const combinedWorkspaceWhere: Prisma.NoteWhereInput = {
     workspace: { is: { includedInAll: true, archivedAt: null } },
 };

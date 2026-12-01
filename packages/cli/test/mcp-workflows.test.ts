@@ -113,7 +113,6 @@ test('MCP workflows use one HTTP request, preserve backlinks and structured resu
                 },
                 backReferences: [{ id: '2', title: 'Linked context' }],
             };
-            // Real field projection prevents the fixture from returning metadata the client did not request.
             const response = await graphql({
                 schema: noteReadSchema,
                 source: body.query,

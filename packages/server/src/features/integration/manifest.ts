@@ -25,7 +25,6 @@ export const MCP_INTEGRATION_MANIFEST: IntegrationManifest = {
     permissions: [...INTEGRATION_PERMISSIONS],
 };
 
-// New bundled integrations are registry entries, not schema migrations.
 export const NATIVE_INTEGRATIONS = [{ connectionId: MCP_CONNECTION_ID, manifest: MCP_INTEGRATION_MANIFEST }] as const;
 
 const invalid = (message: string): never => {

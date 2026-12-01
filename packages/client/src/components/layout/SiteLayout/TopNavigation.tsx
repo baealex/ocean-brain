@@ -53,7 +53,6 @@ const TopNavigation = () => {
     const isItemActive = (path: string) =>
         pathname === path || (path !== HOME_ROUTE && pathname.startsWith(`${path}/`));
     const activeItemId = items.find((item) => isItemActive(getItemPath(item)))?.id;
-    // A page without its own tab, such as a note, keeps the Search tab in view on narrow screens.
     const revealedItemId = activeItemId ?? items.find((item) => item.path === SEARCH_ROUTE)?.id;
     const revealedLinkRef = useRef<HTMLAnchorElement>(null);
 
@@ -63,7 +62,6 @@ const TopNavigation = () => {
         }
     }, [activeItemId, pathname]);
 
-    // Only on entry: a new note's URL changes while the user is typing in it.
     useEffect(() => {
         if (!activeItemId) {
             revealLink(revealedLinkRef.current);

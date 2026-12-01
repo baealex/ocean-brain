@@ -92,7 +92,6 @@ const registerRequestInfrastructure = (app: FastifyInstance, authConfig: AuthCon
         done();
     });
     app.register(fastifySession, {
-        // Preserve the configured secret bytes and support legacy secrets shorter than 32 characters.
         secret: new Signer(authConfig.sessionSecret),
         cookieName: authConfig.cookieName,
         cookiePrefix: 's:',

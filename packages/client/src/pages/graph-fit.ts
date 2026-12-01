@@ -54,7 +54,6 @@ export function getGraphAreaShape(points: Array<{ x?: number; y?: number }>, fal
     } satisfies GraphAreaShape;
 }
 
-// Asymmetric padding keeps fitted areas clear of floating controls.
 export function getGraphViewportFit({
     areas,
     width,

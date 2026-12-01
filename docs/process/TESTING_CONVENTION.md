@@ -1,6 +1,6 @@
 # Ocean Brain Testing Convention
 
-Updated: 2026-10-24
+Updated: 2026-12-01
 
 ## 1. Philosophy
 - Tests are executable feedback, not coverage theater.
@@ -21,8 +21,7 @@ Updated: 2026-10-24
 
 ## 3. Test Shape
 - Prefer Arrange-Act-Assert structure for every test.
-- Comments such as `// Arrange`, `// Act`, and `// Assert` are optional.
-- Whether comments are used or not, separate Arrange, Act, and Assert with one blank line between phases so the structure is visible while reading.
+- Separate Arrange, Act, and Assert with one blank line between phases so the structure is visible while reading.
 - A test should have one objective. If the name needs "and", "then also", or "when ... otherwise", split it.
 - Avoid Arrange-Act-Assert-Arrange-Act-Assert tests. If a second setup starts after an assertion, it is usually a second scenario.
 - Multi-step interaction is acceptable only when it is one user workflow and every assertion supports the same objective.
@@ -31,6 +30,7 @@ Updated: 2026-10-24
 ## 4. File Naming
 - Follow the existing package convention instead of mixing suffixes freely.
 - Client colocated tests under `packages/client/src/**` use `*.spec.ts` or `*.spec.tsx`.
+- Client Vitest tests that need the Node environment use `*.node.spec.ts` or `*.node.spec.tsx`. The other client Vitest tests run in jsdom.
 - Server tests under `packages/server/**` use `*.test.ts`.
 - CLI tests under `packages/cli/test/**` use `*.test.ts`.
 - E2E tests under `tests/e2e/**` use `*.spec.ts`.

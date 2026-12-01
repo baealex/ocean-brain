@@ -1,6 +1,5 @@
 import axios from 'axios';
 
-/** Retry only throttling responses; the caller's wait keeps cancellation responsive. */
 export async function retryImportRequest<T>(
     operation: () => Promise<T>,
     wait: (milliseconds: number) => Promise<void>,

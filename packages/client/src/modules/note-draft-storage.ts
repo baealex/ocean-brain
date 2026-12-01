@@ -54,7 +54,7 @@ export const writeLocalNoteDraft = (id: string, draft: NoteSaveDraft) => {
     try {
         window.localStorage.setItem(getDraftStorageKey(id), JSON.stringify(draft));
     } catch {
-        // Server save remains the source of truth if local recovery storage is unavailable.
+        return;
     }
 };
 
@@ -66,6 +66,6 @@ export const clearLocalNoteDraft = (id: string) => {
     try {
         window.localStorage.removeItem(getDraftStorageKey(id));
     } catch {
-        // Ignore storage failures while clearing optional recovery state.
+        return;
     }
 };

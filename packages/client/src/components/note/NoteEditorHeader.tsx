@@ -81,7 +81,6 @@ export default function NoteEditorHeader({
     ];
 
     return (
-        // The opaque strip prevents scrolled content from showing between the navigation and sticky card.
         <div className="z-[1000] mb-7 sm:sticky sm:top-[calc(3.5625rem+2px)] sm:-mt-4 sm:bg-[var(--page-bg)] sm:pt-4">
             <div className="surface-floating flex flex-col gap-3.5 px-4 pt-4 pb-3.5 sm:px-5">
                 <div className="flex items-center justify-between gap-3 sm:gap-5">
@@ -96,7 +95,6 @@ export default function NoteEditorHeader({
                             value={title}
                             onChange={(event) => onTitleChange(event.target.value)}
                             onKeyDown={(event) => {
-                                // Enter that confirms an IME composition (e.g. Hangul) must stay in the title.
                                 if (event.key !== 'Enter' || event.nativeEvent.isComposing || event.keyCode === 229) {
                                     return;
                                 }

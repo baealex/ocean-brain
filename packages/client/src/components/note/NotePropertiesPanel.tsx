@@ -422,7 +422,6 @@ const NotePropertiesPanel = forwardRef<NotePropertiesPanelRef, NotePropertiesPan
         const valueControl = addedRowId && document.getElementById(getPropertyValueId(addedRowId));
 
         if (valueControl) {
-            // Keep the closing menu from returning focus to its trigger.
             event.preventDefault();
             valueControl.focus();
         }

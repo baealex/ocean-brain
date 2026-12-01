@@ -25,7 +25,6 @@ export interface McpAdminService {
     validatePresentedToken: (token: string) => Promise<McpTokenValidationResult>;
 }
 
-// Compatibility facade: MCP administration and integration settings share one authority.
 export const createMcpAdminService = (
     integrations: IntegrationService = createIntegrationService(),
 ): McpAdminService => ({

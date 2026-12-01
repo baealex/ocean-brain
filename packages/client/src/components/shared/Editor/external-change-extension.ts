@@ -39,7 +39,6 @@ export const ExternalChangeExtension = createExtension(({ editor }) => ({
                         }),
                     );
                     node.descendants((child, offset) => {
-                        // Nested blocks have their own change status; do not mark their text with the parent.
                         if (typeof child.attrs.id === 'string') return false;
                         if (!child.isTextblock) return;
                         if (child.content.size > 0) {

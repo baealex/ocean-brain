@@ -6,14 +6,9 @@ export type WorkspaceDb = typeof models | Prisma.TransactionClient;
 export interface WorkspaceScopeInput {
     kind: 'all' | 'workspace';
     workspaceId?: string | number | null;
-    /**
-     * With `all`, leave out workspaces that are archived or opted out of the combined list.
-     * The app's own pages ask for this; connected tools keep reading every workspace.
-     */
     listedOnly?: boolean | null;
 }
 
-/** One workspace, or the set of workspaces the combined list shows. */
 export type WorkspaceIdFilter = number | { in: number[] };
 
 export class WorkspaceError extends AppError {

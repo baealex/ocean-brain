@@ -150,7 +150,6 @@ export async function runMarkdownImport({
         for (const note of plan.notes) {
             if (!result.ids[note.path]) continue;
             let markdown = note.markdown;
-            // A failed destination creation must not silently turn another note into a failed save.
             for (const link of plan.links.filter((link) => link.from === note.path && failedCreates.has(link.to))) {
                 const url = `ocean-import-note:${encodeURIComponent(link.to)}`;
                 markdown = markdown.split(url).join(`unimported:${encodeURIComponent(link.to)}`);

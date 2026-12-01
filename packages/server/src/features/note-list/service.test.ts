@@ -38,7 +38,6 @@ const createNote = (data: {
         },
     });
 
-// GraphQL returns null-prototype objects, which never deep-equal object literals.
 const plain = (value: unknown) => JSON.parse(JSON.stringify(value));
 const titles = (result: { notes: { title: string }[] }) => result.notes.map((note) => note.title).sort();
 
@@ -152,7 +151,6 @@ test('a view saved from the note list keeps its extra conditions and appears in 
         ['Blex everywhere'],
     );
 
-    // Editing the view elsewhere without mentioning these conditions keeps them.
     const renamed = await updateView(view.id, { title: 'Renamed' });
     assert.equal(renamed.query, 'blex');
     assert.equal(renamed.allWorkspaces, true);

@@ -41,7 +41,6 @@ const escapeLabel = (text: string) => text.replace(/[|[\]\\]/g, '\\$&').replace(
 const unescapeMarkdown = (text: string) => text.replace(/\\([!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~])/g, '$1');
 const noteUrl = (path: string) => `ocean-import-note:${encodeURIComponent(path)}`;
 const assetUrl = (path: string) => `ocean-import-asset:${encodeURIComponent(path)}`;
-/** Repeat a removal until the text stops changing, so removed pieces cannot join into new markup. */
 const replaceUntilStable = (
     text: string,
     pattern: RegExp,
@@ -55,7 +54,6 @@ const replaceUntilStable = (
     return text;
 };
 
-/** Keep code completely opaque to import syntax rules, including comments and tags. */
 export function protectCode(text: string) {
     const values: string[] = [];
     let prefix = '\uE000CODE';
@@ -152,7 +150,6 @@ export function protectCode(text: string) {
     };
 }
 
-// Balanced destinations cover escaped spaces, parentheses, titles and angle destinations.
 export function transformMarkdownLinks(
     text: string,
     transform: (input: { raw: string; label: string; target: string; image: boolean; title?: string }) => string,
@@ -264,7 +261,6 @@ function prepareNotes(files: ImportFile[], issues: ImportIssue[], syntax: Record
             };
             const created = date(['created', 'created_at', 'date']);
             const updated = date(['updated', 'updated_at']);
-            // Only the field that became the note timestamp leaves the properties.
             const timestampKeys = new Set([created?.key, updated?.key]);
             const userProperties = Object.fromEntries(
                 Object.entries(properties).filter(([key, value]) => {
@@ -502,7 +498,6 @@ function transformFootnotesAndBlockIds(text: string, { report, count }: Transfor
 }
 
 function transformHtml(text: string, { report, count }: TransformDiagnostics) {
-    // Preserve URLs before generic HTML removal; markup itself is tool syntax.
     text = text.replace(/<(https?:\/\/[^>\s]+)>/g, '$1');
     text = text.replace(/<iframe\b[^>]*\bsrc=["']([^"']+)["'][^>]*>[\s\S]*?<\/iframe>/gi, (_, url: string) => {
         count('iframe');
@@ -563,7 +558,6 @@ function transformImportLinks(text: string, context: ImportLinkContext) {
         syntax: 'wikilink' | 'markdown',
         width?: number,
     ) => {
-        // Markdown link labels are Markdown source, while wikilink aliases are already plain text.
         const plainLabel = syntax === 'markdown' ? unescapeMarkdown(label) : label;
         const markdownLabel = syntax === 'markdown' ? label.replace(/\n/g, ' ') : escapeLabel(label);
         const hash = target.indexOf('#');
@@ -676,7 +670,6 @@ function transformImportLinks(text: string, context: ImportLinkContext) {
             count('link-title', 'dropped');
         }
         if (child.target === target) return child.raw;
-        // The image alt is already Markdown source; the link pass below reads it as a Markdown label.
         return `${child.raw}\n\n[${child.label.replace(/\n/g, ' ') || 'Image'}](${target})`;
     });
     text = transformMarkdownLinks(text, ({ raw, label, target, image, title }) => {
@@ -691,7 +684,6 @@ function transformImportLinks(text: string, context: ImportLinkContext) {
         const withoutTitle = `${image ? '!' : ''}[${label}](${destination})`;
         return link(target, label, withoutTitle, image, 'markdown');
     });
-    // Resolve reference-style Markdown using the same path rules.
     const definitions = new Map<string, string>();
     text = text.replace(
         /^ {0,3}\[([^\]]+)\]:\s*(<[^>]+>|\S+)(?:[ \t]+["'][^\n]*["'])?[ \t]*$/gm,
@@ -921,7 +913,6 @@ export function analyzeImport(input: ImportFile[], options: ImportOptions = {}):
     return {
         files,
         notes: importedNotes,
-        // Search only the notes that referenced each image, not every note in the import.
         assets: assets.filter((asset) =>
             [...(assetReferences.get(asset.path) ?? [])].some(
                 (note) => imported.has(note) && note.markdown.includes(assetUrl(asset.path)),

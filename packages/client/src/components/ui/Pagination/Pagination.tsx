@@ -34,7 +34,6 @@ const Pagination = forwardRef<HTMLElement, PaginationProps>(
 
         return (
             <nav ref={ref} className={`mt-8 flex justify-center items-center gap-1 ${className}`} {...props}>
-                {/* First Page */}
                 <PaginationItem
                     disabled={isFirstPage}
                     onClick={() => !isFirstPage && onChange(1)}
@@ -45,7 +44,6 @@ const Pagination = forwardRef<HTMLElement, PaginationProps>(
                     <Icon.ChevronLeft width={16} />
                 </PaginationItem>
 
-                {/* Previous Page */}
                 <PaginationItem
                     disabled={isFirstPage}
                     onClick={() => !isFirstPage && onChange(page - 1)}
@@ -54,7 +52,6 @@ const Pagination = forwardRef<HTMLElement, PaginationProps>(
                     <Icon.ChevronLeft width={20} />
                 </PaginationItem>
 
-                {/* Page Numbers */}
                 {pageRange.map((item) => (
                     <PaginationItem
                         key={item}
@@ -67,7 +64,6 @@ const Pagination = forwardRef<HTMLElement, PaginationProps>(
                     </PaginationItem>
                 ))}
 
-                {/* Next Page */}
                 <PaginationItem
                     disabled={isLastPage}
                     onClick={() => !isLastPage && onChange(page + 1)}
@@ -76,7 +72,6 @@ const Pagination = forwardRef<HTMLElement, PaginationProps>(
                     <Icon.ChevronRight width={20} />
                 </PaginationItem>
 
-                {/* Last Page */}
                 <PaginationItem
                     disabled={isLastPage}
                     onClick={() => !isLastPage && onChange(last)}

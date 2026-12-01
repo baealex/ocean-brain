@@ -20,7 +20,6 @@ export interface SearchRelatedNoteCandidate {
 const workspaceSql = (workspaceId?: WorkspaceIdFilter) => {
     if (workspaceId === undefined) return Prisma.empty;
     if (typeof workspaceId === 'number') return Prisma.sql`AND note."workspaceId" = ${workspaceId}`;
-    // An empty list means every workspace is hidden, so nothing may match.
     return workspaceId.in.length > 0
         ? Prisma.sql`AND note."workspaceId" IN (${Prisma.join(workspaceId.in)})`
         : Prisma.sql`AND 0 = 1`;

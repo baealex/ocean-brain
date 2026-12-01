@@ -3,26 +3,6 @@ import type { Plugin, UserConfig } from 'vite';
 
 type RollupOptions = NonNullable<NonNullable<UserConfig['build']>['rollupOptions']>;
 
-/**
- * Client bundle safety contract:
- *
- * 1. Force production NODE_ENV during builds. Vite preserves inherited values,
- *    which can otherwise select React's development runtime.
- * 2. Keep route-preload as an independent entry. A normal module script in
- *    index.html is merged into the app entry and cannot start route downloads
- *    early enough for cold note URLs.
- * 3. Manually group only dependencies owned exclusively by the Note route.
- *    Object-form manualChunks pulls React and other transitive dependencies into
- *    note chunks, which makes the home entry load them again.
- * 4. Keep note-runtime together. Splitting its editor/markup/support packages
- *    produced circular chunks and production-only initialization risk.
- * 5. Do not silence the remaining note-runtime size warning. It is route-only;
- *    scripts/ci/check-client-bundle.mjs enforces the actual initial-load budget.
- *
- * Production behavior is guarded by the bundle check and
- * tests/e2e/production-routes.spec.ts. Update those guards with this file.
- */
-
 const NOTE_PAGE_MODULE_SUFFIX = '/src/pages/Note.tsx';
 const ROUTE_LOADER_MODULE_SUFFIXES = ['/src/route-preload.ts', '/src/router.tsx'];
 
@@ -115,7 +95,6 @@ export const createRoutePreloadPlugin = (): Plugin => {
             command = config.command;
         },
         transformIndexHtml: {
-            // Post injection is intentional: Vite must not merge this script into the app entry.
             order: 'post',
             handler() {
                 return [

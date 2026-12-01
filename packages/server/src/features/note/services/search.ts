@@ -26,8 +26,6 @@ type SearchableJsonNode = Record<string, unknown>;
 type SearchNodeExtractor = (node: SearchableJsonNode, context: SearchProjectionContext) => void;
 type SearchExtractorNodeType = (typeof NOTE_SEARCH_EXTRACTOR_NODE_TYPES)[number];
 
-// If we later materialize searchable text into a DB column, bump this when the
-// extraction meaning changes so stored projections can be rebuilt safely.
 export const NOTE_SEARCH_TEXT_SCHEMA_VERSION = 1;
 
 const FILE_BLOCK_VISIBLE_PROP_KEYS = ['name', 'caption'] as const;
@@ -222,7 +220,6 @@ export const buildNoteContentPreview = (content: string, title = '') => {
         const [firstBlock, ...restBlocks] = Array.isArray(parsed) ? parsed : [parsed];
         const firstText = extractVisibleSearchText(firstBlock);
         const restText = extractVisibleSearchText(restBlocks);
-        // Cards already show the title, so a first block repeating it would show it twice.
         const repeatsTitle = firstText !== '' && normalizeSearchToken(firstText) === normalizeSearchToken(title);
         const text = repeatsTitle ? restText : normalizeSearchText(`${firstText} ${restText}`);
 
@@ -239,7 +236,6 @@ export const buildNoteSearchExcerpt = (note: Pick<SearchableNoteLike, 'title' | 
         ['body', text],
         ['title', note.title],
     ] as const) {
-        // Search the original string: lowercasing can expand Unicode characters and shift offsets.
         const positions = terms
             .map((term) => new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'iu').exec(value)?.index ?? -1)
             .filter((index) => index >= 0);

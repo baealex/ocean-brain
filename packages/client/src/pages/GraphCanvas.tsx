@@ -31,7 +31,6 @@ const MIN_ZOOM = 0.3;
 const MAX_ZOOM = 5;
 const AREA_LABEL_FONT_SIZE = 11;
 const AREA_LABEL_EDGE_MARGIN = 8;
-// Clears the floating zoom controls (12px inset + 40px buttons) when fitting the map.
 const ZOOM_CONTROLS_CLEARANCE = 60;
 
 type ClusterForce = ((alpha: number) => void) & {
@@ -392,7 +391,6 @@ export function GraphCanvas({
                 }
             };
 
-            // Reserve collision space for active notes before dimmed notes.
             addNode(selectedId ? nodeById.get(selectedId) : undefined);
             addNode(hoveredNodeId ? nodeById.get(hoveredNodeId) : undefined);
             for (const node of labelPriorityNodes) {

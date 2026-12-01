@@ -739,7 +739,6 @@ export const noteQueryResolvers: NoteQueryResolvers = {
     ) => {
         const where = await resolveWorkspaceWhere(scope);
         return listTrashedNotes({
-            // Trash is always opened for one workspace or for everything.
             workspaceId: typeof where.workspaceId === 'number' ? where.workspaceId : undefined,
             limit: Number(pagination.limit),
             offset: Number(pagination.offset),

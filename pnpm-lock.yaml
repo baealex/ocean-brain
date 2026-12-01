@@ -86,12 +86,21 @@ importers:
 
   .:
     devDependencies:
+      '@babel/parser':
+        specifier: ^7.29.7
+        version: 7.29.7
       '@playwright/test':
         specifier: ^1.61.1
         version: 1.61.1
       '@types/node':
         specifier: ^22.15.0
         version: 22.20.1
+      jsonc-parser:
+        specifier: ^3.3.1
+        version: 3.3.1
+      parse5:
+        specifier: ^8.0.1
+        version: 8.0.1
 
   packages/cli:
     dependencies:

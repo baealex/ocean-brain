@@ -10,7 +10,6 @@ const containerName = `ocean-brain-smoke-${process.pid}-${Date.now()}`;
 const retryAttempts = Number(process.env.DOCKER_SMOKE_PULL_ATTEMPTS ?? '20');
 const retryDelayMs = Number(process.env.DOCKER_SMOKE_PULL_DELAY_MS ?? '15000');
 const readyTimeoutMs = Number(process.env.DOCKER_SMOKE_READY_TIMEOUT_MS ?? '120000');
-// Set to true to test a locally built image that is not in a registry.
 const skipPull = process.env.DOCKER_SMOKE_SKIP_PULL === 'true';
 const appRoot = '/usr/local/lib/node_modules/ocean-brain';
 
@@ -59,7 +58,6 @@ async function waitForReady() {
             });
             if (response.status === 200) return;
         } catch {
-            // Container is not ready yet.
         }
 
         await sleep(1000);
@@ -224,7 +222,6 @@ async function waitForOfflineReady(name) {
     throw new Error(`Docker image did not become ready offline within ${readyTimeoutMs}ms`);
 }
 
-// Without network access, startup cannot download a Prisma engine missing from the image.
 async function assertOfflineStartup() {
     const offlineContainerName = `${containerName}-offline`;
 

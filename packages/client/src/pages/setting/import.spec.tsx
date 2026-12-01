@@ -47,7 +47,6 @@ const renderPage = () =>
 beforeEach(() => {
     sessionStorage.clear();
     vi.resetAllMocks();
-    // Radix Select uses browser pointer capture and scrolling, which JSDOM does not implement.
     HTMLElement.prototype.hasPointerCapture = vi.fn(() => false);
     HTMLElement.prototype.setPointerCapture = vi.fn();
     HTMLElement.prototype.releasePointerCapture = vi.fn();

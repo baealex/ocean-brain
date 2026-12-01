@@ -2,7 +2,6 @@ import { asList } from './metadata';
 import { basename, dirname } from './paths';
 import { type ImportFile, type ImportIssue, type ImportNote, recordSyntax, type SyntaxCount } from './types';
 
-/** RFC 4180 fields, including BOM, escaped quotes and embedded newlines. */
 export function parseCsv(source: string): string[][] {
     const rows: string[][] = [];
     let row: string[] = [];
@@ -37,7 +36,6 @@ export function parseCsv(source: string): string[][] {
 
 const notionId = (path: string) => / ([a-f\d]{32})(?:_all)?\.(?:md|csv)$/i.exec(path)?.[1].toLowerCase();
 const cellText = (value: string) => value.replace(/[\\|[\]]/g, '\\$&').replace(/\n/g, ' / ');
-/** Notion exports a database's row pages into a folder named after the database, beside its CSV. */
 const databaseRowFolders = (csvPath: string, id: string) => {
     const name = basename(csvPath).replace(/ [a-f\d]{32}(?:_all)?\.csv$/i, '');
     return [name, `${name} ${id}`, `${name} ${id.slice(0, 4)}-${id.slice(-4)}`].map((folder) =>
@@ -53,7 +51,6 @@ export function prepareNotion(
 ) {
     const csvTargets = new Map<string, string>();
     const consumed = new Set<string>();
-    // Only database row pages carry exported properties, and only under that database's column names.
     const rowColumns = new Map<string, Set<string>>();
     for (const file of files) {
         const id = /\.csv$/i.test(file.path) ? notionId(file.path) : undefined;
@@ -62,7 +59,7 @@ export function prepareNotion(
         try {
             headers = parseCsv(file.text)[0] ?? [];
         } catch {
-            continue; // The database pass below reports unreadable CSV files.
+            continue;
         }
         for (const folder of databaseRowFolders(file.path, id)) {
             const columns = rowColumns.get(folder) ?? new Set<string>();
@@ -74,7 +71,6 @@ export function prepareNotion(
         if (!notionId(note.path)) continue;
         const columns = rowColumns.get(dirname(note.path));
         if (columns) {
-            // Export row metadata is the initial block of `Column: value` lines after the H1.
             const heading = /^\s*# [^\n]+\n\s*\n/.exec(note.markdown);
             const offset = heading?.[0].length ?? 0;
             const lines = note.markdown.slice(offset).split('\n');

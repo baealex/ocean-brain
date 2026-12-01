@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { normalizeIntegrationAppLocation, resolveIntegrationAppSource } from './integration-app-bridge';
 
 describe('integration app bridge locations', () => {

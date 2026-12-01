@@ -36,28 +36,20 @@ export const moveWorkspace = (workspaces: Workspace[], activeId: string, overId:
     return next;
 };
 
-/**
- * Switching scope keeps the page the user is on. Notes and settings belong to one workspace,
- * so from there the switch lands on the note list instead.
- */
 const scopeLink = (staysOnPage: boolean, workspaceId?: string) =>
     staysOnPage
         ? ({
               to: '.',
-              // Paging and workspace fields do not carry over to another scope.
               search: (prev: Record<string, unknown>) => ({
                   ...prev,
                   workspace: workspaceId,
                   page: undefined,
                   fields: undefined,
               }),
-              // Compare the cleared keys too; otherwise the All workspaces link matches every scope.
               activeOptions: { explicitUndefined: true },
           } as const)
         : ({ to: HOME_ROUTE, search: { ...validateHomeSearch({}), workspace: workspaceId } } as const);
 
-// The router marks a link to the current location as the page; use the same token whenever the row is the scope
-// of the page being shown, and a plain current marker when the row leads back to the list from a note or settings.
 const currentMarker = (isCurrent: boolean, staysOnPage: boolean) =>
     isCurrent ? (staysOnPage ? 'page' : 'true') : undefined;
 

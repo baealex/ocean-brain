@@ -1,4 +1,3 @@
-/** Browser and Node share these transforms. File I/O, zip decoding and persistence live at the edges. */
 export interface ImportFile {
     path: string;
     text?: string;

@@ -14,7 +14,6 @@ async function decodeEntry(path: string, bytes: Uint8Array): Promise<ImportFile>
         : { path, bytes };
 }
 
-/** Decode UTF-8 names with JSZip and remove a shared selected-directory wrapper. */
 export async function readImportFiles(selected: File[]): Promise<ImportFile[]> {
     const result: ImportFile[] = [];
     let total = 0;
@@ -42,7 +41,6 @@ export async function readImportFiles(selected: File[]): Promise<ImportFile[]> {
                 path: `${folder}${(entry as typeof entry & { unsafeOriginalName?: string }).unsafeOriginalName ?? entry.name}`,
             }));
         const isPart = (path: string) => /\.zip$/i.test(path) && !hidden(path);
-        // Notion's download holds only `Export-…-Part-N.zip` archives; zips stored beside notes stay attachments.
         const parts =
             openParts &&
             entries.some(({ path }) => isPart(path)) &&
@@ -72,7 +70,6 @@ export function imageDataUrl(bytes: Uint8Array, contentType: string) {
     return `data:${contentType};base64,${btoa(chunks.join(''))}`;
 }
 
-/** Stay below Fastify's 1 MiB limit using actual UTF-8 JSON size, including Korean text. */
 export function splitImportBatches<T>(
     items: T[],
     maxCount: number,

@@ -1,4 +1,3 @@
-// Backward-compatible internal names for the legacy MCP routes.
 export {
     createAppendNoteMarkdownHandler as createMcpAppendNoteMarkdownHandler,
     createCreateNoteHandler as createMcpCreateNoteHandler,

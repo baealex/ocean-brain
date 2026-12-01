@@ -53,7 +53,6 @@ const toConnection = (
         : null,
 });
 
-// Never return credential hashes through management APIs.
 const credentialSummary = { select: { id: true, createdAt: true, lastUsedAt: true, statusReport: true } } as const;
 
 const parseConnectionProxyUrl = (manifest: ReturnType<typeof parseManifest>, value: unknown) => {
@@ -91,7 +90,6 @@ export const createIntegrationService = (db: PrismaClient = models) => {
                         manifest: JSON.stringify(integration.manifest),
                         grantedPermissions: JSON.stringify(integration.manifest.permissions),
                     },
-                    // Keep the owner's grants, enabled state and credentials on upgrade.
                     update: {},
                 });
             }
@@ -265,7 +263,6 @@ export const createIntegrationService = (db: PrismaClient = models) => {
             });
             if (!credential?.connection.enabled) return null;
             const connection = credential.connection;
-            // Match the presented hash again: a concurrent revoke/rotation must not revive it.
             const touched = await db.integrationCredential.updateMany({
                 where: { connectionId: connection.id, tokenHash },
                 data: { lastUsedAt: new Date() },

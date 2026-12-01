@@ -95,7 +95,6 @@ export function NoteContent({ id, onCreated }: NoteContentProps) {
     const { onCreate, onDelete, deleteWarningDialog } = useNoteMutate();
     const { document, editor, save, recovery, externalChange, properties, exportDocument, snapshots } = session;
     const { noteId } = document;
-    // Serialized note writes allow property edits during autosave.
     const isPropertyEditingLocked = isReadOnly || save.status === 'conflict' || save.status === 'error';
     const titleRef = document.titleRef;
     const hasProperties = Boolean(document.properties?.length);
@@ -103,12 +102,10 @@ export function NoteContent({ id, onCreated }: NoteContentProps) {
     const [propertyAddRequest, setPropertyAddRequest] = useState(0);
     const [reminderAddRequest, setReminderAddRequest] = useState(0);
 
-    // Keep the panel once shown, so removing the last property does not pull the body up.
     if (hasProperties && !isPropertiesPanelOpen) {
         setIsPropertiesPanelOpen(true);
     }
 
-    // A note opened without a title (such as a fresh capture) starts typing in the title.
     useEffect(() => {
         if (isReadOnly || block || titleRef.current?.value) {
             return;
@@ -286,7 +283,6 @@ const createContentKey = (id: string) => (id === NEW_NOTE_ID ? `${NEW_NOTE_ID}-$
 export default function Note() {
     const { id } = Route.useParams();
     const navigate = Route.useNavigate();
-    // Keep the editor mounted when a new note's URL switches to its created id.
     const [content, setContent] = useState(() => ({
         key: createContentKey(id),
         id,

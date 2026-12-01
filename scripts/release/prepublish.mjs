@@ -23,7 +23,6 @@ function copyArtifacts() {
     const cliServerDir = path.join(cliDir, 'server');
     rmSync(cliServerDir, { recursive: true, force: true });
 
-    // server dist
     mkdirSync(path.join(cliServerDir, 'dist'), { recursive: true });
     cpSync(
         path.join(rootDir, 'packages', 'server', 'dist'),
@@ -31,7 +30,6 @@ function copyArtifacts() {
         { recursive: true }
     );
 
-    // prisma schema + migrations
     mkdirSync(path.join(cliServerDir, 'prisma'), { recursive: true });
     cpSync(
         path.join(rootDir, 'packages', 'server', 'prisma', 'schema.prisma'),
@@ -43,7 +41,6 @@ function copyArtifacts() {
         { recursive: true }
     );
 
-    // client dist
     mkdirSync(path.join(cliServerDir, 'client', 'dist'), { recursive: true });
     cpSync(
         path.join(rootDir, 'packages', 'client', 'dist'),

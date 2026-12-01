@@ -135,7 +135,6 @@ export interface ViewNotesRouteSearch extends PaginationRouteSearch {
 }
 
 export interface ViewsRouteSearch {
-    // Clear legacy keys when the router merges validated search with the old URL.
     tab?: never;
     sectionId?: never;
     group?: string;

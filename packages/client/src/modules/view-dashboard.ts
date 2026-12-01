@@ -155,7 +155,6 @@ export const moveViewInWorkspace = (
     return adjacentViewId ? reorderViewsInWorkspace(workspace, groupId, viewId, adjacentViewId) : workspace;
 };
 
-// Saved filters may omit the @ prefix present on note tags.
 export const formatViewTagFilterName = (tagName: string) => {
     const trimmedTagName = tagName.trim();
     return trimmedTagName.startsWith('@') ? trimmedTagName : `@${trimmedTagName}`;

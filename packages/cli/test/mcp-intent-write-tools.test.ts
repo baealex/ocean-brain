@@ -50,7 +50,6 @@ const parseToolText = (result: Awaited<ReturnType<RegisteredTool['handler']>>) =
 
 describe('registerIntentWriteTools', () => {
     test('forwards writes without auto-fetching a fresh baseline', async () => {
-        // Arrange
         const { registeredTools, server } = createFakeMcpServer();
         const requests: Array<{ pathName: string; body: Record<string, unknown> }> = [];
         registerIntentWriteTools(server, {
@@ -76,7 +75,6 @@ describe('registerIntentWriteTools', () => {
         });
         const handler = registeredTools.get(TOOL_NAMES.patchNoteMarkdown)?.handler;
 
-        // Act
         assert.ok(handler);
         const result = await handler({
             id: '7',
@@ -92,7 +90,6 @@ describe('registerIntentWriteTools', () => {
         });
         const parsedResult = parseToolText(result);
 
-        // Assert
         assert.deepEqual(requests, [
             {
                 pathName: '/api/integrations/v1/notes/patch-markdown',
@@ -114,7 +111,6 @@ describe('registerIntentWriteTools', () => {
     });
 
     test('forwards a markdown hash baseline when provided', async () => {
-        // Arrange
         const { registeredTools, server } = createFakeMcpServer();
         registerIntentWriteTools(server, {
             jsonRequest: async (_serverUrl, _token, _pathName, body) => {
@@ -140,7 +136,6 @@ describe('registerIntentWriteTools', () => {
         });
         const handler = registeredTools.get(TOOL_NAMES.appendNoteMarkdown)?.handler;
 
-        // Act
         assert.ok(handler);
         await handler({
             id: '7',
@@ -149,11 +144,9 @@ describe('registerIntentWriteTools', () => {
             insertion: 'Related: [[Design Editor]]'
         });
 
-        // Assert
     });
 
     test('applies append directly with explicit append defaults', async () => {
-        // Arrange
         const { registeredTools, server } = createFakeMcpServer();
         const requests: Array<Record<string, unknown>> = [];
 
@@ -176,7 +169,6 @@ describe('registerIntentWriteTools', () => {
         });
         const handler = registeredTools.get(TOOL_NAMES.appendNoteMarkdown)?.handler;
 
-        // Act
         assert.ok(handler);
         const result = parseToolText(await handler({
             id: '7',
@@ -186,7 +178,6 @@ describe('registerIntentWriteTools', () => {
             separator: '\n\n'
         }));
 
-        // Assert
         assert.equal(result.status, 'applied');
         assert.deepEqual(requests, [{
             id: '7',
@@ -198,7 +189,6 @@ describe('registerIntentWriteTools', () => {
     });
 
     test('forwards metadata and full replacement writes through their existing endpoints', async () => {
-        // Arrange
         const { registeredTools, server } = createFakeMcpServer();
         const tokenRequests: Array<{ token: string | undefined; toolName: string }> = [];
         const requests: Array<{
@@ -224,7 +214,6 @@ describe('registerIntentWriteTools', () => {
         const metadataHandler = registeredTools.get(TOOL_NAMES.updateNoteMetadata)?.handler;
         const replaceHandler = registeredTools.get(TOOL_NAMES.replaceNoteMarkdown)?.handler;
 
-        // Act
         assert.ok(metadataHandler);
         assert.ok(replaceHandler);
         const metadataResult = parseToolText(await metadataHandler({
@@ -245,7 +234,6 @@ describe('registerIntentWriteTools', () => {
             policy: { preserveTags: true }
         }));
 
-        // Assert
         assert.deepEqual(tokenRequests, [
             { token: 'read-token', toolName: TOOL_NAMES.updateNoteMetadata },
             { token: 'read-token', toolName: TOOL_NAMES.replaceNoteMarkdown }
@@ -284,7 +272,6 @@ describe('registerIntentWriteTools', () => {
     });
 
     test('describes write tools by edit unit instead of confirmation flow', () => {
-        // Arrange
         const { registeredTools, server } = createFakeMcpServer();
 
         registerIntentWriteTools(server, {
@@ -295,7 +282,6 @@ describe('registerIntentWriteTools', () => {
             tools: TOOL_NAMES
         });
 
-        // Assert
         assert.match(registeredTools.get(TOOL_NAMES.replaceNoteMarkdown)?.description ?? '', /cat new\.md > note\.md/);
         assert.match(registeredTools.get(TOOL_NAMES.patchNoteMarkdown)?.description ?? '', /`rg`/);
         assert.match(registeredTools.get(TOOL_NAMES.appendNoteMarkdown)?.description ?? '', /cat addition\.md >> note\.md/);
@@ -305,7 +291,6 @@ describe('registerIntentWriteTools', () => {
     });
 
     test('does not expose confirmation fields in public write tool schemas', () => {
-        // Arrange
         const { registeredTools, server } = createFakeMcpServer();
 
         registerIntentWriteTools(server, {
@@ -316,7 +301,6 @@ describe('registerIntentWriteTools', () => {
             tools: TOOL_NAMES
         });
 
-        // Assert
         for (const [name, tool] of registeredTools) {
             assert.equal(tool.schema.operationId, undefined, `${name} should not expose operationId`);
             assert.equal(tool.schema.confirmToken, undefined, `${name} should not expose confirmToken`);
@@ -339,32 +323,25 @@ describe('metadataPropertyPatchSchema', () => {
     });
 
     test('accepts concise set and delete patches', () => {
-        // Arrange
         const patch = {
             set: [{ key: 'state', value: 'todo' }],
             deleteKeys: ['project']
         };
 
-        // Act
         const result = metadataPropertyPatchSchema.safeParse(patch);
 
-        // Assert
         assert.equal(result.success, true);
     });
 
     test('rejects empty patches', () => {
-        // Arrange
         const patch = {};
 
-        // Act
         const result = metadataPropertyPatchSchema.safeParse(patch);
 
-        // Assert
         assert.equal(result.success, false);
     });
 
     test('rejects duplicate normalized set keys', () => {
-        // Arrange
         const patch = {
             set: [
                 { key: 'state', value: 'todo' },
@@ -372,42 +349,33 @@ describe('metadataPropertyPatchSchema', () => {
             ]
         };
 
-        // Act
         const result = metadataPropertyPatchSchema.safeParse(patch);
 
-        // Assert
         assert.equal(result.success, false);
     });
 
     test('rejects duplicate normalized delete keys', () => {
-        // Arrange
         const patch = {
             deleteKeys: ['state', ' State ']
         };
 
-        // Act
         const result = metadataPropertyPatchSchema.safeParse(patch);
 
-        // Assert
         assert.equal(result.success, false);
     });
 
     test('rejects setting and deleting the same key', () => {
-        // Arrange
         const patch = {
             set: [{ key: 'state', value: 'todo' }],
             deleteKeys: ['state']
         };
 
-        // Act
         const result = metadataPropertyPatchSchema.safeParse(patch);
 
-        // Assert
         assert.equal(result.success, false);
     });
 
     test('accepts 50 property edits and rejects 51 set or delete entries', () => {
-        // Arrange
         const atLimit = 50;
         const overLimit = 51;
         const boundarySetPatch = {
@@ -429,13 +397,11 @@ describe('metadataPropertyPatchSchema', () => {
             deleteKeys: Array.from({ length: overLimit }, (_, index) => `field-${index}`)
         };
 
-        // Act
         const boundarySetResult = metadataPropertyPatchSchema.safeParse(boundarySetPatch);
         const boundaryDeleteResult = metadataPropertyPatchSchema.safeParse(boundaryDeletePatch);
         const setResult = metadataPropertyPatchSchema.safeParse(setPatch);
         const deleteResult = metadataPropertyPatchSchema.safeParse(deletePatch);
 
-        // Assert
         assert.equal(boundarySetResult.success, true);
         assert.equal(boundaryDeleteResult.success, true);
         assert.equal(setResult.success, false);

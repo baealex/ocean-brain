@@ -1,5 +1,3 @@
-// @vitest-environment node
-
 import { readFileSync } from 'node:fs';
 import { cleanHTMLToMarkdown } from '@blocknote/core';
 import { describe, expect, it, vi } from 'vitest';

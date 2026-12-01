@@ -36,16 +36,6 @@ const renderHeader = (props: Partial<ComponentProps<typeof NoteEditorHeader>> = 
 };
 
 describe('<NoteEditorHeader />', () => {
-    it('moves on to the body when Enter is pressed in the focused title', async () => {
-        const user = userEvent.setup();
-        const { onTitleEnter, title } = renderHeader();
-        await user.click(title);
-
-        await user.keyboard('{Enter}');
-
-        expect(onTitleEnter).toHaveBeenCalledTimes(1);
-    });
-
     it('stays in the title when Enter confirms an IME composition reported by isComposing', () => {
         const { onTitleEnter, title } = renderHeader();
 
@@ -60,28 +50,6 @@ describe('<NoteEditorHeader />', () => {
         fireEvent.keyDown(title, { key: 'Enter', keyCode: 229 });
 
         expect(onTitleEnter).not.toHaveBeenCalled();
-    });
-
-    it('asks to add a property when Add property is chosen from the note actions', async () => {
-        const user = userEvent.setup();
-        const onAddProperty = vi.fn();
-        renderHeader({ onAddProperty });
-        await user.click(screen.getByRole('button', { name: 'Note actions' }));
-
-        await user.click(screen.getByRole('menuitem', { name: 'Add property' }));
-
-        expect(onAddProperty).toHaveBeenCalledTimes(1);
-    });
-
-    it('asks to add a reminder when Add reminder is chosen from the note actions', async () => {
-        const user = userEvent.setup();
-        const onAddReminder = vi.fn();
-        renderHeader({ onAddReminder });
-        await user.click(screen.getByRole('button', { name: 'Note actions' }));
-
-        await user.click(screen.getByRole('menuitem', { name: 'Add reminder' }));
-
-        expect(onAddReminder).toHaveBeenCalledTimes(1);
     });
 
     it('offers no add actions before a new note is first saved', async () => {

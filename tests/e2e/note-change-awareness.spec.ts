@@ -141,78 +141,84 @@ test('MCP changes appear in place without saving decorations or moving the readi
     expect(errors).toEqual([]);
 });
 
-for (const colorScheme of ['light', 'dark'] as const) {
-    test(`highlights rich blocks without marking unchanged nested text in ${colorScheme} mode`, async ({ page }) => {
-        await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
-        const original = [
-            '# Old heading',
-            '> Old quote',
-            'Old paragraph with **bold text**.',
-            '- Old bullet\n  - Unchanged child',
-            '- [ ] Old task',
-            '1. Old numbered item',
-            'Unchanged ending.',
-        ].join('\n\n');
-        const { note, headers, editor } = await openMcpNote(page, original);
-        const updated = await page.request.post('/api/mcp/notes/replace-markdown', {
-            headers,
-            data: {
-                id: note.id,
-                expectedUpdatedAt: note.updatedAt,
-                intent: 'Revise rich blocks',
-                replacement: original.replaceAll('Old', 'Updated').replace('- [ ]', '- [x]'),
-            },
-        });
-        expect(updated.ok()).toBeTruthy();
+test('highlights changed rich blocks in light and dark modes with reduced motion', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+    const original = [
+        '# Old heading',
+        '> Old quote',
+        'Old paragraph with **bold text**.',
+        '- Old bullet\n  - Unchanged child',
+        '- [ ] Old task',
+        '1. Old numbered item',
+        'Unchanged ending.',
+    ].join('\n\n');
+    const { note, headers, editor } = await openMcpNote(page, original);
+    const updated = await page.request.post('/api/mcp/notes/replace-markdown', {
+        headers,
+        data: {
+            id: note.id,
+            expectedUpdatedAt: note.updatedAt,
+            intent: 'Revise rich blocks',
+            replacement: original.replaceAll('Old', 'Updated').replace('- [ ]', '- [x]'),
+        },
+    });
+    expect(updated.ok()).toBeTruthy();
 
-        await expect(editor.locator('[data-external-change]')).toHaveCount(6);
-        for (const text of [
-            'Updated heading',
-            'Updated quote',
-            'Updated paragraph with ',
-            'Updated bullet',
-            'Updated task',
-            'Updated numbered item',
-        ]) {
+    await expect(editor.locator('[data-external-change]')).toHaveCount(6);
+    const editedText = [
+        'Updated heading',
+        'Updated quote',
+        'Updated paragraph with ',
+        'Updated bullet',
+        'Updated task',
+        'Updated numbered item',
+    ];
+    for (const colorScheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme });
+        await expect(page.locator('html')).toHaveClass(new RegExp(colorScheme));
+        for (const text of editedText) {
             const mark = editor.locator('.note-change-text').filter({ hasText: text });
             await expect(mark).toBeVisible();
             await expect(mark).toHaveCSS('animation-name', 'none');
             await expect(mark).not.toHaveCSS('background-image', 'none');
         }
-        await expect(editor.getByText('Unchanged child', { exact: true })).toBeVisible();
-        await expect(editor.locator('.note-change-text').filter({ hasText: 'Unchanged child' })).toHaveCount(0);
-        await expect(editor.locator('.note-change-text').filter({ hasText: 'Unchanged ending.' })).toHaveCount(0);
-        await expect(editor.locator('.note-change-review').locator('xpath=following-sibling::*[1]')).toContainText(
-            'Unchanged ending.',
-        );
         await page.screenshot({ path: test.info().outputPath(`rich-changes-${colorScheme}.png`), fullPage: true });
-        const done = editor.getByRole('button', { name: 'Done reviewing' });
-        await done.focus();
-        await page.keyboard.press('Enter');
-        await expect(editor.locator('.note-change-text')).toHaveCount(0);
+    }
+    await expect(editor.getByText('Unchanged child', { exact: true })).toBeVisible();
+    await expect(editor.locator('.note-change-text').filter({ hasText: 'Unchanged child' })).toHaveCount(0);
+    await expect(editor.locator('.note-change-text').filter({ hasText: 'Unchanged ending.' })).toHaveCount(0);
+    await expect(editor.locator('.note-change-review').locator('xpath=following-sibling::*[1]')).toContainText(
+        'Unchanged ending.',
+    );
+    const done = editor.getByRole('button', { name: 'Done reviewing' });
+    await done.focus();
+    await page.keyboard.press('Enter');
+    await expect(editor.locator('.note-change-text')).toHaveCount(0);
+});
+
+test('excludes review decorations from plain document downloads', async ({ page }) => {
+    const { note, headers, editor } = await openMcpNote(page, 'Original paragraph.');
+    const updated = await page.request.post('/api/mcp/notes/replace-markdown', {
+        headers,
+        data: {
+            id: note.id,
+            expectedUpdatedAt: note.updatedAt,
+            intent: 'Revise paragraph',
+            replacement: 'Updated paragraph.',
+        },
     });
-}
+    expect(updated.ok()).toBeTruthy();
+    await expect(editor.getByRole('button', { name: 'Done reviewing' })).toBeVisible();
 
-for (const format of ['html', 'md'] as const) {
-    test(`excludes review decorations from ${format} downloads`, async ({ page }) => {
-        const { note, headers, editor } = await openMcpNote(page, 'Original paragraph.');
-        const updated = await page.request.post('/api/mcp/notes/replace-markdown', {
-            headers,
-            data: {
-                id: note.id,
-                expectedUpdatedAt: note.updatedAt,
-                intent: 'Revise paragraph',
-                replacement: 'Updated paragraph.',
-            },
-        });
-        expect(updated.ok()).toBeTruthy();
-        await expect(editor.getByRole('button', { name: 'Done reviewing' })).toBeVisible();
-
+    for (const format of ['html', 'md'] as const) {
         await page.getByRole('button', { name: 'Note actions' }).click();
         await page.getByRole('menuitem', { name: 'Download document' }).click();
         await page.getByRole('radio', { name: `.${format}`, exact: true }).check();
-        await page.getByText('Include local image assets', { exact: true }).click();
-        await expect(page.getByRole('checkbox', { name: 'Include local image assets', exact: true })).not.toBeChecked();
+        const includeAssets = page.getByRole('checkbox', { name: 'Include local image assets' });
+        if (await includeAssets.isChecked()) {
+            await page.getByText('Include local image assets', { exact: true }).click();
+        }
+        await expect(includeAssets).not.toBeChecked();
         const downloadPromise = page.waitForEvent('download');
         await page.getByRole('button', { name: `Download .${format}`, exact: true }).click();
         const download = await downloadPromise;
@@ -223,5 +229,5 @@ for (const format of ['html', 'md'] as const) {
         expect(exported).toContain('Updated paragraph.');
         expect(exported).not.toMatch(/AI changes|Done reviewing|note-change-|data-external-change/);
         await expect(editor.getByRole('button', { name: 'Done reviewing' })).toBeVisible();
-    });
-}
+    }
+});

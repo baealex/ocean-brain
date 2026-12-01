@@ -1,29 +1,6 @@
 import { expect, test } from './fixtures';
 import { collectRuntimeErrors } from './helpers/runtime-errors';
 
-test('pressing Enter in the title of a new note moves typing into the body', async ({ page }) => {
-    const runtimeErrors = collectRuntimeErrors(page);
-    const noteTitle = 'Keyboard capture journal';
-    const bodyText = 'amber harbor signal';
-    const titleInput = page.getByRole('textbox', { name: 'Note title' });
-    const editor = page.locator('.bn-editor[contenteditable="true"]');
-    await page.goto('/');
-    await page.getByLabel('Password').fill('e2e-password');
-    await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page).toHaveURL((url) => url.pathname === '/');
-    await page.getByRole('button', { name: /Open a new note/ }).click();
-    await expect(titleInput).toBeFocused();
-    await page.keyboard.type(noteTitle);
-
-    await page.keyboard.press('Enter');
-    await expect(editor).toBeFocused();
-    await page.keyboard.type(bodyText);
-
-    await expect(titleInput).toHaveValue(noteTitle);
-    await expect(editor).toContainText(bodyText);
-    expect(runtimeErrors).toEqual([]);
-});
-
 test('users can capture, save, find, and reopen a note', async ({ page }) => {
     const runtimeErrors = collectRuntimeErrors(page);
 
@@ -39,8 +16,10 @@ test('users can capture, save, find, and reopen a note', async ({ page }) => {
     const titleInput = page.getByRole('textbox', { name: 'Note title' });
     const editor = page.locator('.bn-editor[contenteditable="true"]');
 
+    await expect(titleInput).toBeFocused();
     await titleInput.fill(noteTitle);
-    await editor.click();
+    await titleInput.press('Enter');
+    await expect(editor).toBeFocused();
     await page.keyboard.type(searchablePhrase);
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('Saved');
@@ -61,5 +40,13 @@ test('users can capture, save, find, and reopen a note', async ({ page }) => {
     await expect(page).toHaveURL((url) => url.pathname === notePath);
     await expect(titleInput).toHaveValue(noteTitle);
     await expect(editor).toContainText(searchablePhrase);
+    await page.goto(notePath);
+    await expect(titleInput).toHaveValue(noteTitle);
+    await expect(editor).toContainText(searchablePhrase);
+
+    await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Notes' }).click();
+    const results = page.getByRole('region', { name: 'Note results' });
+    await expect(results.getByRole('link', { name: noteTitle, exact: true })).toBeVisible();
+    await expect(results.getByText(searchablePhrase, { exact: true })).toBeVisible();
     expect(runtimeErrors).toEqual([]);
 });

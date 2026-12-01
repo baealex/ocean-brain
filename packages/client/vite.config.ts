@@ -105,16 +105,25 @@ export default defineConfig({
     test: {
         globals: true,
         pool: 'threads',
-        setupFiles: './src/test/setup.ts',
         css: true,
         projects: [
             {
                 extends: true,
-                test: { name: 'node', environment: 'node', include: nodeTestFiles },
+                test: {
+                    name: 'node',
+                    environment: 'node',
+                    include: nodeTestFiles,
+                    setupFiles: './src/test/setup-test-state.ts',
+                },
             },
             {
                 extends: true,
-                test: { name: 'jsdom', environment: 'jsdom', exclude: [...configDefaults.exclude, ...nodeTestFiles] },
+                test: {
+                    name: 'jsdom',
+                    environment: 'jsdom',
+                    exclude: [...configDefaults.exclude, ...nodeTestFiles],
+                    setupFiles: './src/test/setup.ts',
+                },
             },
         ],
         coverage: {

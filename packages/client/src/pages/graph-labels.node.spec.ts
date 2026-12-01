@@ -9,6 +9,7 @@ import {
     getGraphAreaName,
     getGraphNodeFocusState,
     getGraphNodeLabelText,
+    isGraphAreaHubLabel,
     layoutGraphAreaLabels,
     shouldShowGraphNodeLabel,
 } from './graph-labels';
@@ -53,6 +54,18 @@ describe('screen-space area label layout', () => {
         ]) {
             expect(layoutGraphAreaLabels({ ...viewport, labels }).map((item) => item.id)).toEqual(['large']);
         }
+    });
+
+    it('places a shared hub title beside the hub and falls back above the halo if crowded', () => {
+        const hub = label({ anchor: { left: 160, top: 190, right: 180, bottom: 210 } });
+        const beside = layoutGraphAreaLabels({ ...viewport, labels: [hub] });
+        expect(beside[0].bounds.top).toBe(216);
+        const crowded = layoutGraphAreaLabels({
+            ...viewport,
+            labels: [hub],
+            nodes: [{ left: 100, top: 170, right: 240, bottom: 250 }],
+        });
+        expect(crowded[0].bounds.bottom).toBe(hub.area.top - 6);
     });
 
     it('gives a selected smaller area priority and leaves a gap above its nodes', () => {
@@ -118,7 +131,7 @@ describe('screen-space area label layout', () => {
 
 describe('graph zoom labels', () => {
     it.each([
-        { note: 'an area hub', node: { isClusterHub: true }, globalScale: 1, expected: false },
+        { note: 'an area hub', node: { isClusterHub: true }, globalScale: 0.3, expected: true },
         { note: 'an area hub', node: { isClusterHub: true }, globalScale: 2, expected: true },
         { note: 'a well-linked note', node: { connections: 9 }, globalScale: 2, expected: false },
         { note: 'a well-linked note', node: { connections: 9 }, globalScale: 3.5, expected: true },
@@ -131,11 +144,22 @@ describe('graph zoom labels', () => {
     });
 
     it.each([
+        { state: 'in the focused area', options: { isInFocusedArea: true } },
         { state: 'selected', options: { isSelected: true } },
         { state: 'hovered', options: { isHovered: true } },
         { state: 'directly connected to the selection', options: { isConnected: true } },
     ])('labels a $state note even when zoomed out', ({ options }) => {
         expect(shouldShowGraphNodeLabel(createNode(), { globalScale: 0.5, ...options })).toBe(true);
+    });
+
+    it('shares the area label with its hub only when their full normalized titles match', () => {
+        const hub = createNode({ title: ' 가계부 — 11월 ', isClusterHub: true });
+        expect(isGraphAreaHubLabel(hub, { label: '가계부 — 11월' })).toBe(true);
+        expect(isGraphAreaHubLabel(hub, { label: 'Personal finances' })).toBe(false);
+        expect(isGraphAreaHubLabel({ ...hub, isClusterHub: false }, { label: hub.title })).toBe(false);
+        expect(isGraphAreaHubLabel({ ...hub, title: '' }, { label: ' ' })).toBe(true);
+        const prefix = '같은 제목'.repeat(10);
+        expect(isGraphAreaHubLabel({ ...hub, title: `${prefix} 하나` }, { label: `${prefix} 둘` })).toBe(false);
     });
 
     it('shortens long canvas labels without breaking unicode characters', () => {

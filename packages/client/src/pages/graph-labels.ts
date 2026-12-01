@@ -8,6 +8,7 @@ interface GraphNodeLabelVisibilityOptions {
     isConnected?: boolean;
     isHovered?: boolean;
     isSelected?: boolean;
+    isInFocusedArea?: boolean;
 }
 
 interface GraphNodeLabelTextOptions {
@@ -35,6 +36,7 @@ export interface GraphAreaLabel {
     width: number;
     height: number;
     area: GraphLabelBounds;
+    anchor?: GraphLabelBounds;
     noteCount: number;
     isSelected: boolean;
 }
@@ -69,7 +71,16 @@ export function layoutGraphAreaLabels({ labels, width, height, obstacles, nodes 
             width - margin,
         );
         const above = label.area.top - gap - label.height;
-        const candidates = [{ x: center - labelWidth / 2, y: above }];
+        const anchorCenter = label.anchor
+            ? clampGraphLabelCenter((label.anchor.left + label.anchor.right) / 2, labelWidth, margin, width - margin)
+            : center;
+        const candidates = label.anchor
+            ? [
+                  { x: anchorCenter - labelWidth / 2, y: label.anchor.bottom + gap },
+                  { x: anchorCenter - labelWidth / 2, y: label.anchor.top - gap - label.height },
+                  { x: center - labelWidth / 2, y: above },
+              ]
+            : [{ x: center - labelWidth / 2, y: above }];
 
         for (const obstacle of obstacles) {
             if (
@@ -132,14 +143,20 @@ export function layoutGraphAreaLabels({ labels, width, height, obstacles, nodes 
 
 export function shouldShowGraphNodeLabel(
     node: GraphVisualNode,
-    { globalScale, isConnected = false, isHovered = false, isSelected = false }: GraphNodeLabelVisibilityOptions,
+    {
+        globalScale,
+        isConnected = false,
+        isHovered = false,
+        isSelected = false,
+        isInFocusedArea = false,
+    }: GraphNodeLabelVisibilityOptions,
 ) {
-    if (isSelected || isHovered || isConnected) {
+    if (isSelected || isHovered || isConnected || isInFocusedArea) {
         return true;
     }
 
     if (node.isClusterHub) {
-        return globalScale >= 1.6;
+        return true;
     }
 
     if (globalScale >= 4.2) {
@@ -151,6 +168,13 @@ export function shouldShowGraphNodeLabel(
     }
 
     return globalScale >= 2.4 && node.connections >= 8;
+}
+
+export function isGraphAreaHubLabel(
+    node: Pick<GraphVisualNode, 'isClusterHub' | 'title'>,
+    cluster: Pick<GraphCluster, 'label'>,
+) {
+    return node.isClusterHub && (node.title.trim() || 'Untitled') === (cluster.label.trim() || 'Untitled');
 }
 
 export function getGraphNodeFocusState(

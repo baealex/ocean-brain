@@ -1,54 +1,73 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { createTestQueryClient } from '~/test/test-utils';
 import Graph from './Graph';
+import type { GraphVisualNode } from './graph-data';
+import { getGraphAreaShape } from './graph-fit';
 
 const routeState = vi.hoisted(() => ({
     navigate: vi.fn(),
     search: {} as { selected?: string },
+    listeners: new Set<() => void>(),
+    subscribe: (listener: () => void) => {
+        routeState.listeners.add(listener);
+        return () => routeState.listeners.delete(listener);
+    },
 }));
 
 const apiMocks = vi.hoisted(() => ({
     fetchNoteGraph: vi.fn(),
 }));
 
+interface CanvasContract {
+    graphData?: {
+        nodes: GraphVisualNode[];
+        clusters: Array<{ id: string; label: string; hubNodeId: string; x: number; y: number }>;
+    };
+    enableZoomInteraction?: (event: MouseEvent) => boolean;
+    onNodeClick?: (node: { id: string }) => void;
+    onBackgroundClick?: (event: MouseEvent) => void;
+    onRenderFramePost?: (ctx: CanvasRenderingContext2D, scale: number) => void;
+    nodePointerAreaPaint?: (node: GraphVisualNode, color: string, ctx: CanvasRenderingContext2D, scale: number) => void;
+}
+
 const forceGraphState = vi.hoisted(() => ({
-    props: null as null | {
-        graphData?: { nodes: Array<{ id: string }> };
-        enableZoomInteraction?: (event: MouseEvent) => boolean;
-        onNodeClick?: (node: { id: string }) => void;
-    },
+    props: null as CanvasContract | null,
     d3Force: vi.fn(),
     d3ReheatSimulation: vi.fn(),
     centerAt: vi.fn(),
     zoom: vi.fn(),
     zoomToFit: vi.fn(),
+    screen2GraphCoords: vi.fn(),
 }));
 
-vi.mock('@tanstack/react-router', () => ({
-    getRouteApi: () => ({
-        useNavigate: () => routeState.navigate,
-        useSearch: () => routeState.search,
-    }),
-    Link: ({
-        children,
-        params,
-        search: _search,
-        to,
-        ...props
-    }: {
-        children: React.ReactNode;
-        params?: { id?: string };
-        search?: unknown;
-        to?: string;
-    }) => (
-        <a href={params?.id ? `/${params.id}` : to} {...props}>
-            {children}
-        </a>
-    ),
-}));
+vi.mock('@tanstack/react-router', async () => {
+    const React = await vi.importActual<typeof import('react')>('react');
+    return {
+        getRouteApi: () => ({
+            useNavigate: () => routeState.navigate,
+            useSearch: () => React.useSyncExternalStore(routeState.subscribe, () => routeState.search),
+        }),
+        Link: ({
+            children,
+            params,
+            search: _search,
+            to,
+            ...props
+        }: {
+            children: React.ReactNode;
+            params?: { id?: string };
+            search?: unknown;
+            to?: string;
+        }) => (
+            <a href={params?.id ? `/${params.id}` : to} {...props}>
+                {children}
+            </a>
+        ),
+    };
+});
 
 vi.mock('~/apis/note.api', () => apiMocks);
 
@@ -56,27 +75,19 @@ vi.mock('react-force-graph-2d', async () => {
     const React = await vi.importActual<typeof import('react')>('react');
 
     return {
-        default: React.forwardRef(
-            (
-                props: {
-                    graphData?: { nodes: Array<{ id: string }> };
-                    enableZoomInteraction?: (event: MouseEvent) => boolean;
-                    onNodeClick?: (node: { id: string }) => void;
-                },
-                ref,
-            ) => {
-                forceGraphState.props = props;
-                React.useImperativeHandle(ref, () => ({
-                    d3Force: forceGraphState.d3Force,
-                    d3ReheatSimulation: forceGraphState.d3ReheatSimulation,
-                    centerAt: forceGraphState.centerAt,
-                    zoom: forceGraphState.zoom,
-                    zoomToFit: forceGraphState.zoomToFit,
-                }));
+        default: React.forwardRef((props: CanvasContract, ref) => {
+            forceGraphState.props = props;
+            React.useImperativeHandle(ref, () => ({
+                d3Force: forceGraphState.d3Force,
+                d3ReheatSimulation: forceGraphState.d3ReheatSimulation,
+                centerAt: forceGraphState.centerAt,
+                zoom: forceGraphState.zoom,
+                zoomToFit: forceGraphState.zoomToFit,
+                screen2GraphCoords: forceGraphState.screen2GraphCoords,
+            }));
 
-                return <div data-testid="force-graph" />;
-            },
-        ),
+            return <div data-testid="force-graph" />;
+        }),
     };
 });
 
@@ -157,15 +168,41 @@ const renderGraph = () => {
     );
 };
 
+function mockGraphGeometry() {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+        const rect = this.classList.contains('graph-note-panel')
+            ? { x: 16, y: 16, width: 280, height: 300 }
+            : this.getAttribute('aria-label') === 'Graph zoom'
+              ? { x: 846, y: 482, width: 42, height: 106 }
+              : { x: 0, y: 0, width: 900, height: 600 };
+        return {
+            ...rect,
+            left: rect.x,
+            top: rect.y,
+            right: rect.x + rect.width,
+            bottom: rect.y + rect.height,
+            toJSON: () => rect,
+        };
+    });
+}
+
 describe('<Graph />', () => {
     beforeEach(() => {
-        routeState.navigate.mockReset();
+        routeState.navigate
+            .mockReset()
+            .mockImplementation((options: { search?: (previous: { selected?: string }) => { selected?: string } }) => {
+                if (options.search) {
+                    routeState.search = options.search(routeState.search);
+                    for (const listener of routeState.listeners) listener();
+                }
+            });
         routeState.search = {};
         forceGraphState.props = null;
         forceGraphState.d3Force.mockReset();
         forceGraphState.d3ReheatSimulation.mockReset();
         forceGraphState.centerAt.mockReset();
-        forceGraphState.zoom.mockReset();
+        forceGraphState.zoom.mockReset().mockReturnValue(1);
+        forceGraphState.screen2GraphCoords.mockReset();
         forceGraphState.zoomToFit.mockReset();
         apiMocks.fetchNoteGraph.mockResolvedValue({
             type: 'success',
@@ -173,27 +210,31 @@ describe('<Graph />', () => {
         });
     });
 
-    it('puts area controls in the header and keeps next steps after the canvas', async () => {
+    afterEach(() => vi.restoreAllMocks());
+
+    it('puts note search in the header and starts with areas listed largest first', async () => {
         renderGraph();
 
-        const areas = await screen.findByRole('button', { name: /Explore areas/ });
-        const startingPoint = await screen.findByRole('region', { name: 'Start with Graph ideas' });
-        const insights = await screen.findByRole('region', { name: 'Next steps' });
+        const search = await screen.findByRole('combobox', { name: 'Find a note' });
+        const overview = screen.getByRole('region', { name: 'Explore areas' });
+        const insights = screen.getByRole('region', { name: 'Next steps' });
+        const areaList = within(overview).getByRole('list', { name: 'Connection areas' });
 
         expect(screen.getByRole('heading', { level: 1, name: 'Knowledge Graph' })).toHaveTextContent('Graph');
-        expect(areas.closest('header')).toContainElement(screen.getByRole('heading', { level: 1 }));
-        expect(screen.queryByRole('region', { name: 'Explore graph' })).not.toBeInTheDocument();
-        expect(screen.getByRole('region', { name: 'Connection map' }).compareDocumentPosition(startingPoint)).toBe(
+        expect(search.closest('header')).toContainElement(screen.getByRole('heading', { level: 1 }));
+        expect(screen.queryByRole('button', { name: /Explore areas/ })).not.toBeInTheDocument();
+        expect(screen.getByRole('region', { name: 'Connection map' }).compareDocumentPosition(overview)).toBe(
             Node.DOCUMENT_POSITION_FOLLOWING,
         );
-        expect(startingPoint.compareDocumentPosition(insights)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-        expect(insights).toBeInTheDocument();
+        expect(overview.compareDocumentPosition(insights)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
         expect(screen.getByTestId('force-graph')).toBeInTheDocument();
-        expect(within(startingPoint).getByRole('heading', { name: 'Start with Graph ideas' })).toBeInTheDocument();
+        expect(
+            within(areaList)
+                .getAllByRole('button')
+                .map((button) => button.getAttribute('aria-label')),
+        ).toEqual(['Graph ideas area · 3 notes', 'Reading queue area · 2 notes']);
         expect(screen.getByRole('button', { name: 'Review notes' })).toBeInTheDocument();
-        expect(within(startingPoint).getByRole('button', { name: 'Search notes' })).toBeInTheDocument();
-        expect(within(insights).queryByRole('button', { name: /Explore areas/ })).not.toBeInTheDocument();
-        expect(screen.queryByRole('region', { name: 'Connection areas' })).not.toBeInTheDocument();
+        expect(screen.queryByText(/Start with/)).not.toBeInTheDocument();
     });
 
     it('opens an inline unlinked-note review without adding notes to the canvas', async () => {
@@ -220,53 +261,43 @@ describe('<Graph />', () => {
         expect(screen.queryByRole('region', { name: 'Review notes without connections' })).not.toBeInTheDocument();
     });
 
-    it('keeps every connection area actionable', async () => {
+    it('keeps every connection area actionable from the overview', async () => {
         const user = userEvent.setup();
-        apiMocks.fetchNoteGraph.mockResolvedValue({
-            type: 'success',
-            noteGraph: fourAreaFixture,
-        });
+        apiMocks.fetchNoteGraph.mockResolvedValue({ type: 'success', noteGraph: fourAreaFixture });
         renderGraph();
-
-        const areas = await screen.findByRole('button', { name: /Explore areas/ });
-        await user.click(areas);
         const areaList = await screen.findByRole('list', { name: 'Connection areas' });
         expect(within(areaList).getAllByRole('button')).toHaveLength(4);
 
-        const lastArea = within(areaList).getByRole('button', { name: /Area 4/ });
-        await user.click(lastArea);
-        expect(lastArea).toHaveAttribute('aria-pressed', 'true');
+        await user.click(within(areaList).getByRole('button', { name: /Area 4/ }));
+        const area = screen.getByRole('region', { name: 'Area 4 area' });
+        expect(within(area).getByText('2 notes')).toBeInTheDocument();
+        expect(within(area).getByRole('list', { name: 'Area notes' }).children).toHaveLength(2);
+        expect(screen.getByRole('status')).toHaveTextContent('Area 4 area highlighted');
     });
 
-    it('lets users follow a connected note from the recommended starting point', async () => {
+    it('focuses an area from the panel, sorts its notes by connections, and returns to all areas', async () => {
         const user = userEvent.setup();
         renderGraph();
-
-        const startingPoint = await screen.findByRole('region', { name: 'Start with Graph ideas' });
-        await user.click(within(startingPoint).getByRole('button', { name: 'Search notes' }));
-
-        expect(routeState.navigate).toHaveBeenCalledWith({
-            search: expect.any(Function),
-            replace: true,
-        });
-        expect(routeState.navigate.mock.calls[0][0].search({})).toEqual({ selected: '3' });
-    });
-
-    it('focuses a connection area from the visual legend', async () => {
-        const user = userEvent.setup();
-        renderGraph();
-
-        const areas = await screen.findByRole('button', { name: /Explore areas/ });
-        await user.click(areas);
         const areaList = await screen.findByRole('list', { name: 'Connection areas' });
-        const readingCluster = within(areaList).getByRole('button', { name: /Reading queue/ });
-        await user.click(readingCluster);
+        await user.click(within(areaList).getByRole('button', { name: /Graph ideas/ }));
 
-        expect(readingCluster).toHaveAttribute('aria-pressed', 'true');
-        expect(screen.getByRole('status')).toHaveTextContent('Reading queue area highlighted');
+        const area = screen.getByRole('region', { name: 'Graph ideas area' });
+        expect(within(area).getByText('3 notes')).toBeInTheDocument();
+        expect(within(area).getByRole('heading', { name: 'Graph ideas area' })).toHaveFocus();
+        const notes = within(area).getByRole('list', { name: 'Area notes' });
+        expect(
+            within(notes)
+                .getAllByRole('button')
+                .map((button) => button.textContent),
+        ).toEqual(['Graph ideas2 connections', 'Search notes2 connections', 'Product direction1 connections']);
+        await user.click(within(notes).getByRole('button', { name: /Search notes/ }));
+        expect(routeState.navigate.mock.calls.at(-1)?.[0].search({})).toEqual({ selected: '3' });
 
-        await user.click(readingCluster);
-        expect(readingCluster).toHaveAttribute('aria-pressed', 'false');
+        await user.click(screen.getByRole('button', { name: 'All areas' }));
+        expect(screen.getByRole('list', { name: 'Connection areas' })).toBeInTheDocument();
+        expect(screen.queryByRole('list', { name: 'Area notes' })).not.toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Explore areas' })).toHaveFocus();
+        expect(routeState.navigate.mock.calls.at(-1)?.[0].search({ selected: '3' })).toEqual({ selected: undefined });
     });
 
     it('restores a selected node into a focused insight panel', async () => {
@@ -358,8 +389,9 @@ describe('<Graph />', () => {
                 links: Array.from({ length: 8 }, (_, index) => ({ source: '0', target: String(index + 1) })),
             },
         });
+        routeState.search = { selected: '0' };
         renderGraph();
-        const panel = await screen.findByRole('region', { name: 'Start with Team meeting' });
+        const panel = await screen.findByRole('region', { name: 'Team meeting' });
         const connections = within(panel).getByRole('list', { name: 'Connected notes' });
 
         expect(within(connections).getAllByRole('button')).toHaveLength(6);
@@ -374,18 +406,28 @@ describe('<Graph />', () => {
         expect(routeState.navigate.mock.calls[0][0].search({})).toEqual({ selected: '8' });
     });
 
-    it('returns keyboard focus to Areas when the picker is dismissed', async () => {
+    it('finds a note using the keyboard and keeps the selection in the URL', async () => {
         const user = userEvent.setup();
         renderGraph();
-        const areas = await screen.findByRole('button', { name: /Explore areas/ });
-        areas.focus();
-
+        const search = await screen.findByRole('combobox', { name: 'Find a note' });
+        await user.type(search, 'PRODUCT');
+        const option = screen.getByRole('option', { name: /Product direction/ });
+        expect(option).toHaveTextContent('Graph ideas area');
         await user.keyboard('{Enter}');
-        expect(await screen.findByRole('list', { name: 'Connection areas' })).toBeInTheDocument();
-        await user.keyboard('{Escape}');
+        expect(routeState.navigate.mock.calls.at(-1)?.[0].search({})).toEqual({ selected: '1' });
+        expect(search).toHaveAttribute('aria-expanded', 'false');
+    });
 
-        expect(screen.queryByRole('list', { name: 'Connection areas' })).not.toBeInTheDocument();
-        expect(areas).toHaveFocus();
+    it('opens a selected note from its explicit action or a second canvas click', async () => {
+        routeState.search = { selected: '2' };
+        const user = userEvent.setup();
+        renderGraph();
+        const panel = await screen.findByRole('region', { name: 'Graph ideas' });
+        await user.click(within(panel).getByRole('button', { name: 'Open note' }));
+        expect(routeState.navigate).toHaveBeenLastCalledWith({ to: '/$id', params: { id: '2' } });
+        routeState.navigate.mockClear();
+        act(() => forceGraphState.props?.onNodeClick?.({ id: '2' }));
+        expect(routeState.navigate).toHaveBeenLastCalledWith({ to: '/$id', params: { id: '2' } });
     });
 
     it('redraws settled labels when the floating panel changes height', async () => {
@@ -405,7 +447,7 @@ describe('<Graph />', () => {
         );
         try {
             renderGraph();
-            const panel = await screen.findByRole('region', { name: 'Start with Graph ideas' });
+            const panel = await screen.findByRole('region', { name: 'Explore areas' });
             forceGraphState.zoom.mockReturnValue(1.5);
             const resize = callbacks.get(panel.parentElement!);
             expect(resize).toBeDefined();
@@ -413,6 +455,138 @@ describe('<Graph />', () => {
             expect(forceGraphState.zoom).toHaveBeenCalledWith(1.5, 0);
         } finally {
             vi.unstubAllGlobals();
+        }
+    });
+
+    it('fits a focused halo, keeps zoom controls clear, and restores the overview fit', async () => {
+        mockGraphGeometry();
+        const user = userEvent.setup();
+        renderGraph();
+        await screen.findByTestId('force-graph');
+        const graph = forceGraphState.props!.graphData!;
+        const cluster = graph.clusters[0];
+        const shape = getGraphAreaShape(
+            graph.nodes.filter((node) => node.clusterId === cluster.id),
+            cluster,
+        );
+        forceGraphState.screen2GraphCoords.mockReturnValue({ x: shape.centerX, y: shape.centerY });
+        act(() => forceGraphState.props?.onBackgroundClick?.(new MouseEvent('click', { clientX: 450, clientY: 300 })));
+        expect(screen.getByRole('region', { name: `${cluster.label} area` })).toBeInTheDocument();
+        await waitFor(() => expect(forceGraphState.centerAt).toHaveBeenCalled());
+        const zoom = forceGraphState.zoom.mock.calls.filter((call) => call.length === 2 && call[1] !== 0).at(-1)![0];
+        const [centerX, centerY] = forceGraphState.centerAt.mock.calls.at(-1)!;
+        const right = (shape.centerX + shape.radiusX - centerX) * zoom + 450;
+        expect(right).toBeLessThanOrEqual(900 - 66);
+        expect((shape.centerX - shape.radiusX - centerX) * zoom + 450).toBeGreaterThanOrEqual(320);
+        expect((shape.centerY - shape.radiusY - centerY) * zoom + 300).toBeGreaterThanOrEqual(50);
+        await user.click(screen.getByRole('button', { name: 'All areas' }));
+        await user.click(screen.getByRole('button', { name: 'Fit connection map' }));
+        expect(screen.getByRole('list', { name: 'Connection areas' })).toBeInTheDocument();
+        const overviewZoom = forceGraphState.zoom.mock.calls.at(-1)![0];
+        expect(overviewZoom).toBeLessThan(zoom);
+    });
+
+    it('fits mobile areas above the horizontal zoom controls', async () => {
+        vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
+        vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+            const rect = this.classList.contains('graph-note-panel')
+                ? { x: 0, y: 522, width: 358, height: 300 }
+                : this.getAttribute('aria-label') === 'Graph zoom'
+                  ? { x: 216, y: 444, width: 130, height: 50 }
+                  : { x: 0, y: 0, width: 358, height: 506 };
+            return {
+                ...rect,
+                left: rect.x,
+                top: rect.y,
+                right: rect.x + rect.width,
+                bottom: rect.y + rect.height,
+                toJSON: () => rect,
+            };
+        });
+        const user = userEvent.setup();
+        renderGraph();
+        const areas = await screen.findByRole('list', { name: 'Connection areas' });
+        await user.click(within(areas).getByRole('button', { name: /Graph ideas/ }));
+        await waitFor(() => expect(forceGraphState.centerAt).toHaveBeenCalled());
+        const zoom = forceGraphState.zoom.mock.calls.at(-1)![0];
+        const [centerX, centerY] = forceGraphState.centerAt.mock.calls.at(-1)!;
+        const graph = forceGraphState.props!.graphData!;
+        const cluster = graph.clusters.find((item) => item.label === 'Graph ideas')!;
+        const shape = getGraphAreaShape(
+            graph.nodes.filter((node) => node.clusterId === cluster.id),
+            cluster,
+        );
+        expect((shape.centerY + shape.radiusY - centerY) * zoom + 253).toBeLessThanOrEqual(432);
+        expect((shape.centerX - shape.radiusX - centerX) * zoom + 179).toBeGreaterThanOrEqual(20);
+    });
+
+    it('returns from a selected area note to the same area when deselected', async () => {
+        const user = userEvent.setup();
+        renderGraph();
+        const areas = await screen.findByRole('list', { name: 'Connection areas' });
+        await user.click(within(areas).getByRole('button', { name: /Graph ideas/ }));
+        await user.click(
+            within(screen.getByRole('list', { name: 'Area notes' })).getByRole('button', { name: /Product direction/ }),
+        );
+        expect(screen.getByRole('region', { name: 'Product direction' })).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Deselect node' }));
+        expect(screen.getByRole('region', { name: 'Graph ideas area' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Graph ideas area' })).toHaveFocus();
+    });
+
+    it('centers and zooms on a search selection and can refocus the same note', async () => {
+        mockGraphGeometry();
+        const user = userEvent.setup();
+        renderGraph();
+        const search = await screen.findByRole('combobox', { name: 'Find a note' });
+        await user.type(search, 'Product');
+        await user.keyboard('{Enter}');
+        await waitFor(() => expect(forceGraphState.centerAt).toHaveBeenCalled());
+        expect(screen.getByRole('region', { name: 'Product direction' })).toBeInTheDocument();
+        expect(forceGraphState.zoom).toHaveBeenCalledWith(3.2, expect.any(Number));
+        forceGraphState.centerAt.mockClear();
+        await user.keyboard('{ArrowDown}{Enter}');
+        await waitFor(() => expect(forceGraphState.centerAt).toHaveBeenCalled());
+        expect(routeState.search.selected).toBe('1');
+    });
+
+    it('draws each shared area and hub title once and lets its label focus the area', async () => {
+        mockGraphGeometry();
+        renderGraph();
+        await screen.findByTestId('force-graph');
+        const context = {
+            canvas: { width: 900 },
+            getTransform: () => ({ a: 1, d: 1, e: 450, f: 300 }),
+            measureText: (text: string) => ({ width: text.length * 6 }),
+            save: vi.fn(),
+            restore: vi.fn(),
+            setTransform: vi.fn(),
+            fillRect: vi.fn(),
+            fillText: vi.fn(),
+        };
+        act(() => forceGraphState.props?.onRenderFramePost?.(context as unknown as CanvasRenderingContext2D, 1));
+        const calls = context.fillText.mock.calls;
+        expect(calls.filter(([text]) => text === 'Graph ideas')).toHaveLength(1);
+        expect(calls.filter(([text]) => text === 'Reading queue')).toHaveLength(1);
+        const [, x, y] = calls.find(([text]) => text === 'Reading queue')!;
+        act(() => forceGraphState.props?.onBackgroundClick?.(new MouseEvent('click', { clientX: x, clientY: y + 4 })));
+        expect(screen.getByRole('region', { name: 'Reading queue area' })).toBeInTheDocument();
+        expect(forceGraphState.screen2GraphCoords).not.toHaveBeenCalled();
+    });
+
+    it('keeps node pointer targets at least twenty screen pixels across at every zoom', async () => {
+        renderGraph();
+        await screen.findByTestId('force-graph');
+        const node = forceGraphState.props!.graphData!.nodes.find((item) => item.connections === 1)!;
+        const context = { beginPath: vi.fn(), arc: vi.fn(), fill: vi.fn() };
+        for (const zoom of [0.3, 0.5, 1, 5]) {
+            forceGraphState.props?.nodePointerAreaPaint?.(
+                node,
+                'pointer',
+                context as unknown as CanvasRenderingContext2D,
+                zoom,
+            );
+            expect(context.arc.mock.calls.at(-1)![2] * zoom * 2).toBeGreaterThanOrEqual(20);
         }
     });
 

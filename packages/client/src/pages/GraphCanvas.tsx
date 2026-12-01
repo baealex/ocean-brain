@@ -13,6 +13,7 @@ import {
     getGraphAreaLabelText,
     getGraphNodeFocusState,
     getGraphNodeLabelText,
+    isGraphAreaHubLabel,
     layoutGraphAreaLabels,
     shouldShowGraphNodeLabel,
 } from './graph-labels';
@@ -41,7 +42,9 @@ interface GraphCanvasProps {
     focusedClusterId: string | null;
     graphData: GraphData;
     notePanelRef: RefObject<HTMLDivElement | null>;
+    focusRequest: number;
     onClearFocus: () => void;
+    onFocusCluster: (clusterId: string) => void;
     onOpenNode: (nodeId: string) => void;
     onSelectNode: (nodeId: string) => void;
     selectedNodeId: string | null;
@@ -83,13 +86,16 @@ export function GraphCanvas({
     focusedClusterId,
     graphData,
     notePanelRef,
+    focusRequest,
     onClearFocus,
+    onFocusCluster,
     onOpenNode,
     onSelectNode,
     selectedNodeId,
 }: GraphCanvasProps) {
     const containerRef = useRef<HTMLDivElement>(null);
     const zoomControlsRef = useRef<HTMLDivElement>(null);
+    const areaLabelBoundsRef = useRef<Array<{ id: string; bounds: GraphLabelBounds }>>([]);
     const graphRef = useRef<ForceGraphMethods<GraphVisualNode, object> | undefined>(undefined);
     const [dimensions, setDimensions] = useState({
         width: 0,
@@ -128,6 +134,7 @@ export function GraphCanvas({
         return groupedNodes;
     }, [graphData]);
     const nodeById = useMemo(() => new Map(graphData.nodes.map((node) => [node.id, node])), [graphData]);
+    const clusterById = useMemo(() => new Map(graphData.clusters.map((cluster) => [cluster.id, cluster])), [graphData]);
     const labelPriorityNodes = useMemo(
         () =>
             [...graphData.nodes].sort(
@@ -209,29 +216,35 @@ export function GraphCanvas({
         const prefersReducedMotion =
             typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const duration = prefersReducedMotion ? 0 : 360;
-        const edgePadding = dimensions.width < 768 ? 20 : 32;
+        const isMobile = window.innerWidth < 1000;
+        const edgePadding = isMobile ? 20 : 32;
         const canvasRect = containerRef.current?.getBoundingClientRect();
         const panelRect = notePanelRef.current?.getBoundingClientRect();
         const panelClearance =
             canvasRect && panelRect && panelRect.top < canvasRect.bottom
                 ? panelRect.right - canvasRect.left + 24
                 : edgePadding;
-        const areas = graphData.clusters.flatMap((cluster) => {
-            const nodes = nodesByCluster.get(cluster.id) ?? [];
-            return nodes.length > 0 ? [getGraphAreaShape(nodes, cluster)] : [];
-        });
+        const controlsRect = zoomControlsRef.current?.getBoundingClientRect();
+        const selectedNode = selectedNodeId ? nodeById.get(selectedNodeId) : undefined;
+        const areas = selectedNode
+            ? [{ centerX: selectedNode.x, centerY: selectedNode.y, radiusX: 64, radiusY: 48 }]
+            : graphData.clusters.flatMap((cluster) => {
+                  if (focusedClusterId && cluster.id !== focusedClusterId) return [];
+                  const nodes = nodesByCluster.get(cluster.id) ?? [];
+                  return nodes.length > 0 ? [getGraphAreaShape(nodes, cluster)] : [];
+              });
         const fit = getGraphViewportFit({
             areas,
             width: dimensions.width,
             height: dimensions.height,
             padding: {
                 top: edgePadding + AREA_LABEL_FONT_SIZE + 6,
-                right: edgePadding,
-                bottom: edgePadding,
+                right: !isMobile && controlsRect ? Math.max(edgePadding, controlsRect.width + 24) : edgePadding,
+                bottom: isMobile && controlsRect ? Math.max(edgePadding, controlsRect.height + 24) : edgePadding,
                 left: panelClearance,
             },
             minZoom: MIN_ZOOM,
-            maxZoom: MAX_ZOOM,
+            maxZoom: selectedNode ? 3.2 : MAX_ZOOM,
         });
 
         if (!fit) {
@@ -241,7 +254,16 @@ export function GraphCanvas({
 
         graph.centerAt(fit.centerX, fit.centerY, duration);
         graph.zoom(fit.zoom, duration);
-    }, [dimensions.height, dimensions.width, graphData.clusters, nodesByCluster, notePanelRef]);
+    }, [
+        dimensions.height,
+        dimensions.width,
+        focusedClusterId,
+        graphData.clusters,
+        nodeById,
+        nodesByCluster,
+        notePanelRef,
+        selectedNodeId,
+    ]);
 
     const zoomGraph = useCallback((factor: number) => {
         const graph = graphRef.current;
@@ -253,9 +275,47 @@ export function GraphCanvas({
     }, []);
 
     useEffect(() => {
-        const timeoutId = window.setTimeout(fitGraph, 520);
+        const timeoutId = window.setTimeout(fitGraph, focusRequest > 0 || focusedClusterId || selectedNodeId ? 0 : 520);
         return () => window.clearTimeout(timeoutId);
-    }, [fitGraph]);
+    }, [fitGraph, focusedClusterId, focusRequest, selectedNodeId]);
+
+    const handleBackgroundClick = useCallback(
+        (event: MouseEvent) => {
+            const rect = containerRef.current?.getBoundingClientRect();
+            const graph = graphRef.current;
+            if (!rect || !graph) return;
+            const x = event.clientX - rect.left;
+            const y = event.clientY - rect.top;
+            const label = areaLabelBoundsRef.current.find(
+                ({ bounds }) =>
+                    x >= bounds.left - 6 && x <= bounds.right + 6 && y >= bounds.top - 6 && y <= bounds.bottom + 6,
+            );
+            if (label) {
+                onFocusCluster(label.id);
+                return;
+            }
+            const point = graph.screen2GraphCoords(x, y);
+            const areas = graphData.clusters
+                .map((cluster) => ({
+                    cluster,
+                    shape: getGraphAreaShape(nodesByCluster.get(cluster.id) ?? [], cluster),
+                }))
+                .filter(
+                    ({ cluster, shape }) =>
+                        (!focusedClusterId || cluster.id === focusedClusterId) &&
+                        ((point.x - shape.centerX) / shape.radiusX) ** 2 +
+                            ((point.y - shape.centerY) / shape.radiusY) ** 2 <=
+                            1,
+                )
+                .sort(
+                    (first, second) =>
+                        first.shape.radiusX * first.shape.radiusY - second.shape.radiusX * second.shape.radiusY,
+                );
+            if (areas[0]) onFocusCluster(areas[0].cluster.id);
+            else onClearFocus();
+        },
+        [focusedClusterId, graphData.clusters, nodesByCluster, onClearFocus, onFocusCluster],
+    );
 
     const handleNodeClick = useCallback(
         (node: CanvasNode) => {
@@ -422,7 +482,17 @@ export function GraphCanvas({
                     const area = getGraphAreaShape(nodes, cluster);
                     const topLeft = toScreen(area.centerX - area.radiusX, area.centerY - area.radiusY);
                     const bottomRight = toScreen(area.centerX + area.radiusX, area.centerY + area.radiusY);
-                    const text = getGraphAreaLabelText(cluster);
+                    const hub = nodeById.get(cluster.hubNodeId);
+                    const sharesHubLabel = hub && isGraphAreaHubLabel(hub, cluster);
+                    const hubPoint = hub ? toScreen(hub.x, hub.y) : null;
+                    const hubRadius = hub ? getNodeSize(hub.connections) * globalScale : 0;
+                    const text = sharesHubLabel
+                        ? getGraphNodeLabelText(hub.title, { globalScale, isEmphasized: true })
+                        : getGraphAreaLabelText(cluster);
+                    ctx.font = getGraphLabelFont(theme, {
+                        fontSize: AREA_LABEL_FONT_SIZE,
+                        emphasize: Boolean(sharesHubLabel),
+                    });
                     return [
                         {
                             id: cluster.id,
@@ -430,15 +500,29 @@ export function GraphCanvas({
                             width: ctx.measureText(text).width,
                             height: AREA_LABEL_FONT_SIZE + 2,
                             area: { left: topLeft.x, top: topLeft.y, right: bottomRight.x, bottom: bottomRight.y },
+                            anchor:
+                                sharesHubLabel && hubPoint
+                                    ? {
+                                          left: hubPoint.x - hubRadius,
+                                          right: hubPoint.x + hubRadius,
+                                          top: hubPoint.y - hubRadius,
+                                          bottom: hubPoint.y + hubRadius,
+                                      }
+                                    : undefined,
                             noteCount: cluster.nodeIds.length,
                             isSelected: activeClusterId === cluster.id,
                         },
                     ];
                 }),
             });
+            areaLabelBoundsRef.current = areaLabels.map(({ id, bounds }) => ({ id, bounds }));
             ctx.textAlign = 'center';
             ctx.textBaseline = 'top';
             for (const label of areaLabels) {
+                ctx.font = getGraphLabelFont(theme, {
+                    fontSize: AREA_LABEL_FONT_SIZE,
+                    emphasize: Boolean(label.anchor),
+                });
                 ctx.fillStyle = getGraphClusterLabelColor(theme, 0);
                 ctx.fillText(
                     label.text,
@@ -489,7 +573,24 @@ export function GraphCanvas({
                 }
 
                 const { isSelected, isHovered, isConnected, isDimmed } = focusState;
-                if (!shouldShowGraphNodeLabel(node, { globalScale, isConnected, isHovered, isSelected })) {
+                if (
+                    !shouldShowGraphNodeLabel(node, {
+                        globalScale,
+                        isConnected,
+                        isHovered,
+                        isSelected,
+                        isInFocusedArea: node.clusterId === focusedClusterIdRef.current,
+                    })
+                ) {
+                    continue;
+                }
+
+                const cluster = clusterById.get(node.clusterId);
+                if (
+                    cluster &&
+                    isGraphAreaHubLabel(node, cluster) &&
+                    areaLabels.some((label) => label.id === cluster.id)
+                ) {
                     continue;
                 }
 
@@ -512,25 +613,57 @@ export function GraphCanvas({
                     right: x + textWidth / 2 + horizontalPadding,
                     bottom: y + fontSize + verticalPadding * 2,
                 };
-                const overlaps = [...occupiedBounds, ...nodeBounds].some((occupied) =>
-                    doGraphLabelBoundsOverlap(occupied, bounds, 2),
+                const candidates = [
+                    bounds,
+                    {
+                        ...bounds,
+                        top: point.y - getNodeSize(node.connections) * globalScale - 6 - (bounds.bottom - bounds.top),
+                        bottom: point.y - getNodeSize(node.connections) * globalScale - 6,
+                    },
+                ];
+                const placedBounds = candidates.find(
+                    (candidate) =>
+                        candidate.left >= 8 &&
+                        candidate.right <= dimensions.width - 8 &&
+                        candidate.top >= 8 &&
+                        candidate.bottom <= dimensions.height - 8 &&
+                        ![...occupiedBounds, ...nodeBounds].some((occupied) =>
+                            doGraphLabelBoundsOverlap(occupied, candidate, 2),
+                        ),
                 );
-                if (overlaps) {
+                if (!placedBounds) {
                     continue;
                 }
 
-                occupiedBounds.push(bounds);
+                occupiedBounds.push(placedBounds);
+                if (cluster && isGraphAreaHubLabel(node, cluster))
+                    areaLabelBoundsRef.current.push({ id: cluster.id, bounds: placedBounds });
                 ctx.save();
                 ctx.globalAlpha = isDimmed && !isHovered ? GRAPH_DIMMED_LABEL_OPACITY : 1;
                 ctx.fillStyle = palette.labelBackground;
-                ctx.fillRect(bounds.left, bounds.top, bounds.right - bounds.left, bounds.bottom - bounds.top);
+                ctx.fillRect(
+                    placedBounds.left,
+                    placedBounds.top,
+                    placedBounds.right - placedBounds.left,
+                    placedBounds.bottom - placedBounds.top,
+                );
                 ctx.fillStyle = palette.labelText;
-                ctx.fillText(label, x, y + verticalPadding);
+                ctx.fillText(label, x, placedBounds.top + verticalPadding);
                 ctx.restore();
             }
             ctx.restore();
         },
-        [dimensions, graphData, hoveredNodeId, labelPriorityNodes, nodeById, nodesByCluster, notePanelRef, theme],
+        [
+            clusterById,
+            dimensions,
+            graphData,
+            hoveredNodeId,
+            labelPriorityNodes,
+            nodeById,
+            nodesByCluster,
+            notePanelRef,
+            theme,
+        ],
     );
 
     const linkCanvasObject = useCallback(
@@ -581,7 +714,7 @@ export function GraphCanvas({
             </p>
             <div
                 ref={zoomControlsRef}
-                className="absolute right-3 bottom-3 z-20 flex flex-col rounded-md border border-border-subtle bg-elevated p-1 shadow-[var(--surface-shadow)]"
+                className="absolute right-3 bottom-3 z-20 flex rounded-md border border-border-subtle bg-elevated p-1 shadow-[var(--surface-shadow)] min-[1000px]:flex-col"
                 role="group"
                 aria-label="Graph zoom"
             >
@@ -616,12 +749,12 @@ export function GraphCanvas({
                     nodeId="id"
                     nodeLabel=""
                     nodeCanvasObject={nodeCanvasObject}
-                    nodePointerAreaPaint={(node: CanvasNode, color, ctx) => {
+                    nodePointerAreaPaint={(node: CanvasNode, color, ctx, globalScale) => {
                         ctx.beginPath();
                         ctx.arc(
                             node.x ?? 0,
                             node.y ?? 0,
-                            Math.max(getNodeSize(node.connections) + 5, 11),
+                            Math.max(getNodeSize(node.connections) + 5, 10 / globalScale),
                             0,
                             2 * Math.PI,
                         );
@@ -635,7 +768,7 @@ export function GraphCanvas({
                     onRenderFramePost={drawNodeLabels}
                     onNodeClick={handleNodeClick}
                     onNodeHover={handleNodeHover}
-                    onBackgroundClick={onClearFocus}
+                    onBackgroundClick={handleBackgroundClick}
                     warmupTicks={45}
                     cooldownTicks={100}
                     d3AlphaDecay={0.045}

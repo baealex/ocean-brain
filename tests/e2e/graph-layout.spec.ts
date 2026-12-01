@@ -56,28 +56,31 @@ for (const scenario of [
         const { hubId, hubTitle } = await seedGraph(page);
         await page.goto('/graph');
         const canvas = page.getByRole('region', { name: 'Connection map', exact: true });
-        const startingPoint = page.getByRole('region', { name: `Start with ${hubTitle}`, exact: true });
-        const areas = page.getByRole('button', { name: 'Explore areas 6', exact: true });
+        const overview = page.getByRole('region', { name: 'Explore areas', exact: true });
+        const search = page.getByRole('combobox', { name: 'Find a note', exact: true });
         await expect(canvas.locator('canvas').first()).toBeVisible();
-        await expect(startingPoint).toBeVisible();
-        await expect(areas).toHaveText(/^Areas\s*6$/);
-        await expect(areas).toHaveCSS('height', '44px');
+        await expect(overview).toBeVisible();
+        await expect(search).toHaveAttribute('placeholder', 'Find a note');
+        await expect(search).toHaveCSS('height', '44px');
+        await expect(page.getByRole('button', { name: /Explore areas/ })).toHaveCount(0);
         await expect(canvas).toHaveCSS('background-color', scenario.theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(27, 48, 63)');
         const mapBounds = await canvas.boundingBox();
-        const panelBounds = await startingPoint.boundingBox();
+        const panelBounds = await overview.boundingBox();
         const zoomBounds = await page.getByRole('group', { name: 'Graph zoom' }).boundingBox();
         if (!mapBounds || !panelBounds || !zoomBounds) throw new Error('Missing graph layout');
         expect(mapBounds.y).toBeLessThan(240);
         expect(mapBounds.y + mapBounds.height).toBeLessThanOrEqual(scenario.height);
         expect(zoomBounds.x + zoomBounds.width).toBeLessThan(mapBounds.x + mapBounds.width);
         expect(zoomBounds.y).toBeGreaterThan(mapBounds.y + mapBounds.height / 2);
-        expect(zoomBounds.height).toBeGreaterThan(zoomBounds.width);
+
         if (scenario.width >= 1000) {
+            expect(zoomBounds.height).toBeGreaterThan(zoomBounds.width);
             expect(mapBounds.height).toBeGreaterThanOrEqual(520);
             expect(panelBounds.width).toBe(280);
             expect(panelBounds.x).toBe(mapBounds.x + 16);
             expect(panelBounds.y).toBe(mapBounds.y + 16);
         } else {
+            expect(zoomBounds.width).toBeGreaterThan(zoomBounds.height);
             expect(panelBounds.y).toBeGreaterThanOrEqual(mapBounds.y + mapBounds.height);
             expect(mapBounds.height).toBeCloseTo(scenario.height * 0.6, 0);
             for (const button of await page.getByRole('group', { name: 'Graph zoom' }).getByRole('button').all()) {
@@ -86,26 +89,35 @@ for (const scenario of [
                 expect(bounds?.width).toBeGreaterThanOrEqual(40);
             }
         }
-        const connections = startingPoint.getByRole('list', { name: 'Connected notes' });
-        await expect(connections.getByRole('button')).toHaveCount(6);
-        await startingPoint.getByRole('button', { name: 'Show all 12' }).click();
-        await expect(connections.getByRole('button')).toHaveCount(12);
-        await startingPoint.getByRole('button', { name: 'Show less' }).click();
-        await startingPoint.getByRole('button', { name: 'Select', exact: true }).click();
+        const areaList = overview.getByRole('list', { name: 'Connection areas' });
+        await expect(areaList.getByRole('button')).toHaveCount(6);
+        await expect(areaList.getByRole('button').first()).toHaveAccessibleName(`${hubTitle} area · 13 notes`);
+        await areaList.getByRole('button', { name: `${hubTitle} area · 13 notes`, exact: true }).click();
+        const area = page.getByRole('region', { name: `${hubTitle} area`, exact: true });
+        await expect(area.getByText('13 notes', { exact: true })).toBeVisible();
+        await expect(area.getByRole('list', { name: 'Area notes' }).getByRole('button')).toHaveCount(13);
+        await area.getByRole('list', { name: 'Area notes' }).getByRole('button').first().click();
         await expect(page).toHaveURL((url) => url.searchParams.get('selected') === hubId);
         const selected = page.getByRole('region', { name: hubTitle, exact: true });
         await expect(selected.getByRole('link', { name: hubTitle, exact: true })).toHaveAttribute('href', `/${hubId}`);
+        await expect(selected.getByRole('button', { name: 'Open note', exact: true })).toBeVisible();
+        const connections = selected.getByRole('list', { name: 'Connected notes' });
+        await expect(connections.getByRole('button')).toHaveCount(6);
+        await selected.getByRole('button', { name: 'Show all 12' }).click();
+        await expect(connections.getByRole('button')).toHaveCount(12);
+        await selected.getByRole('button', { name: 'Show less' }).click();
+        await expect(connections.getByRole('button')).toHaveCount(6);
         await page.reload();
         await expect(selected).toBeVisible();
-        await areas.click();
-        const areaList = page.getByRole('list', { name: 'Connection areas' });
+        await selected.getByRole('button', { name: 'All areas', exact: true }).click();
         await expect(areaList.getByRole('button')).toHaveCount(6);
-        const area = areaList.getByRole('button', { name: `${hubTitle} area · 13 notes`, exact: true });
-        await area.click();
-        await expect(area).toHaveAttribute('aria-pressed', 'true');
         await expect(page).toHaveURL((url) => !url.searchParams.has('selected'));
-        await page.keyboard.press('Escape');
-        await expect(areas).toBeFocused();
+        await search.fill(hubTitle);
+        await expect(page.getByRole('listbox', { name: 'Matching notes' }).getByRole('option')).toHaveCount(1);
+        await search.press('Enter');
+        await expect(page).toHaveURL((url) => url.searchParams.get('selected') === hubId);
+        await expect(selected).toBeVisible();
+        await selected.getByRole('button', { name: 'All areas', exact: true }).click();
         await page.getByRole('button', { name: 'Fit connection map', exact: true }).click();
         await page.getByRole('heading', { name: 'Knowledge Graph' }).scrollIntoViewIfNeeded();
         await page.screenshot({ path: testInfo.outputPath('graph.png') });

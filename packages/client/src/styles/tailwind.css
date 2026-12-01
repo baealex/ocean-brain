@@ -685,6 +685,10 @@ html.dark {
     user-select: none;
 }
 
+.graph-note-search input {
+    padding-inline-start: 2.5rem;
+}
+
 .graph-cluster-dot[data-color-index="0"] {
     background: var(--accent-primary);
 }

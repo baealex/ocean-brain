@@ -689,6 +689,19 @@ html.dark {
     padding-inline-start: 2.5rem;
 }
 
+@media (min-width: 1000px) {
+    .graph-note-panel-anchored {
+        transform: translate3d(var(--graph-note-x, 0px), var(--graph-note-y, 0px), 0);
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    .graph-note-panel-anchored[data-offscreen="false"] {
+        opacity: 1;
+        pointer-events: auto;
+    }
+}
+
 @media (max-width: 999px) {
     .graph-viewport {
         height: 60dvh;

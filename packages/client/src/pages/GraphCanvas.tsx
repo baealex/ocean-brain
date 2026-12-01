@@ -4,6 +4,7 @@ import ForceGraph2D, { type ForceGraphMethods, type LinkObject, type NodeObject 
 import * as Icon from '~/components/icon';
 import { Button } from '~/components/ui';
 import { useTheme } from '~/store/theme';
+import { getGraphCardPlacement } from './graph-card-placement';
 import { type GraphData, type GraphVisualNode, getNodeSize } from './graph-data';
 import { getGraphAreaShape, getGraphViewportFit } from './graph-fit';
 import {
@@ -32,6 +33,8 @@ const MIN_ZOOM = 0.3;
 const MAX_ZOOM = 5;
 const AREA_LABEL_FONT_SIZE = 12;
 const MAX_NODE_SCREEN_RADIUS = 12;
+const NODE_FOCUS_RING_OFFSET = 3;
+const SELECTED_NODE_RING_WIDTH = 1.5;
 
 function getDrawnNodeRadius(connections: number, globalScale: number) {
     return Math.min(getNodeSize(connections), MAX_NODE_SCREEN_RADIUS / globalScale);
@@ -99,7 +102,6 @@ export function GraphCanvas({
 }: GraphCanvasProps) {
     const containerRef = useRef<HTMLDivElement>(null);
     const zoomControlsRef = useRef<HTMLDivElement>(null);
-    const allAreasRef = useRef<HTMLButtonElement>(null);
     const areaLabelBoundsRef = useRef<Array<{ id: string; bounds: GraphLabelBounds }>>([]);
     const graphRef = useRef<ForceGraphMethods<GraphVisualNode, object> | undefined>(undefined);
     const [dimensions, setDimensions] = useState({
@@ -224,12 +226,6 @@ export function GraphCanvas({
         const duration = prefersReducedMotion ? 0 : 360;
         const isMobile = window.innerWidth < 1000;
         const edgePadding = isMobile ? 20 : 32;
-        const canvasRect = containerRef.current?.getBoundingClientRect();
-        const panelRect = notePanelRef.current?.getBoundingClientRect();
-        const panelClearance =
-            !isMobile && canvasRect && panelRect && panelRect.top < canvasRect.bottom
-                ? panelRect.right - canvasRect.left + 24
-                : edgePadding;
         const controlsRect = zoomControlsRef.current?.getBoundingClientRect();
         const selectedNode = selectedNodeId ? nodeById.get(selectedNodeId) : undefined;
         const areas = selectedNode
@@ -244,10 +240,10 @@ export function GraphCanvas({
             width: dimensions.width,
             height: dimensions.height,
             padding: {
-                top: focusedClusterId ? 72 : edgePadding + AREA_LABEL_FONT_SIZE + 6,
+                top: edgePadding + AREA_LABEL_FONT_SIZE + 6,
                 right: !isMobile && controlsRect ? Math.max(edgePadding, controlsRect.width + 24) : edgePadding,
                 bottom: isMobile && controlsRect ? Math.max(edgePadding, controlsRect.height + 24) : edgePadding,
-                left: panelClearance,
+                left: edgePadding,
             },
             minZoom: MIN_ZOOM,
             maxZoom: selectedNode ? 3.2 : MAX_ZOOM,
@@ -258,7 +254,11 @@ export function GraphCanvas({
             return;
         }
 
-        graph.centerAt(fit.centerX, fit.centerY, duration);
+        graph.centerAt(
+            selectedNode && !isMobile ? selectedNode.x + dimensions.width / (6 * fit.zoom) : fit.centerX,
+            selectedNode && !isMobile ? selectedNode.y : fit.centerY,
+            duration,
+        );
         graph.zoom(fit.zoom, duration);
     }, [
         dimensions.height,
@@ -267,7 +267,6 @@ export function GraphCanvas({
         graphData.clusters,
         nodeById,
         nodesByCluster,
-        notePanelRef,
         selectedNodeId,
     ]);
 
@@ -353,6 +352,40 @@ export function GraphCanvas({
         setHoveredNodeId(node ? String(node.id) : null);
     }, []);
 
+    const positionNotePanel = useCallback(
+        (globalScale: number): GraphLabelBounds | null => {
+            const panel = notePanelRef.current;
+            const node = selectedNodeIdRef.current ? nodeById.get(selectedNodeIdRef.current) : undefined;
+            const graph = graphRef.current;
+            if (!panel || !node || !graph || window.innerWidth < 1000) return null;
+            const point = graph.graph2ScreenCoords(node.x, node.y);
+            const rect = panel.getBoundingClientRect();
+            const placement = getGraphCardPlacement({
+                node: {
+                    ...point,
+                    radius:
+                        getDrawnNodeRadius(node.connections, globalScale) * globalScale +
+                        NODE_FOCUS_RING_OFFSET +
+                        SELECTED_NODE_RING_WIDTH / 2,
+                },
+                card: rect,
+                canvas: dimensions,
+            });
+            panel.style.setProperty('--graph-note-x', `${placement.x}px`);
+            panel.style.setProperty('--graph-note-y', `${placement.y}px`);
+            panel.dataset.offscreen = String(!placement.visible);
+            return placement.visible
+                ? {
+                      left: placement.x,
+                      top: placement.y,
+                      right: placement.x + rect.width,
+                      bottom: placement.y + rect.height,
+                  }
+                : null;
+        },
+        [dimensions, nodeById, notePanelRef],
+    );
+
     const nodeCanvasObject = useCallback(
         (node: CanvasNode, ctx: CanvasRenderingContext2D, globalScale: number) => {
             const palette = graphThemeRef.current;
@@ -392,9 +425,9 @@ export function GraphCanvas({
 
             if (isSelected || isHovered) {
                 ctx.beginPath();
-                ctx.arc(nx, ny, nodeSize + 3 / globalScale, 0, Math.PI * 2);
+                ctx.arc(nx, ny, nodeSize + NODE_FOCUS_RING_OFFSET / globalScale, 0, Math.PI * 2);
                 ctx.strokeStyle = palette.nodeSelectedStroke;
-                ctx.lineWidth = (isSelected ? 1.5 : 1) / globalScale;
+                ctx.lineWidth = (isSelected ? SELECTED_NODE_RING_WIDTH : 1) / globalScale;
                 ctx.stroke();
             }
         },
@@ -416,8 +449,10 @@ export function GraphCanvas({
             });
             const canvasRect = containerRef.current?.getBoundingClientRect();
             const obstacles: GraphLabelBounds[] = [];
+            const panelBounds = positionNotePanel(globalScale);
+            if (panelBounds) obstacles.push(panelBounds);
             if (canvasRect) {
-                for (const element of [notePanelRef.current, zoomControlsRef.current, allAreasRef.current]) {
+                for (const element of [zoomControlsRef.current]) {
                     if (!element) continue;
                     const rect = element.getBoundingClientRect();
                     if (rect.top >= canvasRect.bottom || rect.bottom <= canvasRect.top) continue;
@@ -541,7 +576,7 @@ export function GraphCanvas({
             const occupiedBounds = [...obstacles, ...areaLabels.map((label) => label.bounds)];
             for (const node of orderedNodes) {
                 const focusState = focusStates.get(node.id);
-                if (!focusState) {
+                if (!focusState || (node.id === selectedId && notePanelRef.current)) {
                     continue;
                 }
 
@@ -625,6 +660,7 @@ export function GraphCanvas({
             nodeById,
             nodesByCluster,
             notePanelRef,
+            positionNotePanel,
             theme,
         ],
     );
@@ -670,23 +706,6 @@ export function GraphCanvas({
             aria-describedby="graph-map-areas"
             tabIndex={-1}
         >
-            {focusedClusterId && (
-                <Button
-                    ref={allAreasRef}
-                    type="button"
-                    variant="raised"
-                    size="sm"
-                    className="absolute top-4 left-4 z-20 shadow-[var(--surface-shadow)]"
-                    onClick={() => {
-                        onClearFocus();
-                        containerRef.current?.focus({ preventScroll: true });
-                    }}
-                    aria-label="All areas"
-                >
-                    <Icon.ChevronLeft className="size-3.5" aria-hidden="true" />
-                    All areas
-                </Button>
-            )}
             <p id="graph-map-areas" className="sr-only">
                 {graphData.clusters
                     .map(

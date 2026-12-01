@@ -1,6 +1,72 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { collectRuntimeErrors } from './helpers/runtime-errors';
+
+async function trackSelectedNode(page: Page) {
+    await page.addInitScript(() => {
+        const circles = new WeakMap<CanvasRenderingContext2D, { x: number; y: number; radius: number; scale: number }>();
+        const selectedCores = new WeakMap<CanvasRenderingContext2D, { x: number; y: number; radius: number }>();
+        const prototype = CanvasRenderingContext2D.prototype;
+        const beginPath = prototype.beginPath;
+        const arc = prototype.arc;
+        const stroke = prototype.stroke;
+        prototype.beginPath = function () {
+            circles.delete(this);
+            beginPath.call(this);
+        };
+        prototype.arc = function (x, y, radius, start, end, counterclockwise) {
+            const width = this.canvas.getBoundingClientRect().width;
+            if (width > 0) {
+                const transform = this.getTransform();
+                const ratio = this.canvas.width / width;
+                const scale = Math.hypot(transform.a, transform.b) / ratio;
+                circles.set(this, {
+                    x: (transform.a * x + transform.c * y + transform.e) / ratio,
+                    y: (transform.b * x + transform.d * y + transform.f) / ratio,
+                    radius: radius * scale,
+                    scale,
+                });
+            }
+            arc.call(this, x, y, radius, start, end, counterclockwise);
+        };
+        prototype.stroke = function (path?: Path2D) {
+            const circle = circles.get(this);
+            const core = selectedCores.get(this);
+            if (circle && Math.abs(this.lineWidth * circle.scale - 2) < 0.001) selectedCores.set(this, circle);
+            if (circle && core && Math.abs(this.lineWidth * circle.scale - 1.5) < 0.001 &&
+                Math.abs(circle.x - core.x) < 0.001 && Math.abs(circle.y - core.y) < 0.001 &&
+                Math.abs(circle.radius - core.radius - 3) < 0.001) {
+                this.canvas.dataset.selectedNode = JSON.stringify({
+                    x: circle.x,
+                    y: circle.y,
+                    radius: circle.radius + this.lineWidth * circle.scale / 2,
+                });
+            }
+            if (path) stroke.call(this, path);
+            else stroke.call(this);
+        };
+    });
+}
+
+async function selectedNodePosition(canvas: Locator) {
+    const value = await canvas.locator('canvas').first().getAttribute('data-selected-node');
+    if (!value) throw new Error('Missing selected node drawing');
+    return JSON.parse(value) as { x: number; y: number; radius: number };
+}
+
+async function expectAnchoredCard(canvas: Locator, selected: Locator) {
+    await expect.poll(async () => {
+        const map = await canvas.boundingBox();
+        const card = await selected.locator('..').boundingBox();
+        if (!map || !card) return Number.POSITIVE_INFINITY;
+        const node = await selectedNodePosition(canvas);
+        const right = node.x + node.radius + 12;
+        const x = right + card.width <= map.width ? right : node.x - node.radius - 12 - card.width;
+        const y = Math.max(8, Math.min(node.y - card.height / 2, map.height - card.height - 8));
+        return Math.max(Math.abs(card.x - map.x - x), Math.abs(card.y - map.y - y));
+    }).toBeLessThan(1);
+    await expect(selected.locator('..')).toHaveCSS('opacity', '1');
+}
 
 async function graph(page: Page, query: string, variables: Record<string, unknown> = {}) {
     const csrf = (await page.context().cookies()).find((cookie) => cookie.name === 'XSRF-TOKEN')?.value;
@@ -54,6 +120,7 @@ for (const scenario of [
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await page.addInitScript((theme) => localStorage.setItem('theme', theme), scenario.theme);
         const { hubId, hubTitle, connectedId, connectedTitle } = await seedGraph(page);
+        await trackSelectedNode(page);
         await page.goto('/graph');
         const canvas = page.getByRole('region', { name: 'Connection map', exact: true });
         const search = page.getByRole('combobox', { name: 'Find a note', exact: true });
@@ -67,7 +134,7 @@ for (const scenario of [
         await expect(search).toHaveCSS('height', '44px');
         await expect(page.getByRole('button', { name: /Explore areas/ })).toHaveCount(0);
         await expect(canvas).toHaveCSS('background-color', scenario.theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(27, 48, 63)');
-        const mapBounds = await canvas.boundingBox();
+        let mapBounds = await canvas.boundingBox();
         const cardBounds = await canvas.locator("..").boundingBox();
         const zoomBounds = await page.getByRole('group', { name: 'Graph zoom' }).boundingBox();
         if (!mapBounds || !cardBounds || !zoomBounds) throw new Error('Missing graph layout');
@@ -99,20 +166,36 @@ for (const scenario of [
         await expect(listbox.getByRole('option').first()).toHaveAccessibleName(`${hubTitle} · 13 notes`);
         await expect(noteMatches.getByRole('option')).toHaveAccessibleName(`${hubTitle} · ${hubTitle} area`);
         await search.press('Enter');
-        const allAreas = canvas.getByRole('button', { name: 'All areas', exact: true });
+        const allAreas = page.locator('header').getByRole('button', { name: 'All areas', exact: true });
         await expect(allAreas).toBeVisible();
+        await expect(canvas.getByRole('button', { name: 'All areas', exact: true })).toHaveCount(0);
+        const areaChip = allAreas.locator('..');
+        await expect(areaChip).toHaveText(hubTitle);
+        await expect(areaChip.locator('[title]')).toHaveCSS('text-overflow', 'ellipsis');
         await expect(page.getByRole('status')).toContainText(`${hubTitle} area highlighted`);
         await expect(page.getByRole('list', { name: 'Area notes' })).toHaveCount(0);
         await expect(page.locator('.graph-note-panel')).toHaveCount(0);
-        const returnBounds = await allAreas.boundingBox();
-        if (!returnBounds) throw new Error('Missing area return button');
-        expect(returnBounds.x).toBe(mapBounds.x + 16);
-        expect(returnBounds.y).toBe(mapBounds.y + 16);
+        const chipBounds = await areaChip.boundingBox();
+        const searchBounds = await search.boundingBox();
+        mapBounds = await canvas.boundingBox();
+        if (!chipBounds || !searchBounds || !mapBounds) throw new Error('Missing area header layout');
+        expect(chipBounds.y + chipBounds.height).toBeLessThan(mapBounds.y);
+        if (scenario.width >= 1000) {
+            expect(chipBounds.x).toBeGreaterThanOrEqual(searchBounds.x + searchBounds.width);
+            expect(Math.abs(chipBounds.y + chipBounds.height / 2 - searchBounds.y - searchBounds.height / 2)).toBeLessThan(1);
+        } else {
+            expect(chipBounds.y).toBeGreaterThanOrEqual(searchBounds.y + searchBounds.height);
+            expect(chipBounds.x).toBe(searchBounds.x);
+            const closeBounds = await allAreas.boundingBox();
+            expect(closeBounds?.width).toBeGreaterThanOrEqual(40);
+            expect(closeBounds?.height).toBeGreaterThanOrEqual(40);
+        }
         await search.press('ArrowDown');
         await search.press('ArrowDown');
         await search.press('Enter');
         await expect(page).toHaveURL((url) => url.searchParams.get('selected') === hubId);
         const selected = page.getByRole('region', { name: hubTitle, exact: true });
+        await expect(selected.getByRole('heading', { name: hubTitle, exact: true })).toBeFocused();
         await expect(selected.getByRole('link', { name: hubTitle, exact: true })).toHaveAttribute('href', `/${hubId}`);
         await expect(selected.getByRole('button', { name: 'Open note', exact: true })).toBeVisible();
         await expect(selected.getByText(`${hubTitle} area · 12 connections`, { exact: true })).toBeVisible();
@@ -121,9 +204,14 @@ for (const scenario of [
         if (!selectedBounds) throw new Error('Missing selected note card');
         if (scenario.width >= 1000) {
             expect(selectedBounds.width).toBe(280);
-            expect(selectedBounds.x).toBe(mapBounds.x + 16);
-            expect(selectedBounds.y).toBe(mapBounds.y + 72);
+            await expectAnchoredCard(canvas, selected);
+            await expect.poll(async () => (await selectedNodePosition(canvas)).x / mapBounds!.width).toBeGreaterThan(0.3);
+            expect((await selectedNodePosition(canvas)).x / mapBounds.width).toBeLessThan(0.37);
             expect(selectedBounds.height).toBeLessThan(240);
+            await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
+            await expectAnchoredCard(canvas, selected);
+            await page.getByRole('button', { name: 'Fit connection map', exact: true }).click();
+            await expectAnchoredCard(canvas, selected);
         } else {
             expect(selectedBounds.y).toBeGreaterThanOrEqual(mapBounds.y + mapBounds.height);
             expect(selectedBounds.width).toBe(mapBounds.width);
@@ -137,6 +225,7 @@ for (const scenario of [
         await expect(connections.getByRole('button')).toHaveCount(6);
         await selected.getByRole('button', { name: 'Show all 12' }).click();
         await expect(connections.getByRole('button')).toHaveCount(12);
+        if (scenario.width >= 1000) await expectAnchoredCard(canvas, selected);
         await selected.getByRole('button', { name: 'Show less' }).click();
         await expect(connections.getByRole('button')).toHaveCount(6);
         await selected.getByRole('button', { name: 'Show all 12' }).click();
@@ -145,6 +234,27 @@ for (const scenario of [
         const connectedCard = page.getByRole('region', { name: connectedTitle, exact: true });
         await expect(connectedCard.getByRole('heading', { name: connectedTitle, exact: true })).toBeFocused();
         await expect(connectedCard.getByRole('button', { name: '1 connection', exact: true })).toHaveAttribute('aria-expanded', 'false');
+        if (scenario.width >= 1000) {
+            await expectAnchoredCard(canvas, connectedCard);
+            const pan = async (start: number, end: number) => {
+                await page.mouse.move(mapBounds!.x + mapBounds!.width * start, mapBounds!.y + mapBounds!.height * 0.8);
+                await page.mouse.down();
+                await page.mouse.move(mapBounds!.x + mapBounds!.width * end, mapBounds!.y + mapBounds!.height * 0.8, { steps: 12 });
+                await page.mouse.up();
+            };
+            await pan(0.1, 0.5);
+            await expectAnchoredCard(canvas, connectedCard);
+            const shifted = await connectedCard.boundingBox();
+            expect(shifted!.x + shifted!.width).toBeLessThan(mapBounds.x + (await selectedNodePosition(canvas)).x);
+            await pan(0.9, 0.05);
+            const panel = connectedCard.locator('..');
+            await expect(panel).toHaveCSS('opacity', '0');
+            await expect(panel).toHaveCSS('pointer-events', 'none');
+            await expect(connectedCard).toHaveCount(1);
+            await expect(connectedCard.getByRole('button', { name: 'Open note', exact: true })).toHaveCount(1);
+            await pan(0.05, 0.9);
+            await expectAnchoredCard(canvas, connectedCard);
+        }
         await connectedCard.getByRole('button', { name: 'Deselect node', exact: true }).click();
         await expect(search).toBeFocused();
         await expect(allAreas).toBeVisible();

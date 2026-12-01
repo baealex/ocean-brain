@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router';
-import { useLayoutEffect, useRef } from 'react';
 
 import * as Icon from '~/components/icon';
 import { Button, Text } from '~/components/ui';
@@ -23,22 +22,12 @@ export function GraphCanvasControls({
     selectedConnectedNodes,
     selectedNode,
 }: GraphCanvasControlsProps) {
-    const panelRef = useRef<HTMLElement>(null);
-    const focusHeadingRef = useRef(false);
     const selectedAreaName = getGraphAreaName({
         label: selectedNode.clusterLabel,
         isIsolated: selectedNode.isIsolated,
     });
-    useLayoutEffect(() => {
-        if (focusHeadingRef.current) {
-            panelRef.current?.querySelector<HTMLHeadingElement>('#graph-note-heading')?.focus({ preventScroll: true });
-            focusHeadingRef.current = false;
-        }
-    }, [selectedNode.id]);
-
     return (
         <section
-            ref={panelRef}
             aria-labelledby="graph-note-heading"
             className="rounded-lg bg-elevated p-4 shadow-[var(--surface-shadow)]"
         >
@@ -92,10 +81,7 @@ export function GraphCanvasControls({
                 <GraphConnectedNodeList
                     key={selectedNode.id}
                     nodes={selectedConnectedNodes}
-                    onSelectNode={(nodeId) => {
-                        focusHeadingRef.current = true;
-                        onSelectNode(nodeId);
-                    }}
+                    onSelectNode={onSelectNode}
                 />
             )}
         </section>

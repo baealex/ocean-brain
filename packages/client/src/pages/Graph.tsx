@@ -1,9 +1,10 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { fetchNoteGraph } from '~/apis/note.api';
 import { QueryBoundary, QueryErrorView } from '~/components/app';
+import * as Icon from '~/components/icon';
 import { Empty, PageLayout, Skeleton } from '~/components/shared';
-import { Text } from '~/components/ui';
+import { Button, Text } from '~/components/ui';
 import { useWorkspaceScope } from '~/hooks/useWorkspaceScope';
 import { queryKeys } from '~/modules/query-key-factory';
 import { GraphCanvas } from './GraphCanvas';
@@ -50,6 +51,8 @@ const graphPageFallback = (
 function GraphContent() {
     const notePanelRef = useRef<HTMLDivElement>(null);
     const searchRef = useRef<HTMLInputElement>(null);
+    const canvasContainerRef = useRef<HTMLDivElement>(null);
+    const pendingNoteFocusRef = useRef<string | null>(null);
     const scope = useWorkspaceScope();
     const [focusedClusterId, setFocusedClusterId] = useState<string | null>(null);
     const [focusRequest, setFocusRequest] = useState(0);
@@ -114,6 +117,23 @@ function GraphContent() {
         clearSelection();
     }, [clearSelection]);
 
+    const handleSelectNodeFromControl = useCallback(
+        (nodeId: string) => {
+            pendingNoteFocusRef.current = nodeId;
+            handleSelectNode(nodeId);
+        },
+        [handleSelectNode],
+    );
+
+    useLayoutEffect(() => {
+        if (selectedNode?.id !== pendingNoteFocusRef.current) return;
+        const heading = notePanelRef.current?.querySelector<HTMLHeadingElement>('#graph-note-heading');
+        if (heading) {
+            heading.focus({ preventScroll: true });
+            pendingNoteFocusRef.current = null;
+        }
+    }, [selectedNode?.id, focusRequest]);
+
     if (!graphData) {
         return (
             <PageLayout title="Knowledge Graph" variant="none">
@@ -137,16 +157,45 @@ function GraphContent() {
             <GraphHeader
                 description={graphDescription}
                 controls={
-                    <GraphNoteSearch
-                        inputRef={searchRef}
-                        clusters={graphData.clusters}
-                        nodes={selectableNodes}
-                        onFocusCluster={handleFocusCluster}
-                        onSelectNode={handleSelectNode}
-                    />
+                    <div className="flex w-full min-w-0 flex-col items-start gap-2 min-[1000px]:w-auto min-[1000px]:flex-row min-[1000px]:items-center">
+                        <GraphNoteSearch
+                            inputRef={searchRef}
+                            clusters={graphData.clusters}
+                            nodes={selectableNodes}
+                            onFocusCluster={handleFocusCluster}
+                            onSelectNode={handleSelectNodeFromControl}
+                        />
+                        {focusedCluster && (
+                            <div className="flex min-h-11 max-w-full items-center gap-2 rounded-full border border-border-subtle bg-elevated pr-1 pl-4 shadow-[var(--surface-shadow)]">
+                                <Text
+                                    as="span"
+                                    variant="meta"
+                                    className="max-w-48"
+                                    truncate
+                                    title={focusedCluster.label}
+                                >
+                                    {focusedCluster.label}
+                                </Text>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon-sm"
+                                    aria-label="All areas"
+                                    onClick={() => {
+                                        handleClearMapFocus();
+                                        canvasContainerRef.current
+                                            ?.querySelector<HTMLElement>('[aria-label="Connection map"]')
+                                            ?.focus({ preventScroll: true });
+                                    }}
+                                >
+                                    <Icon.Close className="size-3.5" aria-hidden="true" />
+                                </Button>
+                            </div>
+                        )}
+                    </div>
                 }
             />
-            <div className="relative min-w-0">
+            <div ref={canvasContainerRef} className="relative min-w-0">
                 {graphData.nodes.length > 0 ? (
                     <GraphCanvas
                         adjacencyMap={adjacencyMap}
@@ -168,7 +217,7 @@ function GraphContent() {
                 {selectedNode && (
                     <div
                         ref={notePanelRef}
-                        className={`graph-note-panel mt-4 min-[1000px]:absolute min-[1000px]:left-4 min-[1000px]:z-10 min-[1000px]:mt-0 min-[1000px]:w-[280px] min-[1000px]:overflow-y-auto min-[1000px]:overscroll-contain ${activeClusterId ? 'min-[1000px]:top-[4.5rem] min-[1000px]:max-h-[calc(100%-5.5rem)]' : 'min-[1000px]:top-4 min-[1000px]:max-h-[calc(100%-2rem)]'}`}
+                        className={`graph-note-panel mt-4 ${selectedNode.isIsolated ? '' : 'graph-note-panel-anchored min-[1000px]:absolute min-[1000px]:top-0 min-[1000px]:left-0 min-[1000px]:z-10 min-[1000px]:mt-0 min-[1000px]:max-h-[calc(100%-16px)] min-[1000px]:w-[280px] min-[1000px]:overflow-y-auto min-[1000px]:overscroll-contain'}`}
                     >
                         <GraphCanvasControls
                             onClearSelection={() => {
@@ -176,7 +225,7 @@ function GraphContent() {
                                 searchRef.current?.focus({ preventScroll: true });
                             }}
                             onOpenNode={openNode}
-                            onSelectNode={handleSelectNode}
+                            onSelectNode={handleSelectNodeFromControl}
                             selectedConnectedNodes={selectedConnectedNodes}
                             selectedNode={selectedNode}
                         />

@@ -43,6 +43,7 @@ const forceGraphState = vi.hoisted(() => ({
     zoom: vi.fn(),
     zoomToFit: vi.fn(),
     screen2GraphCoords: vi.fn(),
+    graph2ScreenCoords: vi.fn(),
 }));
 
 vi.mock('@tanstack/react-router', async () => {
@@ -86,6 +87,7 @@ vi.mock('react-force-graph-2d', async () => {
                 zoom: forceGraphState.zoom,
                 zoomToFit: forceGraphState.zoomToFit,
                 screen2GraphCoords: forceGraphState.screen2GraphCoords,
+                graph2ScreenCoords: forceGraphState.graph2ScreenCoords,
             }));
 
             return <div data-testid="force-graph" />;
@@ -188,6 +190,19 @@ function mockGraphGeometry() {
     });
 }
 
+function graphLabelContext(scale = 1) {
+    return {
+        canvas: { width: 900 },
+        getTransform: () => ({ a: scale, d: scale, e: 450, f: 300 }),
+        measureText: (text: string) => ({ width: text.length * 6 }),
+        save: vi.fn(),
+        restore: vi.fn(),
+        setTransform: vi.fn(),
+        fillRect: vi.fn(),
+        fillText: vi.fn(),
+    } as unknown as CanvasRenderingContext2D;
+}
+
 describe('<Graph />', () => {
     beforeEach(() => {
         routeState.navigate
@@ -204,7 +219,11 @@ describe('<Graph />', () => {
         forceGraphState.d3ReheatSimulation.mockReset();
         forceGraphState.centerAt.mockReset();
         forceGraphState.zoom.mockReset().mockReturnValue(1);
-        forceGraphState.screen2GraphCoords.mockReset();
+        forceGraphState.screen2GraphCoords.mockReset().mockReturnValue({ x: 0, y: 0 });
+        forceGraphState.graph2ScreenCoords.mockReset().mockImplementation((x: number, y: number) => ({
+            x: x + 450,
+            y: y + 300,
+        }));
         forceGraphState.zoomToFit.mockReset();
         apiMocks.fetchNoteGraph.mockResolvedValue({
             type: 'success',
@@ -267,9 +286,12 @@ describe('<Graph />', () => {
         expect(screen.getByRole('status')).toHaveTextContent('Area 4 area highlighted');
         expect(screen.queryByRole('list', { name: 'Area notes' })).not.toBeInTheDocument();
         expect(document.querySelector('.graph-note-panel')).not.toBeInTheDocument();
+        const allAreas = screen.getByRole('button', { name: 'All areas' });
+        expect(screen.getByRole('combobox', { name: 'Find a note' }).closest('header')).toContainElement(allAreas);
+        expect(allAreas.parentElement).toHaveTextContent('Area 4');
         expect(
-            within(screen.getByRole('region', { name: 'Connection map' })).getByRole('button', { name: 'All areas' }),
-        ).toBeInTheDocument();
+            within(screen.getByRole('region', { name: 'Connection map' })).queryByRole('button', { name: 'All areas' }),
+        ).not.toBeInTheDocument();
     });
 
     it('focuses an area through search, selects its note, and returns to the overview', async () => {
@@ -347,9 +369,11 @@ describe('<Graph />', () => {
         );
         expect(within(selectedNote).getByRole('link', { name: 'Unlinked scratch' })).toHaveAttribute('href', '/6');
         expect(screen.getByRole('status')).toHaveTextContent('Unlinked scratch selected in Unlinked notes');
+        expect(selectedNote.parentElement).not.toHaveClass('graph-note-panel-anchored');
     });
 
     it('selects a connected graph node through the canvas interaction contract', async () => {
+        mockGraphGeometry();
         renderGraph();
 
         await screen.findByTestId('force-graph');
@@ -367,6 +391,10 @@ describe('<Graph />', () => {
             replace: true,
         });
         expect(routeState.navigate.mock.calls[0][0].search({})).toEqual({ selected: '2' });
+        await waitFor(() => expect(forceGraphState.centerAt).toHaveBeenCalled());
+        const [centerX] = forceGraphState.centerAt.mock.calls.at(-1)!;
+        const zoom = forceGraphState.zoom.mock.calls.at(-1)![0];
+        expect((node!.x - centerX) * zoom + 450).toBeCloseTo(300);
     });
 
     it('fits the full connection map on request', async () => {
@@ -382,6 +410,7 @@ describe('<Graph />', () => {
     });
 
     it('expands a short connected-note list so every connection can still be selected', async () => {
+        mockGraphGeometry();
         const user = userEvent.setup();
         apiMocks.fetchNoteGraph.mockResolvedValue({
             type: 'success',
@@ -418,6 +447,11 @@ describe('<Graph />', () => {
         expect(screen.getByRole('heading', { name: 'Connected note 8' })).toHaveFocus();
         expect(screen.getByRole('button', { name: '1 connection' })).toHaveAttribute('aria-expanded', 'false');
         expect(screen.queryByRole('list', { name: 'Connected notes' })).not.toBeInTheDocument();
+        await waitFor(() => expect(forceGraphState.centerAt).toHaveBeenCalled());
+        const node = forceGraphState.props!.graphData!.nodes.find((item) => item.id === '8')!;
+        const [centerX] = forceGraphState.centerAt.mock.calls.at(-1)!;
+        const zoom = forceGraphState.zoom.mock.calls.at(-1)![0];
+        expect((node.x - centerX) * zoom + 450).toBeCloseTo(300);
     });
 
     it('finds a note using the keyboard and keeps the selection in the URL', async () => {
@@ -430,6 +464,7 @@ describe('<Graph />', () => {
         await user.keyboard('{Enter}');
         expect(routeState.navigate.mock.calls.at(-1)?.[0].search({})).toEqual({ selected: '1' });
         expect(search).toHaveAttribute('aria-expanded', 'false');
+        expect(screen.getByRole('heading', { name: 'Product direction' })).toHaveFocus();
     });
 
     it('opens a selected note from its explicit action or a second canvas click', async () => {
@@ -473,7 +508,67 @@ describe('<Graph />', () => {
         }
     });
 
-    it('fits a focused halo, keeps zoom controls clear, and restores the overview fit', async () => {
+    it('anchors the card on every rendered frame without rerendering React', async () => {
+        mockGraphGeometry();
+        routeState.search = { selected: '2' };
+        renderGraph();
+        const card = (await screen.findByRole('region', { name: 'Graph ideas' })).parentElement!;
+        await waitFor(() => expect(forceGraphState.props?.width).toBe(900));
+        const props = forceGraphState.props!;
+        forceGraphState.graph2ScreenCoords.mockReturnValue({ x: 300, y: 300 });
+        act(() => props.onRenderFramePost?.(graphLabelContext(), 1));
+        expect(card.style.getPropertyValue('--graph-note-x')).toBe('320.75px');
+        expect(card.style.getPropertyValue('--graph-note-y')).toBe('150px');
+        expect(card).toHaveAttribute('data-offscreen', 'false');
+
+        const node = props.graphData!.nodes.find((item) => item.id === '2')!;
+        node.x += 10;
+        node.y += 20;
+        forceGraphState.graph2ScreenCoords.mockReturnValue({ x: 890, y: 590 });
+        act(() => props.onRenderFramePost?.(graphLabelContext(5), 5));
+        expect(forceGraphState.graph2ScreenCoords).toHaveBeenLastCalledWith(node.x, node.y);
+        expect(card.style.getPropertyValue('--graph-note-x')).toBe('582.25px');
+        expect(card.style.getPropertyValue('--graph-note-y')).toBe('292px');
+        expect(forceGraphState.props).toBe(props);
+    });
+
+    it('hides an offscreen card without removing its semantics or keyboard focus and shows it again', async () => {
+        mockGraphGeometry();
+        routeState.search = { selected: '2' };
+        renderGraph();
+        const region = await screen.findByRole('region', { name: 'Graph ideas' });
+        const card = region.parentElement!;
+        const heading = within(region).getByRole('heading', { name: 'Graph ideas' });
+        await waitFor(() => expect(forceGraphState.props?.width).toBe(900));
+        heading.focus();
+        forceGraphState.graph2ScreenCoords.mockReturnValue({ x: -20, y: 300 });
+        act(() => forceGraphState.props?.onRenderFramePost?.(graphLabelContext(), 1));
+        expect(card).toHaveAttribute('data-offscreen', 'true');
+        expect(card).not.toHaveAttribute('hidden');
+        expect(card).not.toHaveAttribute('aria-hidden');
+        expect(heading).toHaveFocus();
+        expect(screen.getByRole('region', { name: 'Graph ideas' })).toBe(region);
+
+        forceGraphState.graph2ScreenCoords.mockReturnValue({ x: 300, y: 300 });
+        act(() => forceGraphState.props?.onRenderFramePost?.(graphLabelContext(), 1));
+        expect(card).toHaveAttribute('data-offscreen', 'false');
+        expect(heading).toHaveFocus();
+    });
+
+    it('leaves the mobile card in document flow without an imperative position', async () => {
+        mockGraphGeometry();
+        vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
+        routeState.search = { selected: '2' };
+        renderGraph();
+        const card = (await screen.findByRole('region', { name: 'Graph ideas' })).parentElement!;
+        act(() => forceGraphState.props?.onRenderFramePost?.(graphLabelContext(), 1));
+        expect(forceGraphState.graph2ScreenCoords).not.toHaveBeenCalled();
+        expect(card.style.getPropertyValue('--graph-note-x')).toBe('');
+        expect(card).not.toHaveAttribute('data-offscreen');
+        expect(card.previousElementSibling).toHaveAttribute('aria-label', 'Connection map');
+    });
+
+    it('fits a focused area, keeps zoom controls clear, and restores the overview fit', async () => {
         mockGraphGeometry();
         const user = userEvent.setup();
         renderGraph();
@@ -565,10 +660,16 @@ describe('<Graph />', () => {
         await waitFor(() => expect(forceGraphState.centerAt).toHaveBeenCalled());
         expect(screen.getByRole('region', { name: 'Product direction' })).toBeInTheDocument();
         expect(forceGraphState.zoom).toHaveBeenCalledWith(3.2, expect.any(Number));
+        const node = forceGraphState.props!.graphData!.nodes.find((item) => item.id === '1')!;
+        const [centerX, centerY] = forceGraphState.centerAt.mock.calls.at(-1)!;
+        expect((node.x - centerX) * 3.2 + 450).toBeCloseTo(300);
+        expect((node.y - centerY) * 3.2 + 300).toBeCloseTo(300);
         forceGraphState.centerAt.mockClear();
+        await user.click(search);
         await user.keyboard('{ArrowDown}{Enter}');
         await waitFor(() => expect(forceGraphState.centerAt).toHaveBeenCalled());
         expect(routeState.search.selected).toBe('1');
+        expect(screen.getByRole('heading', { name: 'Product direction' })).toHaveFocus();
     });
 
     it('draws each shared area and hub title once and lets its label focus the area', async () => {
@@ -600,20 +701,24 @@ describe('<Graph />', () => {
     it.each([
         { id: '1', title: 'Product direction' },
         { id: '2', title: 'Graph ideas' },
-    ])('always draws the selected title for $title despite collisions and zoom', async ({ id, title }) => {
+    ])('uses the card title for $title and keeps connected canvas labels across zoom levels', async ({ id, title }) => {
         mockGraphGeometry();
         routeState.search = { selected: id };
         renderGraph();
         await screen.findByTestId('force-graph');
         await waitFor(() => expect(forceGraphState.props?.width).toBe(900));
-        for (const node of forceGraphState.props!.graphData!.nodes) {
-            node.x = 0;
-            node.y = 0;
-        }
         for (const scale of [0.3, 1, 5]) {
+            for (const [index, node] of forceGraphState.props!.graphData!.nodes.entries()) {
+                node.x = node.id === id ? 0 : -180 / scale;
+                node.y = node.id === id ? 0 : ((index - 1) * 85) / scale;
+            }
+            forceGraphState.graph2ScreenCoords.mockImplementation((x: number, y: number) => ({
+                x: x * scale + 450,
+                y: y * scale + 300,
+            }));
             const context = {
                 canvas: { width: 900 },
-                getTransform: () => ({ a: scale, d: scale, e: 20, f: 20 }),
+                getTransform: () => ({ a: scale, d: scale, e: 450, f: 300 }),
                 measureText: (text: string) => ({ width: text.length * 6 }),
                 save: vi.fn(),
                 restore: vi.fn(),
@@ -625,13 +730,10 @@ describe('<Graph />', () => {
                 forceGraphState.props?.onRenderFramePost?.(context as unknown as CanvasRenderingContext2D, scale),
             );
             const labels = context.fillText.mock.calls.filter(([text]) => text === title);
-            expect(labels).toHaveLength(1);
-            const [, x, y, width] = labels[0];
-            expect(x - width / 2).toBeGreaterThanOrEqual(8);
-            expect(x + width / 2).toBeLessThanOrEqual(892);
-            expect(y).toBeGreaterThanOrEqual(8);
-            expect(y).toBeLessThan(592);
-            expect(x - width / 2 > 296 || y > 316).toBe(true);
+            expect(labels).toHaveLength(0);
+            expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
+            const connectedTitle = id === '1' ? 'Graph ideas' : 'Product direction';
+            expect(context.fillText.mock.calls.filter(([text]) => text === connectedTitle)).toHaveLength(1);
         }
     });
 

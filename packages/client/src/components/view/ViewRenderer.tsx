@@ -30,7 +30,7 @@ interface ViewRendererProps {
 }
 
 const PropertyMetadataError = ({ displayName, onRetry }: { displayName: string; onRetry: () => void }) => (
-    <div className="m-4 rounded-[16px] border border-border-subtle bg-hover-subtle/70 p-4">
+    <div className="m-4 rounded-lg bg-subtle p-4">
         <Text as="p" variant="body" weight="semibold">
             Failed to load {displayName} properties
         </Text>
@@ -38,7 +38,7 @@ const PropertyMetadataError = ({ displayName, onRetry }: { displayName: string; 
             Retry to check the configured property without changing this view.
         </Text>
         <div className="mt-3">
-            <Button type="button" variant="subtle" size="sm" onClick={onRetry}>
+            <Button type="button" variant="raised" size="sm" onClick={onRetry}>
                 Retry
             </Button>
         </div>
@@ -87,7 +87,7 @@ const ViewRenderer = ({
 
         if (!groupProperty || groupProperty.options.length === 0) {
             return (
-                <div className="m-4 rounded-[16px] border border-dashed border-border-subtle bg-subtle/40 px-4 py-5">
+                <div className="m-4 rounded-lg bg-subtle px-4 py-5">
                     <Text as="p" variant="body" weight="semibold">
                         Board grouping is unavailable
                     </Text>
@@ -95,7 +95,7 @@ const ViewRenderer = ({
                         Choose an existing select property with options to restore this board.
                     </Text>
                     <div className="mt-3">
-                        <Button type="button" variant="subtle" size="sm" onClick={onEdit}>
+                        <Button type="button" variant="raised" size="sm" onClick={onEdit}>
                             Edit board
                         </Button>
                     </div>
@@ -152,7 +152,7 @@ const ViewRenderer = ({
             }
 
             return (
-                <div className="m-4 rounded-[16px] border border-dashed border-border-subtle bg-subtle/40 px-4 py-5">
+                <div className="m-4 rounded-lg bg-subtle px-4 py-5">
                     <Text as="p" variant="body" weight="semibold">
                         Calendar date property is unavailable
                     </Text>
@@ -160,7 +160,7 @@ const ViewRenderer = ({
                         Choose an existing date property to restore this calendar.
                     </Text>
                     <div className="mt-3">
-                        <Button type="button" variant="subtle" size="sm" onClick={onEdit}>
+                        <Button type="button" variant="raised" size="sm" onClick={onEdit}>
                             Edit calendar
                         </Button>
                     </div>

@@ -39,6 +39,7 @@ export default function ViewGroupDialog({ open, mode, initialTitle = '', onClose
                             Group name
                         </Label>
                         <Input
+                            variant="raised"
                             id="view-group-title"
                             value={title}
                             onChange={(event) => setTitle(event.target.value)}

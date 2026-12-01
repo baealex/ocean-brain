@@ -31,16 +31,12 @@ const renderTagSummary = (note: Note) => {
     return (
         <>
             {visibleTags.map((tag) => (
-                <ViewChip
-                    key={tag.id}
-                    size="compact"
-                    className="max-w-[116px] shrink-0 border-border-subtle bg-transparent text-fg-secondary"
-                >
+                <ViewChip key={tag.id} size="compact" className="max-w-[116px] shrink-0">
                     {tag.name}
                 </ViewChip>
             ))}
             {hiddenTagCount > 0 && (
-                <ViewChip size="compact" className="shrink-0 border-border-subtle bg-subtle text-fg-tertiary">
+                <ViewChip size="compact" className="shrink-0">
                     +{hiddenTagCount}
                 </ViewChip>
             )}
@@ -63,7 +59,7 @@ const renderPropertySummary = (note: Note) => {
                 <ViewPropertyChip key={property.key} property={property} />
             ))}
             {hiddenPropertyCount > 0 ? (
-                <ViewChip size="compact" className="shrink-0 border-border-subtle bg-subtle text-fg-tertiary">
+                <ViewChip size="compact" className="shrink-0">
                     +{hiddenPropertyCount} properties
                 </ViewChip>
             ) : null}
@@ -84,7 +80,7 @@ const ViewListRenderer = ({ notes, isPending, isError, onRetry, compact = false 
 
     if (isError) {
         return (
-            <div className={compact ? 'px-2 py-3' : 'rounded-[16px] border border-border-subtle bg-subtle/30 p-4'}>
+            <div className={compact ? 'px-2 py-3' : 'px-5 py-4 max-[540px]:px-4'}>
                 <Text as="p" variant="body" weight="semibold">
                     Failed to load this view
                 </Text>
@@ -92,7 +88,7 @@ const ViewListRenderer = ({ notes, isPending, isError, onRetry, compact = false 
                     Retry to refresh this saved query.
                 </Text>
                 <div className="mt-3">
-                    <Button type="button" variant="subtle" size="sm" onClick={onRetry}>
+                    <Button type="button" variant="raised" size="sm" onClick={onRetry}>
                         Retry
                     </Button>
                 </div>
@@ -102,9 +98,7 @@ const ViewListRenderer = ({ notes, isPending, isError, onRetry, compact = false 
 
     if (notes.length === 0) {
         return (
-            <div
-                className={compact ? 'px-2 py-3' : 'rounded-[16px] border border-dashed border-border-subtle px-4 py-5'}
-            >
+            <div className={compact ? 'px-2 py-3' : 'px-5 py-5 max-[540px]:px-4'}>
                 <Text as="p" variant="body" weight="semibold">
                     No notes match yet
                 </Text>
@@ -116,7 +110,7 @@ const ViewListRenderer = ({ notes, isPending, isError, onRetry, compact = false 
     }
 
     return (
-        <div className="divide-y divide-border-subtle/70 bg-transparent">
+        <div className="divide-y divide-border-subtle bg-transparent">
             {notes.map((note) => (
                 <Link
                     key={note.id}
@@ -124,15 +118,14 @@ const ViewListRenderer = ({ notes, isPending, isError, onRetry, compact = false 
                     params={{ id: note.id }}
                     className={classNames(
                         viewPreviewRowClassName,
-                        compact ? 'min-h-10 px-2 py-2' : 'min-h-[72px] px-4 py-3',
+                        compact ? 'min-h-10 px-2 py-2' : 'min-h-[72px] px-5 py-4 max-[540px]:px-4',
                     )}
                 >
                     <div className={classNames('min-w-0 flex-1', compact && 'flex items-center gap-3')}>
                         <div className="flex min-w-0 flex-1 items-center gap-2">
-                            <Icon.FileNote className="size-4 shrink-0 text-fg-secondary" aria-hidden="true" />
                             {note.pinned ? (
                                 <Icon.Pin
-                                    className="size-3.5 shrink-0 text-fg-tertiary"
+                                    className="size-3.5 shrink-0 text-accent-primary"
                                     weight="fill"
                                     aria-label="Pinned"
                                 />
@@ -156,16 +149,12 @@ const ViewListRenderer = ({ notes, isPending, isError, onRetry, compact = false 
                         >
                             {renderPropertySummary(note)}
                             {renderTagSummary(note)}
-                            <Text as="span" variant="label" weight="medium" tone="tertiary" className="sm:hidden">
-                                Updated {timeSince(Number(note.updatedAt))}
-                            </Text>
                         </div>
                     </div>
                     <div className="flex shrink-0 items-center gap-2 pl-2">
-                        <Text as="span" variant="label" weight="medium" tone="tertiary" className="hidden sm:inline">
+                        <Text as="span" variant="label" weight="medium" tone="tertiary" className="whitespace-nowrap">
                             {timeSince(Number(note.updatedAt))}
                         </Text>
-                        <Icon.ArrowRight className="size-4 text-fg-tertiary transition-transform group-hover:translate-x-0.5" />
                     </div>
                 </Link>
             ))}

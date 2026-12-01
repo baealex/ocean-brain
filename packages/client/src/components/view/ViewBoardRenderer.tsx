@@ -143,9 +143,9 @@ const BoardCard = ({ view, note, column, columns, isMoving, onMove, readOnly }: 
             ref={setNodeRef}
             style={{ transform: CSS.Translate.toString(transform) }}
             className={classNames(
-                'group rounded-[14px] border border-border-subtle bg-elevated px-3 py-2.5 transition-[opacity,background-color,border-color] hover:border-border-secondary/80 hover:bg-hover-subtle/35',
+                'surface-base group px-3 py-3 transition-opacity',
                 (isDragging || isMoving) && 'opacity-55',
-                isDragging && 'z-20 border-accent-primary/45 bg-elevated ring-2 ring-accent-primary/10',
+                isDragging && 'z-20 ring-2 ring-accent-primary',
             )}
         >
             <div className="flex items-start gap-2">
@@ -156,7 +156,7 @@ const BoardCard = ({ view, note, column, columns, isMoving, onMove, readOnly }: 
                         aria-label={`Drag ${note.title || 'Untitled'} to another column`}
                         {...attributes}
                         {...listeners}
-                        className="focus-ring-soft mt-0.5 hidden size-7 shrink-0 touch-none items-center justify-center rounded-[9px] text-fg-tertiary outline-none hover:bg-hover-subtle hover:text-fg-default sm:inline-flex"
+                        className="focus-ring-soft mt-0.5 hidden size-7 max-[999px]:size-10 shrink-0 touch-none items-center justify-center rounded-[9px] text-fg-tertiary outline-none hover:bg-hover-subtle hover:text-fg-default sm:inline-flex"
                     >
                         <Icon.DragHandle className="size-3.5" />
                     </button>
@@ -310,12 +310,12 @@ const BoardColumn = ({
             style={sortable?.style}
             aria-label={`${column.label} column`}
             className={classNames(
-                'flex min-h-[248px] w-[17rem] shrink-0 flex-col rounded-[18px] border bg-subtle/30 transition-[border-color,background-color] sm:w-[18rem]',
+                'flex min-h-[248px] w-[17rem] shrink-0 flex-col rounded-lg bg-muted transition-shadow sm:w-[18rem]',
                 sortable?.isDragging && 'relative z-20 opacity-70',
-                isOver ? 'border-accent-primary/50 bg-accent-primary/6' : 'border-border-subtle',
+                isOver && 'ring-2 ring-accent-primary',
             )}
         >
-            <div className="flex items-center justify-between gap-3 border-b border-border-subtle/75 px-3.5 py-3">
+            <div className="flex items-center justify-between gap-3 px-3.5 py-3">
                 <div className="flex min-w-0 items-center gap-2">
                     {sortable ? (
                         <button
@@ -324,7 +324,7 @@ const BoardColumn = ({
                             {...sortable.attributes}
                             {...sortable.listeners}
                             aria-label={`Reorder ${column.label} column`}
-                            className="focus-ring-soft -ml-1.5 hidden size-7 shrink-0 cursor-grab touch-none items-center justify-center rounded-[9px] text-fg-tertiary outline-none hover:bg-hover-subtle hover:text-fg-default active:cursor-grabbing sm:inline-flex"
+                            className="focus-ring-soft -ml-1.5 hidden size-7 max-[999px]:size-10 shrink-0 cursor-grab touch-none items-center justify-center rounded-[9px] text-fg-tertiary outline-none hover:bg-hover-subtle hover:text-fg-default active:cursor-grabbing sm:inline-flex"
                         >
                             <Icon.DragHandle className="size-3.5" />
                         </button>
@@ -334,7 +334,7 @@ const BoardColumn = ({
                         style={{ backgroundColor: column.color ?? 'var(--color-fg-tertiary)' }}
                         aria-hidden="true"
                     />
-                    <Text as="h3" variant="label" weight="semibold" className="truncate">
+                    <Text as="h4" variant="meta" weight="bold" className="truncate">
                         {column.label}
                     </Text>
                 </div>
@@ -344,7 +344,7 @@ const BoardColumn = ({
                         variant="meta"
                         tone="tertiary"
                         aria-label={totalCount === undefined ? 'Card count loading' : `${totalCount} cards`}
-                        className="inline-flex min-w-6 justify-center rounded-full bg-elevated px-2 py-0.5 tabular-nums"
+                        className="min-w-6 text-center tabular-nums"
                     >
                         {totalCount ?? '–'}
                     </Text>
@@ -361,7 +361,7 @@ const BoardColumn = ({
                 {!shouldLoad ? (
                     <button
                         type="button"
-                        className="focus-ring-soft flex min-h-28 items-center justify-center rounded-[14px] border border-dashed border-border-subtle px-3 text-sm text-fg-tertiary outline-none hover:bg-elevated"
+                        className="focus-ring-soft flex min-h-28 items-center justify-center rounded-lg px-3 text-sm text-fg-tertiary outline-none hover:bg-elevated"
                         onClick={() => setShouldLoad(true)}
                     >
                         Load cards
@@ -372,13 +372,13 @@ const BoardColumn = ({
                         <Skeleton height="76px" className="rounded-[14px]" />
                     </>
                 ) : isError ? (
-                    <div className="rounded-[14px] border border-dashed border-border-subtle bg-elevated/60 p-3">
+                    <div className="rounded-lg bg-surface p-3">
                         <Text as="p" variant="meta" tone="error">
                             Failed to load this column.
                         </Text>
                         <Button
                             type="button"
-                            variant="subtle"
+                            variant="raised"
                             size="sm"
                             className="mt-2"
                             onClick={() => void refetch()}
@@ -387,7 +387,7 @@ const BoardColumn = ({
                         </Button>
                     </div>
                 ) : notes.length === 0 ? (
-                    <div className="flex min-h-28 items-center justify-center rounded-[14px] border border-dashed border-border-subtle px-3 text-center">
+                    <div className="flex min-h-28 items-center justify-center rounded-lg px-3 text-center">
                         <Text as="p" variant="meta" tone="tertiary">
                             {readOnly ? 'No matching notes' : 'Drop a note here'}
                         </Text>
@@ -410,7 +410,7 @@ const BoardColumn = ({
                 {hasNextPage ? (
                     <Button
                         type="button"
-                        variant="ghost"
+                        variant="raised"
                         size="sm"
                         className="mt-auto w-full"
                         disabled={isFetchingNextPage}
@@ -673,7 +673,7 @@ const ViewBoardRenderer = ({
             <div
                 ref={scrollRootRef}
                 data-scroll-restoration-id={`view-board-${view.id}`}
-                className="overflow-x-auto overscroll-x-contain px-3 py-3.5 [scrollbar-gutter:stable] sm:px-4"
+                className="overflow-x-auto overscroll-x-contain px-5 pb-4 [scrollbar-gutter:stable] max-[540px]:px-4"
                 aria-label={`Board grouped by ${groupProperty.name}`}
             >
                 <div className="flex min-w-max items-stretch gap-3 pb-1">

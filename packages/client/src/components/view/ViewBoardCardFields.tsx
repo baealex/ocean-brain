@@ -41,17 +41,13 @@ const renderTagBadges = (note: ViewBoardNote) => {
 
     return [
         ...visibleTags.map((tag) => (
-            <ViewChip
-                key={`tag:${tag.id}`}
-                size="compact"
-                className="max-w-[132px] border-border-subtle bg-transparent text-fg-secondary"
-            >
+            <ViewChip key={`tag:${tag.id}`} size="compact" className="max-w-[132px]">
                 {tag.name}
             </ViewChip>
         )),
         ...(hiddenCount > 0
             ? [
-                  <ViewChip key="tag:hidden" size="compact" className="border-border-subtle bg-subtle text-fg-tertiary">
+                  <ViewChip key="tag:hidden" size="compact">
                       +{hiddenCount}
                   </ViewChip>,
               ]

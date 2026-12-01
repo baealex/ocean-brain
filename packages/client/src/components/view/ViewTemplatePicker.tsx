@@ -44,6 +44,7 @@ const TemplateSearch = ({
     return (
         <div className="space-y-2 rounded-xl border border-border-subtle p-3">
             <Input
+                variant="raised"
                 aria-label="Search template notes"
                 placeholder="Search notes"
                 value={search}
@@ -58,7 +59,7 @@ const TemplateSearch = ({
                     <Text as="p" variant="meta">
                         Failed to load notes.
                     </Text>
-                    <Button type="button" variant="subtle" size="sm" onClick={() => void refetch()}>
+                    <Button type="button" variant="raised" size="sm" onClick={() => void refetch()}>
                         Retry
                     </Button>
                 </div>
@@ -85,7 +86,7 @@ const TemplateSearch = ({
                     ) : null}
                 </ul>
             )}
-            <Button type="button" variant="subtle" size="sm" onClick={onCancel}>
+            <Button type="button" variant="raised" size="sm" onClick={onCancel}>
                 Cancel selection
             </Button>
         </div>
@@ -114,7 +115,7 @@ const ViewTemplatePicker = ({
                         No template
                     </Text>
                 )}
-                <Button type="button" variant="subtle" size="sm" onClick={() => setChoosing(true)}>
+                <Button type="button" variant="raised" size="sm" onClick={() => setChoosing(true)}>
                     {value ? 'Change template' : 'Choose template'}
                 </Button>
                 {value ? (

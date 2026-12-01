@@ -10,11 +10,7 @@ const ViewPropertyValue = ({ property }: { property?: NoteProperty }) => {
 
     if (property.valueType === 'select') {
         return (
-            <ViewChip
-                size="compact"
-                className="max-w-full border-border-subtle bg-subtle/65 text-fg-secondary"
-                truncateContent={false}
-            >
+            <ViewChip size="compact" className="max-w-full" truncateContent={false}>
                 <span className="inline-flex min-w-0 items-center gap-2">
                     <span
                         className="size-2 shrink-0 rounded-full border border-black/5"

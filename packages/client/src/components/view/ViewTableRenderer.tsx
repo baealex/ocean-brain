@@ -208,22 +208,18 @@ const renderTagSummary = (note: Note) => {
         return <span className={emptySummaryClassName}>—</span>;
     }
 
-    const visibleTags = note.tags.slice(0, 3);
+    const visibleTags = note.tags.slice(0, 2);
     const hiddenCount = note.tags.length - visibleTags.length;
 
     return (
         <div className={summaryListClassName}>
             {visibleTags.map((tag) => (
-                <ViewChip
-                    key={tag.id}
-                    size="compact"
-                    className="max-w-[132px] shrink-0 border-border-subtle bg-transparent text-fg-secondary"
-                >
+                <ViewChip key={tag.id} size="compact" className="max-w-[132px] shrink-0">
                     {tag.name}
                 </ViewChip>
             ))}
             {hiddenCount > 0 ? (
-                <ViewChip size="compact" className="shrink-0 border-border-subtle bg-subtle text-fg-tertiary">
+                <ViewChip size="compact" className="shrink-0">
                     +{hiddenCount}
                 </ViewChip>
             ) : null}
@@ -250,22 +246,14 @@ const ViewTableRenderer = ({
     const columns = resolveTableColumns(view, notes, availableProperties);
     const isTitlePinned = columns[0] ? isTitleColumn(columns[0]) : false;
     const cellPadding = compact ? 'px-2 py-1.5' : 'px-3 py-2.5';
-    const surfaceClassName =
-        surface === 'card'
-            ? 'relative overflow-hidden rounded-[16px] border border-border-subtle bg-elevated'
-            : 'relative bg-transparent';
+    const surfaceClassName = surface === 'card' ? 'surface-base relative overflow-hidden' : 'relative bg-transparent';
     const loadingSurfaceClassName =
-        surface === 'card'
-            ? 'overflow-hidden rounded-[16px] border border-border-subtle bg-elevated'
-            : 'overflow-hidden bg-transparent';
-    const loadingRowClassName = surface === 'card' ? 'bg-elevated' : 'bg-transparent';
-    const tableHeadClassName = compact ? 'bg-transparent' : surface === 'card' ? 'bg-subtle/65' : 'bg-subtle/45';
-    const tableBodyClassName = surface === 'card' ? 'bg-elevated' : 'bg-transparent';
-    const stickyCellBackground = surface === 'card' ? 'var(--elevated)' : 'var(--surface)';
+        surface === 'card' ? 'surface-base overflow-hidden' : 'overflow-hidden bg-transparent';
+    const stickyCellBackground = 'var(--surface)';
     const pinnedEdgeClassName =
         scrollEdges.start && 'shadow-[inset_-1px_0_0_var(--border-subtle),8px_0_10px_-8px_rgb(0_0_0/0.22)]';
     const headerCellClassName = classNames(
-        'text-left text-xs text-fg-secondary',
+        'text-left text-label text-fg-tertiary',
         cellPadding,
         compact ? 'font-medium' : 'font-semibold',
     );
@@ -293,17 +281,11 @@ const ViewTableRenderer = ({
             <th
                 key={column.key}
                 aria-sort={isActiveSort ? (activeSortOrder === 'asc' ? 'ascending' : 'descending') : undefined}
-                className={classNames(
-                    headerCellClassName,
-                    isActiveSort && '!text-fg-default',
-                    isTitle && ['sticky left-0 z-20', pinnedEdgeClassName],
-                )}
+                className={classNames(headerCellClassName, isTitle && ['sticky left-0 z-20', pinnedEdgeClassName])}
                 style={
                     isTitle
                         ? {
-                              background: compact
-                                  ? stickyCellBackground
-                                  : `linear-gradient(var(--subtle), var(--subtle)), ${stickyCellBackground}`,
+                              background: stickyCellBackground,
                           }
                         : undefined
                 }
@@ -311,7 +293,7 @@ const ViewTableRenderer = ({
                 {sortBy ? (
                     <button
                         type="button"
-                        className="focus-ring-soft -ml-1 inline-flex items-center gap-1 rounded-[8px] px-1 py-0.5 outline-none transition-colors hover:bg-hover-subtle hover:text-fg-default disabled:cursor-wait disabled:opacity-60"
+                        className="focus-ring-soft -ml-1 inline-flex items-center gap-1 min-h-8 rounded-sm px-1 py-0.5 max-[999px]:min-h-10 outline-none transition-colors hover:bg-hover-subtle hover:text-fg-default disabled:cursor-wait disabled:opacity-60"
                         disabled={isSortPending}
                         onClick={() => onSortChange(sortBy)}
                     >
@@ -409,7 +391,7 @@ const ViewTableRenderer = ({
                             ) : null}
                             {note.pinned ? (
                                 <Icon.Pin
-                                    className="size-3.5 shrink-0 text-fg-tertiary"
+                                    className="size-3.5 shrink-0 text-accent-primary"
                                     weight="fill"
                                     aria-label="Pinned"
                                 />
@@ -441,16 +423,16 @@ const ViewTableRenderer = ({
         return (
             <div className={loadingSurfaceClassName}>
                 <div className="h-11 animate-pulse bg-subtle/50" />
-                <div className={`h-14 animate-pulse border-t border-border-subtle ${loadingRowClassName}`} />
-                <div className={`h-14 animate-pulse border-t border-border-subtle ${loadingRowClassName}`} />
-                <div className={`h-14 animate-pulse border-t border-border-subtle ${loadingRowClassName}`} />
+                <div className="h-14 animate-pulse border-t border-border-subtle" />
+                <div className="h-14 animate-pulse border-t border-border-subtle" />
+                <div className="h-14 animate-pulse border-t border-border-subtle" />
             </div>
         );
     }
 
     if (isError) {
         return (
-            <div className={compact ? 'px-2 py-3' : 'rounded-[16px] border border-border-subtle bg-subtle/30 p-4'}>
+            <div className={compact ? 'px-2 py-3' : 'px-5 py-4 max-[540px]:px-4'}>
                 <Text as="p" variant="body" weight="semibold">
                     Failed to load this table
                 </Text>
@@ -458,7 +440,7 @@ const ViewTableRenderer = ({
                     Retry to refresh this saved query.
                 </Text>
                 <div className="mt-3">
-                    <Button type="button" variant="subtle" size="sm" onClick={onRetry}>
+                    <Button type="button" variant="raised" size="sm" onClick={onRetry}>
                         Retry
                     </Button>
                 </div>
@@ -468,9 +450,7 @@ const ViewTableRenderer = ({
 
     if (notes.length === 0) {
         return (
-            <div
-                className={compact ? 'px-2 py-3' : 'rounded-[16px] border border-dashed border-border-subtle px-4 py-5'}
-            >
+            <div className={compact ? 'px-2 py-3' : 'px-5 py-5 max-[540px]:px-4'}>
                 <Text as="p" variant="body" weight="semibold">
                     No rows yet
                 </Text>
@@ -524,15 +504,15 @@ const ViewTableRenderer = ({
                             />
                         ))}
                     </colgroup>
-                    <thead className={tableHeadClassName}>
+                    <thead>
                         <tr className="border-b border-border-subtle">{columns.map(renderHeaderCell)}</tr>
                     </thead>
-                    <tbody className={tableBodyClassName}>
+                    <tbody>
                         {notes.map((note) => (
                             <tr
                                 key={note.id}
                                 className={classNames(
-                                    'group border-b border-border-subtle/70 last:border-b-0',
+                                    'group border-b border-border-subtle last:border-b-0',
                                     compact ? 'h-9' : 'h-12',
                                 )}
                             >

@@ -29,7 +29,14 @@ const PropertyInput = ({
                   ]
                 : property.options;
         return (
-            <Select id={id} value={value} placeholder="Choose a value" disabled={disabled} onValueChange={onChange}>
+            <Select
+                variant="raised"
+                id={id}
+                value={value}
+                placeholder="Choose a value"
+                disabled={disabled}
+                onValueChange={onChange}
+            >
                 {options.map((option) => (
                     <SelectItem key={option.value} value={option.value}>
                         {option.label}
@@ -41,6 +48,7 @@ const PropertyInput = ({
 
     return (
         <Input
+            variant="raised"
             id={id}
             type={property.valueType}
             step={property.valueType === 'number' ? 'any' : undefined}
@@ -120,6 +128,7 @@ const ViewNoteCreateForm = ({
                             Title
                         </Label>
                         <Input
+                            variant="raised"
                             id={`${formId}-title`}
                             autoFocus
                             value={title}
@@ -175,7 +184,7 @@ const ViewNoteCreateForm = ({
                                     <Button
                                         type="button"
                                         size="sm"
-                                        variant="subtle"
+                                        variant="raised"
                                         disabled={pending}
                                         onClick={() => setValues((current) => ({ ...current, [property.key]: '' }))}
                                     >

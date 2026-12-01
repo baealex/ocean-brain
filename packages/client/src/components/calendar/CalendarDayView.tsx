@@ -5,6 +5,7 @@ import { Text } from '~/components/ui';
 import type { CalendarDayPreviewItem } from './types';
 
 interface CalendarDayViewProps {
+    variant?: 'default' | 'quiet';
     day: number;
     dateLabel: string;
     cellClassName: string;
@@ -44,6 +45,7 @@ const itemLabel = (count: number, singular: string) => `${count} ${count === 1 ?
 
 export const CalendarDayView = ({
     day,
+    variant = 'default',
     dateLabel,
     cellClassName,
     dayNumberClassName,
@@ -80,21 +82,33 @@ export const CalendarDayView = ({
             aria-current={isCurrentMonth && isToday ? 'date' : undefined}
             onClick={onSelect}
             className={classNames(
-                'focus-ring-soft relative flex min-w-0 flex-col rounded-[10px] border text-left outline-none transition-colors focus-visible:z-10 sm:rounded-[12px]',
+                'focus-ring-soft relative flex min-w-0 flex-col text-left outline-none transition-colors focus-visible:z-10',
+                variant === 'default' && 'rounded-[10px] border sm:rounded-[12px]',
                 densityClassName,
                 cellClassName,
             )}
         >
-            <Text
-                as="span"
-                variant="label"
-                className={classNames(
-                    'flex h-6 min-w-6 items-center justify-center self-end whitespace-nowrap rounded-[9px] px-1.5 sm:h-7 sm:min-w-7 lg:!text-sm',
-                    dayNumberClassName,
-                )}
-            >
-                {day}
-            </Text>
+            {variant === 'quiet' ? (
+                <span
+                    className={classNames(
+                        'text-label flex h-6 min-w-6 items-center justify-center self-end whitespace-nowrap rounded-sm px-1.5 sm:h-7 sm:min-w-7',
+                        dayNumberClassName,
+                    )}
+                >
+                    {day}
+                </span>
+            ) : (
+                <Text
+                    as="span"
+                    variant="label"
+                    className={classNames(
+                        'flex h-6 min-w-6 items-center justify-center self-end whitespace-nowrap rounded-[9px] px-1.5 sm:h-7 sm:min-w-7 lg:!text-sm',
+                        dayNumberClassName,
+                    )}
+                >
+                    {day}
+                </Text>
+            )}
 
             {isCurrentMonth && totalCount > 0 ? (
                 <div aria-hidden="true" className="mt-1.5 w-full sm:mt-2">
@@ -134,17 +148,29 @@ export const CalendarDayView = ({
                             <span
                                 key={item.key}
                                 className={classNames(
-                                    'flex min-h-7 min-w-0 items-center rounded-[8px] px-1.5 py-1',
-                                    getPreviewToneClassName(item),
+                                    variant === 'quiet'
+                                        ? 'soft-chip min-h-7 min-w-0'
+                                        : 'flex min-h-7 min-w-0 items-center rounded-[8px] px-1.5 py-1',
+                                    variant === 'default' && getPreviewToneClassName(item),
                                 )}
                             >
                                 <Text
                                     as="span"
-                                    variant="micro"
+                                    variant={variant === 'quiet' ? 'label' : 'micro'}
                                     weight="medium"
-                                    tone={item.isOverdue ? 'error' : item.isCompleted ? 'tertiary' : 'default'}
+                                    tone={
+                                        variant === 'quiet'
+                                            ? 'secondary'
+                                            : item.isOverdue
+                                              ? 'error'
+                                              : item.isCompleted
+                                                ? 'tertiary'
+                                                : 'default'
+                                    }
                                     className={classNames(
-                                        'line-clamp-2 min-w-0 !text-[11px] !leading-4 wrap-anywhere',
+                                        variant === 'quiet'
+                                            ? 'line-clamp-2 min-w-0 wrap-anywhere'
+                                            : 'line-clamp-2 min-w-0 !text-[11px] !leading-4 wrap-anywhere',
                                         item.isCompleted && 'line-through',
                                     )}
                                 >

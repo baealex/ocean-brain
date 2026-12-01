@@ -27,6 +27,7 @@ import {
     updateViewGroup,
 } from '~/apis/view.api';
 import * as Icon from '~/components/icon';
+import NoteListPopover from '~/components/note-list/NoteListPopover';
 import { Button, Dropdown, Empty, PageLayout, Skeleton, SurfaceCard } from '~/components/shared';
 import { MoreButton, Text, useConfirm, useToast } from '~/components/ui';
 import { ViewCard, ViewDialog, type ViewDialogDraft, ViewGroupBar, ViewGroupDialog } from '~/components/view';
@@ -62,13 +63,11 @@ import { useWorkspace } from '~/store/workspace';
 
 const Route = getRouteApi(VIEWS_ROUTE);
 
-const pageDescription = 'Create saved views with filters and display formats, then organize them into view groups.';
-
 type ViewGroupDialogState = { mode: 'create' } | { mode: 'edit'; group: ViewGroup } | null;
 type ViewDialogState = { mode: 'create' } | { mode: 'edit'; view: View } | null;
 
 const dragHandleClassName =
-    'focus-ring-soft hidden h-8 w-8 items-center justify-center rounded-[10px] text-fg-default/70 outline-none transition-colors hover:bg-hover-subtle hover:text-fg-default sm:inline-flex touch-none';
+    'focus-ring-soft hidden size-8 max-[999px]:size-10 items-center justify-center rounded-[10px] text-fg-default/70 outline-none transition-colors hover:bg-hover-subtle hover:text-fg-default sm:inline-flex touch-none';
 
 interface SortableViewProps {
     readOnly?: boolean;
@@ -166,6 +165,7 @@ export default function Views() {
     const queryClient = useQueryClient();
     const search = Route.useSearch();
     const navigate = Route.useNavigate();
+    const [workspaceOpen, setWorkspaceOpen] = useState(false);
     const [groupDialogState, setGroupDialogState] = useState<ViewGroupDialogState>(null);
     const [viewDialogState, setViewDialogState] = useState<ViewDialogState>(null);
 
@@ -554,198 +554,243 @@ export default function Views() {
 
     return (
         <>
-            <PageLayout title="Views" description={pageDescription}>
-                {isAll && (
-                    <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[14px] border border-border-subtle bg-subtle/40 px-4 py-3">
-                        <Text as="p" variant="meta" tone="secondary">
-                            Views are kept per workspace. Showing{' '}
-                            <span className="font-semibold text-fg-default">{activeWorkspace?.name}</span>.
+            <PageLayout title="Views" variant="none">
+                <div className="flex min-w-0 flex-col gap-4">
+                    <header className="mb-1 flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-2">
+                        <Text as="h1" variant="display" weight="bold" tracking="tighter">
+                            Views
                         </Text>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                            {workspaces
-                                .filter((workspace) => !workspace.archivedAt && workspace.id !== workspaceId)
-                                .map((workspace) => (
-                                    <Button key={workspace.id} asChild variant="subtle" size="sm">
-                                        <Link to={VIEWS_ROUTE} search={{ workspace: workspace.id }}>
-                                            {workspace.name}
-                                        </Link>
-                                    </Button>
-                                ))}
-                        </div>
-                    </div>
-                )}
-                {isWorkspaceLoading && !workspaceData ? (
-                    <SurfaceCard className="px-6 py-8 sm:px-8 sm:py-10">
-                        <div className="flex flex-col gap-4">
-                            <Skeleton height={20} width={180} className="rounded-full" />
-                            <Skeleton height={16} width={260} className="rounded-full" />
-                            <Skeleton height={44} width={140} className="rounded-[12px]" />
-                        </div>
-                    </SurfaceCard>
-                ) : isWorkspaceError ? (
-                    <SurfaceCard className="px-6 py-8 sm:px-8 sm:py-10">
-                        <Text as="p" variant="body" weight="semibold">
-                            Failed to load saved views
+                        <Text as="p" variant="meta" tone="secondary" role="status">
+                            {workspaceData
+                                ? `${activeGroup?.views.length ?? 0} view${activeGroup?.views.length === 1 ? '' : 's'}`
+                                : null}
                         </Text>
-                        <Text as="p" variant="meta" tone="tertiary" className="mt-1">
-                            Retry loading your view groups.
-                        </Text>
-                        <div className="mt-4">
-                            <Button type="button" variant="ghost" size="sm" onClick={() => void refetchWorkspace()}>
-                                Retry
-                            </Button>
-                        </div>
-                    </SurfaceCard>
-                ) : workspace.groups.length === 0 ? (
-                    <div className="flex flex-col gap-4">
-                        <Empty
-                            title="Create your first view group"
-                            description="Create a group, then add views that filter notes by tags, properties, or both."
-                            className="h-[320px]"
-                        />
-                        <div className="flex justify-center">
-                            <Button
-                                type="button"
-                                disabled={readOnly}
-                                onClick={() => setGroupDialogState({ mode: 'create' })}
-                            >
-                                <Icon.Plus className="h-4 w-4" />
-                                Create first group
-                            </Button>
-                        </div>
-                    </div>
-                ) : (
-                    <div className="flex flex-col gap-5">
-                        <ViewGroupBar
-                            readOnly={readOnly}
-                            groups={workspace.groups}
-                            activeGroupId={activeGroup?.id ?? null}
-                            onSelectGroup={handleSelectGroup}
-                            onReorderGroups={handleGroupDragEnd}
-                            onCreateGroup={() => setGroupDialogState({ mode: 'create' })}
-                        />
-
-                        {activeGroup && (
-                            <div className="flex flex-col gap-5">
-                                <div className="flex flex-col gap-3 border-b border-border-subtle/80 px-1 pb-4 sm:flex-row sm:items-center sm:justify-between">
-                                    <div className="min-w-0">
-                                        <Text as="h2" variant="subheading" weight="semibold" tracking="tight" truncate>
-                                            {activeGroup.title}
-                                        </Text>
-                                        <Text as="p" variant="meta" tone="tertiary" className="mt-1">
-                                            {activeGroup.views.length > 0
-                                                ? `${activeGroup.views.length} view${activeGroup.views.length === 1 ? '' : 's'} in this group`
-                                                : 'Add views to this group'}
-                                        </Text>
-                                    </div>
-                                    <div className="inline-flex flex-wrap items-center gap-2 self-start sm:self-center">
+                        {isAll && (
+                            <div className="ml-auto min-w-0 max-w-full self-center">
+                                <NoteListPopover
+                                    label="View workspaces"
+                                    open={workspaceOpen}
+                                    onOpenChange={setWorkspaceOpen}
+                                    trigger={
                                         <Button
-                                            type="button"
-                                            size="sm"
-                                            disabled={readOnly}
-                                            onClick={() => setViewDialogState({ mode: 'create' })}
+                                            variant="raised"
+                                            className="min-h-11 max-w-full"
+                                            aria-label={`Workspace: ${activeWorkspace?.name ?? 'Notes'}`}
                                         >
-                                            <Icon.Plus className="h-4 w-4" />
-                                            Add view
+                                            <span className="truncate">{activeWorkspace?.name ?? 'Notes'}</span>
+                                            <Icon.ChevronDown
+                                                aria-hidden="true"
+                                                className="size-3.5 shrink-0 text-fg-tertiary"
+                                            />
                                         </Button>
-                                        <Dropdown
-                                            button={<MoreButton label="View group actions" disabled={readOnly} />}
-                                            items={[
-                                                ...(activeGroupIndex > 0
-                                                    ? [
-                                                          {
-                                                              name: 'Move group left',
-                                                              onClick: () => void handleMoveActiveGroup('previous'),
-                                                          },
-                                                      ]
-                                                    : []),
-                                                ...(activeGroupIndex >= 0 &&
-                                                activeGroupIndex < workspace.groups.length - 1
-                                                    ? [
-                                                          {
-                                                              name: 'Move group right',
-                                                              onClick: () => void handleMoveActiveGroup('next'),
-                                                          },
-                                                      ]
-                                                    : []),
-                                                ...(workspace.groups.length > 1
-                                                    ? [{ type: 'separator' as const }]
-                                                    : []),
-                                                {
-                                                    name: 'Rename group',
-                                                    onClick: () =>
-                                                        setGroupDialogState({ mode: 'edit', group: activeGroup }),
-                                                },
-                                                { type: 'separator' },
-                                                {
-                                                    name: 'Delete group',
-                                                    onClick: () => void handleDeleteActiveGroup(),
-                                                },
-                                            ]}
-                                        />
-                                    </div>
-                                </div>
-
-                                {activeGroup.views.length === 0 ? (
-                                    <Empty
-                                        title="Add the first view to this group"
-                                        description="Views filter notes by tags, properties, or both."
-                                        className="h-[300px]"
-                                    />
-                                ) : (
-                                    <div className="flex flex-col">
-                                        <DndContext
-                                            sensors={sensors}
-                                            collisionDetection={closestCenter}
-                                            modifiers={[restrictToVerticalAxis]}
-                                            onDragEnd={handleViewDragEnd}
-                                        >
-                                            <SortableContext
-                                                items={activeGroup.views.map((view) => view.id)}
-                                                strategy={verticalListSortingStrategy}
-                                            >
-                                                <div className="flex flex-col gap-4">
-                                                    {activeGroup.views.map((view, index) => (
-                                                        <SortableView
-                                                            readOnly={readOnly}
-                                                            key={view.id}
-                                                            view={view}
-                                                            availableProperties={availableProperties}
-                                                            isPropertiesLoading={isPropertiesLoading}
-                                                            isPropertiesError={isPropertiesError}
-                                                            onRetryProperties={() => void refetchProperties()}
-                                                            navigationState={getViewRouteState(search.state, view.id)}
-                                                            onNavigationStateChange={handleViewNavigationStateChange}
-                                                            onEdit={() => setViewDialogState({ mode: 'edit', view })}
-                                                            onDuplicate={() => void handleDuplicateView(view)}
-                                                            onDelete={() => void handleDeleteView(view.id)}
-                                                            onSaveSort={(sortBy, sortOrder) =>
-                                                                handleSaveViewSort(view, sortBy, sortOrder)
-                                                            }
-                                                            onSaveColumns={(options) =>
-                                                                handleSaveViewColumns(view, options)
-                                                            }
-                                                            onMoveUp={
-                                                                index > 0
-                                                                    ? () => void handleMoveView(view.id, 'previous')
-                                                                    : undefined
-                                                            }
-                                                            onMoveDown={
-                                                                index < activeGroup.views.length - 1
-                                                                    ? () => void handleMoveView(view.id, 'next')
-                                                                    : undefined
-                                                            }
-                                                        />
-                                                    ))}
-                                                </div>
-                                            </SortableContext>
-                                        </DndContext>
-                                    </div>
-                                )}
+                                    }
+                                >
+                                    <nav aria-label="View workspaces" className="flex flex-col gap-1">
+                                        {workspaces
+                                            .filter(
+                                                (workspace) => !workspace.archivedAt || workspace.id === workspaceId,
+                                            )
+                                            .map((workspace) => (
+                                                <Link
+                                                    key={workspace.id}
+                                                    to={VIEWS_ROUTE}
+                                                    search={{ workspace: workspace.id }}
+                                                    aria-current={workspace.id === workspaceId ? 'page' : undefined}
+                                                    className="primary-navigation-link focus-ring-soft min-h-11"
+                                                    onClick={() => setWorkspaceOpen(false)}
+                                                >
+                                                    <span className="truncate">{workspace.name}</span>
+                                                </Link>
+                                            ))}
+                                    </nav>
+                                </NoteListPopover>
                             </div>
                         )}
-                    </div>
-                )}
+                    </header>
+                    {isWorkspaceLoading && !workspaceData ? (
+                        <SurfaceCard flush className="px-5 py-6 max-[540px]:px-4">
+                            <div className="flex flex-col gap-4">
+                                <Skeleton height={20} width={180} className="rounded-full" />
+                                <Skeleton height={16} width={260} className="rounded-full" />
+                                <Skeleton height={44} width={140} className="rounded-[12px]" />
+                            </div>
+                        </SurfaceCard>
+                    ) : isWorkspaceError ? (
+                        <SurfaceCard flush className="px-5 py-6 max-[540px]:px-4">
+                            <Text as="p" variant="body" weight="semibold">
+                                Failed to load saved views
+                            </Text>
+                            <Text as="p" variant="meta" tone="tertiary" className="mt-1">
+                                Retry loading your view groups.
+                            </Text>
+                            <div className="mt-4">
+                                <Button
+                                    type="button"
+                                    variant="raised"
+                                    size="sm"
+                                    onClick={() => void refetchWorkspace()}
+                                >
+                                    Retry
+                                </Button>
+                            </div>
+                        </SurfaceCard>
+                    ) : workspace.groups.length === 0 ? (
+                        <Empty title="Create your first view group">
+                            <div className="mt-3">
+                                <Button
+                                    type="button"
+                                    variant="raised"
+                                    disabled={readOnly}
+                                    onClick={() => setGroupDialogState({ mode: 'create' })}
+                                >
+                                    <Icon.Plus className="h-4 w-4" />
+                                    Create first group
+                                </Button>
+                            </div>
+                        </Empty>
+                    ) : (
+                        <div className="flex flex-col gap-5">
+                            <ViewGroupBar
+                                readOnly={readOnly}
+                                groups={workspace.groups}
+                                activeGroupId={activeGroup?.id ?? null}
+                                onSelectGroup={handleSelectGroup}
+                                onReorderGroups={handleGroupDragEnd}
+                                onCreateGroup={() => setGroupDialogState({ mode: 'create' })}
+                            />
+
+                            {activeGroup && (
+                                <div className="flex flex-col gap-5">
+                                    <div className="flex flex-wrap items-center justify-between gap-3">
+                                        <div className="min-w-0">
+                                            <Text as="h2" variant="heading" weight="bold" tracking="tight" truncate>
+                                                {activeGroup.title}
+                                            </Text>
+                                        </div>
+                                        <div className="inline-flex flex-wrap items-center gap-2 self-start sm:self-center">
+                                            <Button
+                                                type="button"
+                                                variant="raised"
+                                                size="sm"
+                                                disabled={readOnly}
+                                                onClick={() => setViewDialogState({ mode: 'create' })}
+                                            >
+                                                <Icon.Plus className="h-4 w-4" />
+                                                Add view
+                                            </Button>
+                                            <Dropdown
+                                                button={<MoreButton label="View group actions" disabled={readOnly} />}
+                                                items={[
+                                                    ...(activeGroupIndex > 0
+                                                        ? [
+                                                              {
+                                                                  name: 'Move group left',
+                                                                  onClick: () => void handleMoveActiveGroup('previous'),
+                                                              },
+                                                          ]
+                                                        : []),
+                                                    ...(activeGroupIndex >= 0 &&
+                                                    activeGroupIndex < workspace.groups.length - 1
+                                                        ? [
+                                                              {
+                                                                  name: 'Move group right',
+                                                                  onClick: () => void handleMoveActiveGroup('next'),
+                                                              },
+                                                          ]
+                                                        : []),
+                                                    ...(workspace.groups.length > 1
+                                                        ? [{ type: 'separator' as const }]
+                                                        : []),
+                                                    {
+                                                        name: 'Rename group',
+                                                        onClick: () =>
+                                                            setGroupDialogState({ mode: 'edit', group: activeGroup }),
+                                                    },
+                                                    { type: 'separator' },
+                                                    {
+                                                        name: 'Delete group',
+                                                        onClick: () => void handleDeleteActiveGroup(),
+                                                    },
+                                                ]}
+                                            />
+                                        </div>
+                                    </div>
+
+                                    {activeGroup.views.length === 0 ? (
+                                        <Empty title="Add the first view to this group">
+                                            <Button
+                                                type="button"
+                                                variant="raised"
+                                                className="mt-3"
+                                                disabled={readOnly}
+                                                onClick={() => setViewDialogState({ mode: 'create' })}
+                                            >
+                                                <Icon.Plus className="size-4" />
+                                                Add view
+                                            </Button>
+                                        </Empty>
+                                    ) : (
+                                        <div className="flex flex-col">
+                                            <DndContext
+                                                sensors={sensors}
+                                                collisionDetection={closestCenter}
+                                                modifiers={[restrictToVerticalAxis]}
+                                                onDragEnd={handleViewDragEnd}
+                                            >
+                                                <SortableContext
+                                                    items={activeGroup.views.map((view) => view.id)}
+                                                    strategy={verticalListSortingStrategy}
+                                                >
+                                                    <div className="flex flex-col gap-4">
+                                                        {activeGroup.views.map((view, index) => (
+                                                            <SortableView
+                                                                readOnly={readOnly}
+                                                                key={view.id}
+                                                                view={view}
+                                                                availableProperties={availableProperties}
+                                                                isPropertiesLoading={isPropertiesLoading}
+                                                                isPropertiesError={isPropertiesError}
+                                                                onRetryProperties={() => void refetchProperties()}
+                                                                navigationState={getViewRouteState(
+                                                                    search.state,
+                                                                    view.id,
+                                                                )}
+                                                                onNavigationStateChange={
+                                                                    handleViewNavigationStateChange
+                                                                }
+                                                                onEdit={() =>
+                                                                    setViewDialogState({ mode: 'edit', view })
+                                                                }
+                                                                onDuplicate={() => void handleDuplicateView(view)}
+                                                                onDelete={() => void handleDeleteView(view.id)}
+                                                                onSaveSort={(sortBy, sortOrder) =>
+                                                                    handleSaveViewSort(view, sortBy, sortOrder)
+                                                                }
+                                                                onSaveColumns={(options) =>
+                                                                    handleSaveViewColumns(view, options)
+                                                                }
+                                                                onMoveUp={
+                                                                    index > 0
+                                                                        ? () => void handleMoveView(view.id, 'previous')
+                                                                        : undefined
+                                                                }
+                                                                onMoveDown={
+                                                                    index < activeGroup.views.length - 1
+                                                                        ? () => void handleMoveView(view.id, 'next')
+                                                                        : undefined
+                                                                }
+                                                            />
+                                                        ))}
+                                                    </div>
+                                                </SortableContext>
+                                            </DndContext>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                    )}
+                </div>
             </PageLayout>
 
             <ViewGroupDialog

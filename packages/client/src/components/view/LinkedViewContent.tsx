@@ -110,7 +110,7 @@ const LinkedViewContent = ({
                         <nav aria-label={`${view.title} pages`} className="flex items-center gap-1">
                             <Button
                                 type="button"
-                                variant="subtle"
+                                variant="raised"
                                 size="icon-sm"
                                 aria-label="Previous page"
                                 disabled={results.page <= 1 || results.isPlaceholderData}
@@ -120,7 +120,7 @@ const LinkedViewContent = ({
                             </Button>
                             <Button
                                 type="button"
-                                variant="subtle"
+                                variant="raised"
                                 size="icon-sm"
                                 aria-label="Next page"
                                 disabled={results.page >= results.lastPage || results.isPlaceholderData}

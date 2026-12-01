@@ -20,7 +20,7 @@ const ViewPropertyChip = ({ property }: { property: NoteProperty }) => {
         <ViewChip
             size="compact"
             truncateContent={false}
-            className="max-w-[220px] gap-1.5 border-border-subtle bg-subtle/55 text-fg-secondary"
+            className="max-w-[220px] gap-1.5"
             title={`${property.name}: ${value}`}
         >
             {property.valueType === 'select' ? (

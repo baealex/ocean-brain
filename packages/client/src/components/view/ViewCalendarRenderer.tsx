@@ -16,7 +16,6 @@ import {
     getCalendarMonthRange,
     toCalendarTimestamp,
 } from '~/components/calendar/calendar-data';
-import { getCalendarCellClassName, getCalendarDayNumberClassName } from '~/components/calendar/calendar-styles';
 import * as Icon from '~/components/icon';
 import { Button, Modal, Text } from '~/components/ui';
 import type { View } from '~/models/view.model';
@@ -161,7 +160,7 @@ export default function ViewCalendarRenderer({
 
     return (
         <div className="flex min-h-0 flex-1 flex-col">
-            <div className="flex flex-col gap-3 border-b border-border-subtle/75 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3 px-5 pb-3 max-[540px]:px-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
                     <Text as="h3" variant="subheading" weight="semibold" tracking="tight">
                         {monthLabel}
@@ -171,6 +170,7 @@ export default function ViewCalendarRenderer({
                     </Text>
                 </div>
                 <CalendarMonthNavigation
+                    variant="raised"
                     onToday={() => setVisibleMonth(today.year(), today.month() + 1)}
                     onPrevMonth={() => moveMonth(-1)}
                     onNextMonth={() => moveMonth(1)}
@@ -178,7 +178,7 @@ export default function ViewCalendarRenderer({
             </div>
 
             {isError ? (
-                <div className="m-4 rounded-[16px] border border-border-subtle bg-hover-subtle/70 p-4">
+                <div className="m-4 rounded-lg bg-subtle p-4">
                     <Text as="p" variant="body" weight="semibold">
                         Failed to load this calendar
                     </Text>
@@ -186,14 +186,14 @@ export default function ViewCalendarRenderer({
                         Retry to refresh notes for {monthLabel}.
                     </Text>
                     <div className="mt-3">
-                        <Button type="button" variant="subtle" size="sm" onClick={() => void refetch()}>
+                        <Button type="button" variant="raised" size="sm" onClick={() => void refetch()}>
                             Retry
                         </Button>
                     </div>
                 </div>
             ) : (
-                <div className="min-w-0 px-4 py-3.5">
-                    <CalendarGrid isLoading={isPending} ariaLabel={`${monthLabel} note calendar`}>
+                <div className="min-w-0 px-5 pb-4 max-[540px]:px-4">
+                    <CalendarGrid variant="quiet" isLoading={isPending} ariaLabel={`${monthLabel} note calendar`}>
                         {days.map((day) => {
                             const isSelected = day.key === selectedDayKey;
                             const previewItems = day.notes.slice(0, MAX_PREVIEW_NOTES).map((note) => ({
@@ -204,16 +204,24 @@ export default function ViewCalendarRenderer({
 
                             return (
                                 <CalendarDayView
+                                    variant="quiet"
                                     key={day.key}
                                     day={day.day}
                                     dateLabel={dayjs(new Date(day.year, day.month - 1, day.day)).format(
                                         'dddd, MMMM D, YYYY',
                                     )}
-                                    cellClassName={getCalendarCellClassName({
-                                        isCurrentMonth: day.isCurrentMonth,
-                                        isSelected,
-                                    })}
-                                    dayNumberClassName={getCalendarDayNumberClassName(day)}
+                                    cellClassName={
+                                        !day.isCurrentMonth
+                                            ? 'bg-subtle text-fg-tertiary'
+                                            : isSelected
+                                              ? 'bg-accent-soft-primary'
+                                              : 'bg-surface hover:bg-hover-subtle'
+                                    }
+                                    dayNumberClassName={
+                                        day.isToday
+                                            ? 'bg-accent-soft-primary font-bold text-accent-primary'
+                                            : 'text-fg-tertiary'
+                                    }
                                     isCurrentMonth={day.isCurrentMonth}
                                     isToday={day.isToday}
                                     isSelected={isSelected}
@@ -231,7 +239,7 @@ export default function ViewCalendarRenderer({
                 </div>
             )}
 
-            <div className="mt-auto border-t border-border-subtle/75 px-4 py-3">
+            <div className="mt-auto border-t border-border-subtle px-5 py-3 max-[540px]:px-4">
                 <Text as="p" variant="meta" tone="tertiary">
                     {isPending
                         ? 'Loading calendar notes...'

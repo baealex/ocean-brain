@@ -14,6 +14,7 @@ import {
 } from '~/apis/view.api';
 import { ConfirmProvider, ToastProvider } from '~/components/ui';
 import type { View } from '~/models/view.model';
+import type { Workspace } from '~/models/workspace.model';
 import { createQueryClientWrapper } from '~/test/test-utils';
 
 import Views from './Views';
@@ -32,9 +33,22 @@ const routerMocks = vi.hoisted(() => ({
     navigate: vi.fn(),
 }));
 
+const workspaceMocks = vi.hoisted(() => ({
+    workspaceId: '1',
+    activeWorkspace: undefined as Workspace | undefined,
+    workspaces: [] as Workspace[],
+    isAll: false,
+}));
+
+vi.mock('~/store/workspace', () => ({ useWorkspace: () => workspaceMocks }));
+
 vi.mock('@tanstack/react-router', () => ({
     useNavigate: () => routerMocks.navigate,
-    Link: ({ children }: { children: ReactNode }) => <a href="#">{children}</a>,
+    Link: ({ children, onClick }: { children: ReactNode; onClick?: () => void }) => (
+        <a href="#" onClick={onClick}>
+            {children}
+        </a>
+    ),
     getRouteApi: () => ({
         useSearch: () => routerMocks.search,
         useNavigate: () => routerMocks.navigate,
@@ -123,6 +137,9 @@ const renderViews = () => {
 describe('<Views />', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        workspaceMocks.isAll = false;
+        workspaceMocks.activeWorkspace = undefined;
+        workspaceMocks.workspaces = [];
         routerMocks.search = {};
         routerMocks.navigate.mockResolvedValue(undefined);
         vi.mocked(fetchAllNotePropertyKeys).mockResolvedValue({
@@ -153,10 +170,54 @@ describe('<Views />', () => {
     });
 
     it('renders the first-group onboarding when there are no saved views', async () => {
+        const user = userEvent.setup();
         renderViews();
 
         expect(await screen.findByText('Create your first view group')).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Create first group' })).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Create first group' }));
+        expect(screen.getByRole('heading', { name: 'Create view group' })).toBeInTheDocument();
+    });
+
+    it('offers active workspaces in All scope and closes the picker after a choice', async () => {
+        const user = userEvent.setup();
+        const personal: Workspace = {
+            id: '1',
+            name: 'Personal',
+            archivedAt: null,
+            includedInAll: true,
+            createdAt: '0',
+            updatedAt: '0',
+        };
+        workspaceMocks.isAll = true;
+        workspaceMocks.activeWorkspace = personal;
+        workspaceMocks.workspaces = [
+            personal,
+            { ...personal, id: '2', name: 'Work' },
+            { ...personal, id: '3', name: 'Archive', archivedAt: '1' },
+        ];
+        mockActiveWorkspace([createView()]);
+        renderViews();
+
+        await user.click(await screen.findByRole('button', { name: 'Workspace: Personal' }));
+        const picker = screen.getByRole('dialog', { name: 'View workspaces' });
+        expect(within(picker).getByRole('link', { name: 'Personal' })).toBeInTheDocument();
+        expect(within(picker).queryByRole('link', { name: 'Archive' })).not.toBeInTheDocument();
+        await user.click(within(picker).getByRole('link', { name: 'Work' }));
+        expect(screen.queryByRole('dialog', { name: 'View workspaces' })).not.toBeInTheDocument();
+    });
+
+    it('opens view creation from the empty group action', async () => {
+        const user = userEvent.setup();
+        mockActiveWorkspace([]);
+        renderViews();
+
+        const empty = (await screen.findByRole('heading', { name: 'Add the first view to this group' })).parentElement;
+        expect(empty).not.toBeNull();
+        await user.click(within(empty as HTMLElement).getByRole('button', { name: 'Add view' }));
+
+        expect(screen.getByRole('heading', { name: 'Create view', exact: true })).toBeInTheDocument();
+        expect(screen.getByRole('textbox', { name: 'View name' })).toHaveValue('');
     });
 
     it('changes a list sort temporarily without saving the view', async () => {

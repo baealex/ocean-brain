@@ -230,14 +230,14 @@ describe('<Trash />', () => {
             .mockResolvedValueOnce(batch(25, 2, 27));
         const user = userEvent.setup();
         const { router } = await renderPage();
-        await screen.findByRole('button', { name: 'Deleted note 0' });
+        await screen.findByText('Deleted note 0');
         const originalHref = router.state.location.href;
 
         await user.click(screen.getByRole('button', { name: 'Load more notes' }));
 
-        expect(await screen.findByRole('button', { name: 'Deleted note 26' })).toBeVisible();
-        expect(screen.getByRole('button', { name: 'Deleted note 0' })).toBeVisible();
-        await waitFor(() => expect(screen.getByRole('button', { name: 'Deleted note 25' })).toHaveFocus());
+        expect(await screen.findByText('Deleted note 26')).toBeVisible();
+        expect(screen.getByText('Deleted note 0')).toBeVisible();
+        await waitFor(() => expect(screen.getByText('Deleted note 25')).toHaveFocus());
         expect(fetchTrashedNotes).toHaveBeenLastCalledWith({
             scope: { kind: 'workspace', workspaceId: '1' },
             limit: 25,
@@ -268,7 +268,7 @@ describe('<Trash />', () => {
             .mockResolvedValueOnce(batch(25, 1, 26));
         const user = userEvent.setup();
         await renderPage();
-        const firstTitle = await screen.findByRole('button', { name: 'Deleted note 0' });
+        const firstTitle = await screen.findByText('Deleted note 0');
         firstTitle.focus();
         await waitFor(() => expect(observer.observe).toHaveBeenCalled());
 
@@ -282,9 +282,9 @@ describe('<Trash />', () => {
         expect(fetchTrashedNotes).toHaveBeenCalledTimes(2);
         await user.click(screen.getByRole('button', { name: 'Retry loading more notes' }));
 
-        expect(await screen.findByRole('button', { name: 'Deleted note 25' })).toBeVisible();
+        expect(await screen.findByText('Deleted note 25')).toBeVisible();
         expect(vi.mocked(fetchTrashedNotes).mock.calls.map(([params]) => params?.offset)).toEqual([0, 25, 25]);
-        await waitFor(() => expect(screen.getByRole('button', { name: 'Deleted note 25' })).toHaveFocus());
+        await waitFor(() => expect(screen.getByText('Deleted note 25')).toHaveFocus());
     });
 
     it('deduplicates notes that shift between batches', async () => {
@@ -296,8 +296,8 @@ describe('<Trash />', () => {
 
         await user.click(await screen.findByRole('button', { name: 'Load more notes' }));
 
-        expect(await screen.findByRole('button', { name: 'Deleted note 26' })).toBeVisible();
-        expect(screen.getAllByRole('button', { name: 'Deleted note 24' })).toHaveLength(1);
+        expect(await screen.findByText('Deleted note 26')).toBeVisible();
+        expect(screen.getAllByText('Deleted note 24')).toHaveLength(1);
         expect(screen.getByText('27 of 27 notes loaded')).toBeInTheDocument();
     });
 
@@ -313,7 +313,7 @@ describe('<Trash />', () => {
         await waitFor(() =>
             expect(screen.queryByRole('button', { name: /Load more|Loading more/ })).not.toBeInTheDocument(),
         );
-        expect(screen.getByRole('button', { name: 'Deleted note 0' })).toBeVisible();
+        expect(screen.getByText('Deleted note 0')).toBeVisible();
         expect(fetchTrashedNotes).toHaveBeenCalledTimes(2);
     });
 

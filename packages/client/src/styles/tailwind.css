@@ -472,29 +472,45 @@ html.dark {
 
     .view-header-container {
         container-type: inline-size;
-        border-bottom: 1px solid var(--border-subtle);
     }
 
     .view-header {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+            "title actions"
+            "details details";
         align-items: center;
-        gap: 12px;
-        padding: 16px 20px;
+        column-gap: 12px;
+        row-gap: 2px;
+        padding: 16px 20px 0;
     }
 
-    .view-header-main {
-        display: contents;
+    .view-header-title {
+        grid-area: title;
     }
 
-    .view-header-meta {
-        grid-column: 1 / -1;
-        grid-row: 2;
+    .view-header-details {
+        grid-area: details;
+        display: flex;
+        min-width: 0;
+        flex-wrap: wrap;
+        align-items: center;
+        column-gap: 12px;
+    }
+
+    .view-header-summary {
+        grid-area: summary;
+    }
+
+    .view-header-controls {
+        grid-area: controls;
+        flex-wrap: wrap;
+        margin-left: auto;
     }
 
     .view-header-actions {
-        grid-column: 2;
-        grid-row: 1;
+        grid-area: actions;
     }
 
     .view-body {
@@ -502,12 +518,23 @@ html.dark {
     }
 
     @container (min-width: 640px) {
-        .view-header-main {
-            display: flex;
-            min-width: 0;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 8px 16px;
+        .view-header {
+            grid-template-columns: minmax(0, max-content) minmax(0, 1fr) auto auto;
+            grid-template-areas: "title summary controls actions";
+        }
+
+        .view-header-summary {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .view-header-details {
+            display: contents;
+        }
+
+        .view-header-controls {
+            flex-wrap: nowrap;
         }
     }
 
@@ -592,7 +619,10 @@ html.dark {
     }
 
     @media (max-width: 540px) {
-        .view-header,
+        .view-header {
+            padding: 16px 16px 0;
+        }
+
         .view-body {
             padding: 16px;
         }

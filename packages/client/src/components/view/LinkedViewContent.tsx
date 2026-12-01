@@ -9,14 +9,12 @@ import { queryKeys } from '~/modules/query-key-factory';
 import {
     formatViewPropertyFilter,
     formatViewTagFilterName,
-    getViewDisplayTypeLabel,
     getViewTagFilterMatchToken,
 } from '~/modules/view-dashboard';
 import type { ViewNavigationState } from '~/modules/view-route-state';
 import { workspaceScope } from '~/modules/workspace-scope';
 import { useWorkspace } from '~/store/workspace';
 import useViewNotes from './useViewNotes';
-import ViewChip from './ViewChip';
 import ViewHeader from './ViewHeader';
 import ViewNoteCreateButton from './ViewNoteCreateButton';
 import ViewRenderer from './ViewRenderer';
@@ -57,11 +55,12 @@ const LinkedViewContent = ({
             <ViewHeader
                 title={view.title}
                 displayType={view.displayType}
-                meta={
-                    <>
-                        <ViewChip size="compact">{getViewDisplayTypeLabel(view.displayType)}</ViewChip>
-                        {filters ? <ViewChip size="compact">{filters}</ViewChip> : null}
-                    </>
+                summary={
+                    filters ? (
+                        <span role="group" aria-label="View filters">
+                            {filters}
+                        </span>
+                    ) : null
                 }
                 actions={
                     <>

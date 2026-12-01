@@ -4,8 +4,6 @@ export interface GraphTheme {
     background: string;
     clusterNode: string[];
     clusterNodeDimmed: string[];
-    clusterArea: string[];
-    clusterAreaFocused: string[];
     clusterLabel: string[];
     nodeStroke: string;
     nodeSelectedStroke: string;
@@ -20,11 +18,6 @@ export interface GraphTheme {
 
 interface GraphNodeFillOptions {
     colorIndex: number;
-    isDimmed: boolean;
-}
-
-interface GraphClusterAreaFillOptions {
-    isFocused: boolean;
     isDimmed: boolean;
 }
 
@@ -46,13 +39,11 @@ const withOpacity = (color: string, opacity: number) => {
 const createClusterPalette = (colors: string[], labelColor: string) => ({
     clusterNode: colors,
     clusterNodeDimmed: colors.map((color) => withOpacity(color, 0.2)),
-    clusterArea: colors.map((color) => withOpacity(color, 0.06)),
-    clusterAreaFocused: colors.map((color) => withOpacity(color, 0.12)),
     clusterLabel: colors.map(() => labelColor),
 });
 
 const LIGHT_THEME: GraphTheme = {
-    ...createClusterPalette(['#08697a', '#506a75', '#426e5c', '#af475c'], '#506a75'),
+    ...createClusterPalette(['#08697a', '#506a75', '#426e5c', '#af475c'], '#58717b'),
     background: '#ffffff',
     nodeStroke: '#ffffff',
     nodeSelectedStroke: '#08697a',
@@ -66,7 +57,7 @@ const LIGHT_THEME: GraphTheme = {
 };
 
 const DARK_THEME: GraphTheme = {
-    ...createClusterPalette(['#86d4db', '#b0c7d1', '#90aea4', '#f19aa9'], '#b0c7d1'),
+    ...createClusterPalette(['#86d4db', '#b0c7d1', '#90aea4', '#f19aa9'], '#a4bdc8'),
     background: '#1b303f',
     nodeStroke: '#1b303f',
     nodeSelectedStroke: '#86d4db',
@@ -92,16 +83,6 @@ export function getGraphNodeFill(theme: Theme, options: GraphNodeFillOptions) {
     const palette = getGraphTheme(theme);
     const colors = options.isDimmed ? palette.clusterNodeDimmed : palette.clusterNode;
     return colors[options.colorIndex % colors.length];
-}
-
-export function getGraphClusterAreaFill(theme: Theme, colorIndex: number, options: GraphClusterAreaFillOptions) {
-    const palette = getGraphTheme(theme);
-    if (options.isDimmed) {
-        return 'transparent';
-    }
-
-    const colors = options.isFocused ? palette.clusterAreaFocused : palette.clusterArea;
-    return colors[colorIndex % colors.length];
 }
 
 export function getGraphClusterLabelColor(theme: Theme, colorIndex: number) {

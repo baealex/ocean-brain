@@ -3,8 +3,8 @@ import type { GraphLink, GraphNode, NoteGraph } from '~/apis/note.api';
 const COMMUNITY_RESOLUTION = 1;
 const MAX_COMMUNITY_PASSES = 20;
 const TARGET_MAX_CONNECTION_AREAS = 16;
-const CLUSTER_SPACING = 190;
-const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
+const CLUSTER_GAP = 16;
+const MAX_COMPACT_PACKING_CLUSTERS = 32;
 const ISOLATED_CLUSTER_ID = 'cluster:isolated';
 const ISOLATED_CLUSTER_LABEL = 'Unlinked notes';
 
@@ -152,17 +152,24 @@ function detectCommunities(nodes: GraphNode[], adjacency: Map<string, WeightedNe
     return normalizedCommunityByNodeId;
 }
 
-function getClusterTagNames(clusterNodes: GraphNode[], allNodes: GraphNode[]) {
+function createTagSummary(nodes: GraphNode[]) {
     const globalTagCounts = new Map<string, number>();
     const tagNamesById = new Map<string, string>();
 
-    for (const node of allNodes) {
+    for (const node of nodes) {
         for (const tag of node.tags) {
             globalTagCounts.set(tag.id, (globalTagCounts.get(tag.id) ?? 0) + 1);
             tagNamesById.set(tag.id, tag.name);
         }
     }
 
+    return { globalTagCounts, tagNamesById };
+}
+
+function getClusterTagNames(
+    clusterNodes: GraphNode[],
+    { globalTagCounts, tagNamesById }: ReturnType<typeof createTagSummary>,
+) {
     const clusterTagCounts = new Map<string, number>();
     for (const node of clusterNodes) {
         for (const tag of node.tags) {
@@ -299,6 +306,7 @@ function createClusters(
     adjacency: Map<string, WeightedNeighbor[]>,
 ) {
     const nodesByCommunity = new Map<string, GraphNode[]>();
+    const tagSummary = createTagSummary(nodes);
 
     for (const node of nodes) {
         const community = communityByNodeId.get(node.id) ?? `cluster:${node.id}`;
@@ -323,7 +331,7 @@ function createClusters(
                     a.id.localeCompare(b.id),
             );
             const hubNode = sortedMembers[0];
-            const tagNames = getClusterTagNames(members, nodes);
+            const tagNames = getClusterTagNames(members, tagSummary);
 
             return {
                 id,
@@ -340,20 +348,80 @@ function createClusters(
         .sort((a, b) => b.nodeIds.length - a.nodeIds.length || a.label.localeCompare(b.label));
 }
 
+function getClusterRadius(cluster: GraphCluster) {
+    return 26 + Math.sqrt(cluster.nodeIds.length) * 10;
+}
+
+function positionClustersInRows(clusters: GraphCluster[]) {
+    const radii = clusters.map(getClusterRadius);
+    const rowWidth = Math.sqrt(radii.reduce((area, radius) => area + (radius * 2 + CLUSTER_GAP) ** 2, 0));
+    let x = 0;
+    let y = 0;
+    let rowHeight = 0;
+    let width = 0;
+    const placed = clusters.map((cluster, index) => {
+        const radius = radii[index];
+        const diameter = radius * 2;
+        if (x > 0 && x + diameter > rowWidth) {
+            x = 0;
+            y += rowHeight + CLUSTER_GAP;
+            rowHeight = 0;
+        }
+        const positioned = { ...cluster, x: x + radius, y: y + radius };
+        width = Math.max(width, x + diameter);
+        x += diameter + CLUSTER_GAP;
+        rowHeight = Math.max(rowHeight, diameter);
+        return positioned;
+    });
+    const height = y + rowHeight;
+
+    return placed.map((cluster) => ({ ...cluster, x: cluster.x - width / 2, y: cluster.y - height / 2 }));
+}
+
 function positionClusters(clusters: GraphCluster[]) {
-    return clusters.map((cluster, index) => {
-        if (index === 0) {
-            return cluster;
+    if (clusters.length > MAX_COMPACT_PACKING_CLUSTERS) return positionClustersInRows(clusters);
+
+    const placed: Array<GraphCluster & { radius: number }> = [];
+
+    for (const cluster of clusters) {
+        const radius = getClusterRadius(cluster);
+        const minX = Math.min(...placed.map((other) => other.x - other.radius));
+        const maxX = Math.max(...placed.map((other) => other.x + other.radius));
+        const minY = Math.min(...placed.map((other) => other.y - other.radius));
+        const maxY = Math.max(...placed.map((other) => other.y + other.radius));
+        let best = { x: 0, y: 0, score: Number.POSITIVE_INFINITY };
+        const anchors = placed.length > 16 ? [placed[0], ...placed.slice(-16)] : placed;
+
+        for (const anchor of anchors) {
+            for (let step = 0; step < 32; step += 1) {
+                const angle = (step * Math.PI * 2) / 32;
+                const distance = anchor.radius + radius + CLUSTER_GAP;
+                const x = anchor.x + Math.cos(angle) * distance;
+                const y = anchor.y + Math.sin(angle) * distance;
+                if (
+                    placed.some(
+                        (other) => Math.hypot(x - other.x, y - other.y) < radius + other.radius + CLUSTER_GAP - 0.01,
+                    )
+                ) {
+                    continue;
+                }
+
+                const width = Math.max(x + radius, maxX) - Math.min(x - radius, minX);
+                const height = Math.max(y + radius, maxY) - Math.min(y - radius, minY);
+                const score = Math.max(width, height) ** 2 + width * height * 0.2;
+                if (score < best.score) {
+                    best = { x, y, score };
+                }
+            }
         }
 
-        const radius = CLUSTER_SPACING * Math.sqrt(index);
-        const angle = index * GOLDEN_ANGLE;
-        return {
-            ...cluster,
-            x: Math.cos(angle) * radius,
-            y: Math.sin(angle) * radius,
-        };
-    });
+        if (placed.length > 0 && !Number.isFinite(best.score)) {
+            best = { x: maxX + radius + CLUSTER_GAP, y: 0, score: 0 };
+        }
+        placed.push({ ...cluster, x: best.x, y: best.y, radius });
+    }
+
+    return placed.map(({ radius: _radius, ...cluster }) => cluster);
 }
 
 function createIsolatedCluster(nodes: GraphNode[], allNodes: GraphNode[]): GraphCluster {
@@ -365,7 +433,7 @@ function createIsolatedCluster(nodes: GraphNode[], allNodes: GraphNode[]): Graph
         colorIndex: stableHash(ISOLATED_CLUSTER_ID),
         hubNodeId: sortedNodes[0]?.id ?? ISOLATED_CLUSTER_ID,
         nodeIds: sortedNodes.map((node) => node.id),
-        tagNames: getClusterTagNames(sortedNodes, allNodes),
+        tagNames: getClusterTagNames(sortedNodes, createTagSummary(allNodes)),
         isIsolated: true,
         x: 0,
         y: 0,

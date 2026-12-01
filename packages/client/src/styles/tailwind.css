@@ -677,9 +677,43 @@ html.dark {
     opacity: var(--skeleton-opacity, 1);
 }
 
+.graph-viewport {
+    height: max(520px, calc(100dvh - 11rem));
+}
+
 .graph-canvas {
-    background: var(--graph-bg);
     user-select: none;
+}
+
+.graph-note-search input {
+    padding-inline-start: 2.5rem;
+}
+
+@media (min-width: 1000px) {
+    .graph-note-panel-anchored {
+        transform: translate3d(var(--graph-note-x, 0px), var(--graph-note-y, 0px), 0);
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    .graph-note-panel-anchored[data-offscreen="false"] {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    .graph-note-panel-anchored[data-offscreen="true"] {
+        visibility: hidden;
+    }
+
+    .graph-note-panel-anchored > section {
+        border: 1px solid var(--border-subtle);
+    }
+}
+
+@media (max-width: 999px) {
+    .graph-viewport {
+        height: 60dvh;
+    }
 }
 
 .legend-dot {

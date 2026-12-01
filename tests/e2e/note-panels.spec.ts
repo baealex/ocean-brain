@@ -39,10 +39,10 @@ test('a note without properties or reminders shows its body right under the titl
 
     await openPlainNote(page);
 
-    const titleCard = await page.locator('.surface-floating', { has: page.getByRole('textbox', { name: 'Note title' }) }).boundingBox();
+    const titleMeta = await page.getByText(/^Created \d/).boundingBox();
     const body = await page.locator('.bn-editor').boundingBox();
-    if (!titleCard || !body) throw new Error('The note title or body is missing');
-    expect(body.y - (titleCard.y + titleCard.height)).toBeLessThan(80);
+    if (!titleMeta || !body) throw new Error('The note title details or body is missing');
+    expect(body.y - (titleMeta.y + titleMeta.height)).toBeLessThan(96);
     await expect(page.getByRole('region', { name: 'Note properties' })).toHaveCount(0);
     await expect(page.getByRole('region', { name: 'Reminders' })).toHaveCount(0);
     expect(errors).toEqual([]);

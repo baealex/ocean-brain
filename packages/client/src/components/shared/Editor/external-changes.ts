@@ -10,7 +10,6 @@ export interface BlockChange {
     kind: 'added' | 'modified';
 }
 
-// Small edits align directly; large rewrites first exclude blocks that cannot match the other document.
 const MAX_DIRECT_EDIT_DISTANCE = 128;
 
 const blocksMatch = (a: ComparedBlock, b: ComparedBlock) => a.id === b.id || a.fingerprint === b.fingerprint;
@@ -44,7 +43,7 @@ const readBlocks = (content: string): ComparedBlock[] => {
     try {
         visit(JSON.parse(content));
     } catch {
-        /* An unavailable baseline must not prevent loading the latest note. */
+        return blocks;
     }
     return blocks;
 };
@@ -60,7 +59,6 @@ const findMatchableBlocks = (blocks: ComparedBlock[], other: ComparedBlock[]) =>
 const compareWithIndexedCandidates = (before: ComparedBlock[], after: ComparedBlock[]): BlockChange[] => {
     const oldCandidates = findMatchableBlocks(before, after);
     const newCandidates = findMatchableBlocks(after, before);
-    // Keep exact sequence alignment for repeated/copied text rather than greedily consuming a later match.
     const parts = diffArrays(oldCandidates, newCandidates, { comparator: blocksMatch });
 
     const changes: BlockChange[] = [];

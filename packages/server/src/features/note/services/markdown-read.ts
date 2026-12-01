@@ -5,7 +5,6 @@ export interface MarkdownReadInput {
     expectedUpdatedAt?: string;
 }
 
-// Offsets use JavaScript UTF-16 indices. Do not split a surrogate pair at a page boundary.
 const boundary = (text: string, index: number) =>
     index > 0 && /[\uDC00-\uDFFF]/.test(text[index] ?? '') && /[\uD800-\uDBFF]/.test(text[index - 1])
         ? index - 1
@@ -83,7 +82,6 @@ export const readMarkdownRange = (markdown: string, updatedAt: Date, input: Mark
         sectionEnd = candidates[0].end;
     }
     let end = maxLength === 0 ? sectionEnd : boundary(markdown, Math.min(start + maxLength, sectionEnd));
-    // A one-unit page at an astral character still advances by the full character.
     if (end === start && start < sectionEnd) end = Math.min(start + 2, sectionEnd);
     const hasMore = end < sectionEnd;
     return {

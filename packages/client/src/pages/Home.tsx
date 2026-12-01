@@ -87,7 +87,6 @@ export default function Home() {
     const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
     const { onDelete, onPinned, deleteWarningDialog } = useNoteMutate();
 
-    // The router can carry raw URL values past validateSearch, so read the filter keys through the validator again.
     const filter = toNoteListFilter({
         ...search,
         q: undefined,
@@ -101,10 +100,8 @@ export default function Home() {
     });
     const workspaceNameById = new Map(workspaces.map((workspace) => [workspace.id, workspace.name]));
     const title = multiple ? (isAll ? 'All notes' : (activeWorkspace?.name ?? 'Notes')) : '';
-    // A view always lives in one workspace's Views page, even when it lists every workspace.
     const viewWorkspaceName = activeWorkspace?.name ?? 'Notes';
 
-    // Shares its cache entry with the Views page, so it must store the same whole-workspace shape.
     const { data: viewGroups = [], isPending: isViewGroupsPending } = useQuery({
         queryKey: queryKeys.views.workspace(workspaceId),
         enabled: isSaveDialogOpen,

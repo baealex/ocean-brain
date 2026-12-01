@@ -55,7 +55,6 @@ const findPlaceholders =
 export const notePlaceholderReplacer = (db: typeof models | Prisma.TransactionClient = models) =>
     createPlaceholderReplacer(findPlaceholders(db));
 
-// Resolve once, then replace decoded strings so quotes and replacement tokens stay literal JSON text.
 export const replaceContentPlaceholders = async (
     content: string,
     db: typeof models | Prisma.TransactionClient = models,

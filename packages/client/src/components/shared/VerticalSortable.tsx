@@ -40,7 +40,6 @@ export default function VerticalSortable({
         const nextRect = nextId ? context.droppableRects.get(nextId) : undefined;
         if (!nextRect || !context.collisionRect) return;
 
-        // Center on the adjacent target so taller items cannot be skipped.
         return {
             x: nextRect.left + (nextRect.width - context.collisionRect.width) / 2,
             y: nextRect.top + (nextRect.height - context.collisionRect.height) / 2,

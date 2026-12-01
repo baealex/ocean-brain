@@ -274,7 +274,6 @@ const parseProfile = (profileJson: string): SemanticIndexProfile | null => {
             return null;
         }
 
-        // Indexes built before input formats were configurable used the default document format.
         return {
             model,
             baseUrl,

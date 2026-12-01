@@ -30,7 +30,6 @@ interface StaleLexicalCandidate extends LexicalCandidate {
 
 export interface LexicalCandidateMatch {
     noteId: number;
-    /** Share of the query's search terms found in the note. */
     termCoverage: number;
 }
 
@@ -72,14 +71,7 @@ export interface HybridNoteSearchResult {
 }
 
 const MAX_HYBRID_CANDIDATES = 80;
-// The tail of a semantic result set is often made up of broadly related notes.
-// Keep the larger lexical window for literal recall, but use only the strongest
-// semantic matches when the two sources are fused.
 const MAX_HYBRID_SEMANTIC_CANDIDATES = 30;
-// A natural-language query shares at least one common word with most notes. Those weak keyword
-// matches outnumber the meaning matches in rank fusion and push the closest note down, so hybrid
-// ranking fuses only keyword candidates that contain at least half of the search terms. Without
-// meaning matches, hybrid and keyword modes keep every partial keyword match.
 const HYBRID_LEXICAL_MIN_TERM_COVERAGE = 0.5;
 
 const unavailableSemanticAttempt = (error: unknown): SemanticSearchAttempt => ({
@@ -110,7 +102,6 @@ const buildLexicalWhere = (query: string): Prisma.NoteWhereInput | undefined => 
     };
 };
 
-/** Share of the query's search terms found in the text. Queries with only excluded terms count as full coverage. */
 export const getLexicalTermCoverage = (searchableText: string, query: string) => {
     const { included } = parseNoteSearchQuery(query);
     if (included.length === 0) {
@@ -165,7 +156,6 @@ const scoreLexicalCandidate = (candidate: LexicalCandidate, parsedQuery: NoteSea
 };
 
 export const rankLexicalCandidates = (candidates: LexicalCandidate[], query: string) => {
-    // Score each candidate once. Scoring inside the comparator lowercases every note body on each comparison.
     const parsedQuery = parseNoteSearchQuery(query);
     return candidates
         .map((candidate) => ({ candidate, score: scoreLexicalCandidate(candidate, parsedQuery) }))

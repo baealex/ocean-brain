@@ -43,7 +43,6 @@ const readNote = (id: number, maxLength = 4) =>
     });
 
 test('Markdown round trips preserve nested view IDs and surrounding prose', async () => {
-    // Arrange
     const content = JSON.stringify([
         paragraph('Before the views.'),
         linkedView('42', 'Meetings [weekly]'),
@@ -51,12 +50,10 @@ test('Markdown round trips preserve nested view IDs and surrounding prose', asyn
         paragraph('After the views.'),
     ]);
 
-    // Act
     const markdown = await blocksToMarkdown(content);
     const restored = await markdownToBlocksJson(markdown, importDeps);
     const rendered = await blocksToMarkdown(restored);
 
-    // Assert
     assert.deepEqual(storedViewIds(restored), ['42', '43']);
     assert.match(rendered, /Before the views/);
     assert.match(rendered, /After the views/);
@@ -64,31 +61,25 @@ test('Markdown round trips preserve nested view IDs and surrounding prose', asyn
 });
 
 test('a view link inside a code block remains literal Markdown', async () => {
-    // Arrange
     const markdown = '```md\n[View: Meetings](/views/notes?viewId=42)\n```';
 
-    // Act
     const restored = await markdownToBlocksJson(markdown, importDeps);
     const rendered = await blocksToMarkdown(restored);
 
-    // Assert
     assert.deepEqual(storedViewIds(restored), []);
     assert.equal(JSON.parse(restored)[0].type, 'codeBlock');
     assert.match(rendered, /viewId=42/);
 });
 
 test('Markdown note creation persists a usable saved-view connection', async () => {
-    // Arrange
     const group = await createViewGroup('Project A');
     const view = await createView(group.id, { title: 'Meetings' });
     const markdown = `Before the view.\n\n[View: Meetings](/views/notes?viewId=${view.id})\n\nAfter the view.`;
 
-    // Act
     const created = await createNoteFromMarkdown({ title: 'Project overview', markdown });
     const stored = await models.note.findUniqueOrThrow({ where: { id: Number(created.id) } });
     const rendered = await blocksToMarkdown(stored.content);
 
-    // Assert
     assert.deepEqual(storedViewIds(stored.content), [view.id]);
     assert.match(rendered, /Before the view/);
     assert.match(rendered, /After the view/);
@@ -96,7 +87,6 @@ test('Markdown note creation persists a usable saved-view connection', async () 
 
 for (const operation of ['append', 'replace'] as const) {
     test(`${operation} body edits retain the existing view connection and unrelated prose`, async () => {
-        // Arrange: start with a stored connection, independently of Markdown creation.
         const group = await createViewGroup('Project A');
         const view = await createView(group.id, { title: 'Meetings' });
         const note = await models.note.create({
@@ -111,7 +101,6 @@ for (const operation of ['append', 'replace'] as const) {
         });
         const version = note.updatedAt.toISOString();
 
-        // Act: one public write operation per scenario.
         const result =
             operation === 'append'
                 ? await appendNoteMarkdown({
@@ -129,7 +118,6 @@ for (const operation of ['append', 'replace'] as const) {
         const stored = await models.note.findUniqueOrThrow({ where: { id: note.id } });
         const rendered = await blocksToMarkdown(stored.content);
 
-        // Assert
         assert.equal(result.status, 'applied');
         assert.deepEqual(storedViewIds(stored.content), [view.id]);
         assert.match(rendered, /Before the view/);
@@ -139,7 +127,6 @@ for (const operation of ['append', 'replace'] as const) {
 }
 
 test('a partial note read discovers each connected view once across the whole note', async () => {
-    // Arrange: the connection is outside the returned range and repeats in another block.
     const group = await createViewGroup('Project A');
     const view = await createView(group.id, { title: 'Current meetings', tagNames: ['@meeting'] });
     const note = await models.note.create({
@@ -152,10 +139,8 @@ test('a partial note read discovers each connected view once across the whole no
         },
     });
 
-    // Act
     const result = await readNote(note.id);
 
-    // Assert: metadata comes from the current saved view, not the cached block label.
     assert.equal(result.errors, undefined);
     assert.deepEqual(JSON.parse(JSON.stringify(result.data)), {
         noteRead: {
@@ -176,7 +161,6 @@ test('a partial note read discovers each connected view once across the whole no
 });
 
 test('a deleted view is reported as missing without rewriting the containing note', async () => {
-    // Arrange: the target really existed and was deleted; an empty query is not a missing target.
     const group = await createViewGroup('Project A');
     const view = await createView(group.id, { title: 'Meetings' });
     const note = await models.note.create({
@@ -187,11 +171,9 @@ test('a deleted view is reported as missing without rewriting the containing not
     });
     await deleteView(view.id);
 
-    // Act
     const result = await readNote(note.id);
     const stored = await models.note.findUniqueOrThrow({ where: { id: note.id } });
 
-    // Assert
     assert.equal(result.errors, undefined);
     assert.deepEqual(JSON.parse(JSON.stringify(result.data)).noteRead.linkedViews, [
         {

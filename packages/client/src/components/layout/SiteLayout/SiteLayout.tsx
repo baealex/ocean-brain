@@ -18,7 +18,6 @@ interface SiteLayoutProps {
 }
 
 const SiteLayout = ({ children }: SiteLayoutProps) => {
-    // Read the rendered matches; resolvedLocation updates after the new outlet is painted.
     const isAppRoute = useMatches({
         select: (matches) => matches.some((match) => match.routeId === INTEGRATION_ROUTE),
     });

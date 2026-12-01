@@ -8,7 +8,6 @@ import { timeSince } from '~/modules/time';
 import { NOTE_ROUTE, TAG_NOTES_ROUTE } from '~/modules/url';
 import { useWorkspace } from '~/store/workspace';
 
-// Raise independent controls above the title link's full-card overlay.
 const titleLinkClassName = classNames(
     'line-clamp-2 outline-none decoration-fg-tertiary underline-offset-[3px] hover:underline',
     'after:absolute after:-inset-px after:rounded-[16px] after:border after:border-transparent after:transition-colors',
@@ -19,7 +18,6 @@ const titleLinkClassName = classNames(
 const raisedClassName = 'relative z-[1]';
 
 interface Props extends Note {
-    /** Shown when the list mixes workspaces, so each note says where it lives. */
     workspaceName?: string;
     onPinned?: () => void;
     onDelete?: () => void;

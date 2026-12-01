@@ -61,7 +61,6 @@ test('menu layout persists mixed order and visibility, shares app pins and reset
         exact: true,
     });
     await searchHandle.focus();
-    // The keyboard sensor attaches movement listeners after the activation event.
     await page.keyboard.press('Space', { delay: 50 });
     await expect(searchHandle).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('status')).toContainText('droppable area core:search');
@@ -90,7 +89,6 @@ test('menu layout persists mixed order and visibility, shares app pins and reset
     await page.mouse.up();
     await expect(rows.first()).toContainText('Inbox');
     const graphSwitch = page.getByRole('switch', { name: 'Show Graph in top bar' });
-    // Pointer drags briefly suppress clicks to prevent accidental activation.
     await expect(async () => {
         if (await graphSwitch.isChecked()) await graphSwitch.click();
         await expect(graphSwitch).not.toBeChecked({ timeout: 200 });
@@ -132,14 +130,11 @@ test('menu layout persists mixed order and visibility, shares app pins and reset
     await expect(navigation.getByRole('link').first()).toHaveText('Inbox');
 
     await page.setViewportSize({ width: 390, height: 844 });
-    // The page receives the resize event after setViewportSize resolves. The keyboard sensor cancels an active
-    // drag on resize, so let the event land before starting the keyboard reorder below.
     await page.waitForFunction(() => window.innerWidth === 390);
     await page.evaluate(
         () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined)))),
     );
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
-    // Saving disables drag handles until cache refresh and editor remount have finished.
     await expect(inboxHandle).toBeEnabled();
     await inboxHandle.press('Space', { delay: 50 });
     await expect(inboxHandle).toHaveAttribute('aria-pressed', 'true');

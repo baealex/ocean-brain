@@ -507,7 +507,6 @@ export function useNoteSaveController({
         noteIdRef.current = noteId;
 
         if (noteId !== null && noteId === createdNoteIdRef.current) {
-            // Keep edits typed while the first save was creating this note.
             return;
         }
 

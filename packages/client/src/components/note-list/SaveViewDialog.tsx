@@ -6,13 +6,11 @@ const NEW_GROUP = '__new_group__';
 
 interface SaveViewDialogProps {
     open: boolean;
-    /** Where the view will appear, for example "Task". */
     workspaceName: string;
     groups: { id: string; title: string }[];
     groupsLoading: boolean;
     busy: boolean;
     onClose: () => void;
-    /** `groupId` is `null` when the view should go into a newly created group. */
     onSubmit: (input: { title: string; groupId: string | null }) => void;
 }
 

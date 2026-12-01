@@ -6,7 +6,6 @@ import { pathToFileURL } from 'node:url';
 
 export const resolveSchemaPath = (packageRoot, doesExist = existsSync) => {
     const candidates = [
-        // In the workspace, prefer the live server schema over the bundled CLI copy.
         path.resolve(packageRoot, '..', 'server', 'prisma', 'schema.prisma'),
         path.join(packageRoot, 'server', 'prisma', 'schema.prisma')
     ];

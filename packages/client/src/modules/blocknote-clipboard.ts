@@ -30,8 +30,6 @@ const SPECIAL_PASTE_TYPES = new Set(['Files', 'blocknote/html', 'vscode-editor-d
 const NUMERIC_TILDE_RANGE_PLACEHOLDER_PREFIX = '\uE000OBTILDE';
 const NUMERIC_TILDE_RANGE_PLACEHOLDER_SUFFIX = '\uE001';
 
-// Keep this aligned with BlockNote's detectMarkdown helper so HTML/plain-text
-// clipboard priority remains unchanged when the protected path is needed.
 const BLOCKNOTE_NON_TABLE_MARKDOWN_DETECTION_PATTERNS = [
     /(^|\n) {0,3}#{1,6} {1,8}[^\n]{1,64}\r?\n\r?\n\s{0,32}\S/,
     /(_|__|\*|\*\*|~~|==|\+\+)(?!\s)(?:[^\s](?:.{0,62}[^\s])?|\S)(?=\1)/,
@@ -188,8 +186,6 @@ const getNumericTildeRangeRuns = (value: string) => {
         const isNumericRange = isPotentialNumericTildeRangeRun(value, start, end);
 
         if (isNumericRange) {
-            // Preserve a valid legacy strike atomically when only its closing
-            // delimiter also resembles a numeric range, e.g. 1~deleted 2~3.
             if (canClose && pendingNumericBoundaryStrikeOpeners.delete(length)) {
                 continue;
             }

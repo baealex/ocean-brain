@@ -20,7 +20,6 @@ const graph = async (page: Page, query: string, variables: Record<string, unknow
 };
 
 const workspaceNavigation = (page: Page) => page.getByRole('navigation', { name: 'Workspaces' });
-// The chosen row is the current page while scope switches in place, and the current item from a note or settings.
 const currentWorkspace = (page: Page) => workspaceNavigation(page).locator('a[aria-current]');
 
 const choose = async (page: Page, label: string, option: string) => {
@@ -290,7 +289,6 @@ test('dragging a workspace moves it without opening it', async ({ page }) => {
 
     await expect(sections.first()).toHaveAccessibleName('Workspace 2');
     expect(navigations).toEqual([]);
-    // A new session starts on every workspace, and dragging must not change that.
     await expect(currentWorkspace(page)).toHaveText('All workspaces');
     expect(errors).toEqual([]);
 });

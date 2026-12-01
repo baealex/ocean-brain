@@ -168,7 +168,6 @@ function PinnedNotesList({
 
 interface PinnedNotesPanelProps {
     workspaceId?: string;
-    /** `null` leaves the empty state blank, for lists that stack several of these panels. */
     emptyMessage?: string | null;
 }
 

@@ -3,7 +3,6 @@ import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const CLIENT_SRC_DIR = join(process.cwd(), 'src');
-// Unprefixed color utilities compete with Text's tone in generated CSS order.
 const TEXT_COLOR_CLASS_PATTERN = /(?<![\w:/-])text-(?:fg-[a-z-]+|accent-[a-z-]+|current|inherit)(?:\/\d+)?(?![\w-])/g;
 
 const collectSourceFiles = (directory: string): string[] => {

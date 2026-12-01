@@ -1,6 +1,6 @@
 # Ocean Brain Dev Convention
 
-Updated: 2026-10-28
+Updated: 2026-12-01
 
 ## 1. Base Environment
 - Node.js: `22.13+`
@@ -42,12 +42,17 @@ Full dev mode exposes Fastify APIs, the Vite client, and HMR through the server 
 Run `pnpm validate` before opening a PR. It executes the standard validation checks in this order:
 
 - `pnpm check:encoding`
+- `pnpm check:comments`
 - `pnpm lint`
 - `pnpm type-check`
 - `pnpm test:ci`
 - `pnpm build`
 
 The individual commands remain available for validating a changed scope while developing. The pull request CI uses `pnpm validate` so local and CI validation cannot drift silently.
+
+Keep source and tests free of comments. Use names, types, and test cases to explain behavior, and put rationale in documentation or the PR description. `pnpm check:comments` checks JavaScript, TypeScript, CSS, SCSS, HTML, JSON, JSONC, Prisma, and SQL across the repository, including untracked files Git would add.
+
+The check exempts the comments in specific published Prisma migration files to preserve their checksums. It also recognizes the two existing CodeQL directives on embedding requests. The workspace operator configures those request destinations, and both requests reject redirects.
 
 `pnpm validate` does not run browser E2E. Complete the [required local E2E validation](TESTING_CONVENTION.md#local-e2e-before-push-required) before pushing changes that affect runtime behavior, dependencies, production build/startup, or E2E tests and configuration.
 

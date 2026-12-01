@@ -3,7 +3,6 @@ import { createView, reorderViewGroups, reorderViews } from '../services/workspa
 import { viewMutationResolvers } from './view.mutation.resolver.js';
 import { viewQueryResolvers } from './view.query.resolver.js';
 
-// Legacy names are confined to this adapter; domain services use View and ViewGroup.
 export const legacyViewTypeDefs = `
     type ViewTab {
         id: ID!

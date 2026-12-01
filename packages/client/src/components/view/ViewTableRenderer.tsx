@@ -62,7 +62,6 @@ const SORTABLE_TABLE_COLUMNS: Partial<Record<BaseTableColumn, ViewSortBy>> = {
 const summaryListClassName = 'flex h-[24px] min-w-0 max-w-full items-center gap-1.5 overflow-hidden whitespace-nowrap';
 const emptySummaryClassName = 'text-xs leading-5 text-fg-tertiary';
 
-// The editor's table handles must not treat view rows as editable document cells.
 const stopEditorTableEvent = (event: MouseEvent<HTMLDivElement>) => event.stopPropagation();
 
 const formatTimestamp = (value: string) => dayjs(Number(value)).format('MMM D, YYYY');

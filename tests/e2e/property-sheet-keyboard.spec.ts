@@ -9,8 +9,6 @@ const signIn = async (page: Page) => {
     await expect(page).toHaveURL((url) => url.pathname === '/');
 };
 
-// Desktop Chromium does not show an Android IME. Override only its reported visible
-// area in this isolated test; the layout viewport and real DOM layout stay full size.
 const setVisibleArea = async (page: Page, height: number, offsetTop = 0, scale = 1) => {
     await page.evaluate(({ height, offsetTop, scale }) => {
         const viewport = window.visualViewport;
@@ -65,7 +63,6 @@ test('a long select-property draft keeps later inputs above the keyboard without
     await values.last().fill('last-option');
     await expectFocusedInputVisible(page);
 
-    // Android can pan the visible area as well as change its height.
     await setVisibleArea(page, 360, 70);
     await expect(values.last()).toBeFocused();
     await expectFocusedInputVisible(page);

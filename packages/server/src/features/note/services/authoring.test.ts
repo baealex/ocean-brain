@@ -31,7 +31,6 @@ test('creation stores existing properties atomically and rejects invalid options
     );
     assert.equal(await models.note.count(), count);
     assert.equal(await models.tag.count({ where: { name: '@must-not-be-created' } }), 0);
-    // If a definition changes between prevalidation and persistence, the note transaction rolls back.
     await assert.rejects(
         models.$transaction(async (tx) => {
             const created = await tx.note.create({ data: { title: 'Rolled back', content: '[]' } });

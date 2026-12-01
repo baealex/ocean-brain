@@ -3,9 +3,6 @@ import { markdownToBlocksJson } from '~/modules/blocknote.js';
 
 type Reference = { id: string; title: string };
 
-/** Import-only preprocessing. The existing converter canonicalizes reference labels to current titles.
- * Opaque prose tokens retain the author's aliases, then become ordinary reference inlines.
- * Code is opaque, so syntax examples never become links or tags. */
 export async function importMarkdownToBlocksJson(
     markdown: string,
     references: Map<string, Reference>,

@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { migrateViewWorkspace } from './view-workspace-compat';
 
 describe('persisted demo workspace migration', () => {

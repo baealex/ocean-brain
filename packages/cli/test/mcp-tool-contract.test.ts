@@ -116,7 +116,6 @@ describe('Ocean Brain MCP stdio contract', () => {
     test('exposes the 14 core tools and serialized input schemas', {
         timeout: 30_000,
     }, async () => {
-        // Arrange
         const client = new Client({ name: 'mcp-contract-test', version: '0.0.0' });
         const transport = new StdioClientTransport({
             command: process.execPath,
@@ -130,12 +129,10 @@ describe('Ocean Brain MCP stdio contract', () => {
         });
 
         try {
-            // Act
             await client.connect(transport);
             const { tools } = await client.listTools();
             const schemas = new Map(tools.map((tool) => [tool.name, tool.inputSchema as JsonSchema]));
 
-            // Assert
             assert.deepEqual(
                 tools.map((tool) => tool.name),
                 EXPECTED_TOOL_ORDER,

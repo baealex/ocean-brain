@@ -39,7 +39,6 @@ export const DEFAULT_SEMANTIC_SEARCH_CONFIG: SemanticSearchConfig = {
 const MAX_TEMPLATE_LENGTH = 1_000;
 const MAX_INPUT_SUFFIX_LENGTH = 200;
 
-/** Settings saved before input formats existed stored only an optional Qwen3-style query instruction. */
 const queryTemplateFromInstruction = (instruction: unknown) => {
     const trimmed = typeof instruction === 'string' ? instruction.trim() : '';
     if (!trimmed || trimmed === LEGACY_KOREAN_QUERY_INSTRUCTION) {

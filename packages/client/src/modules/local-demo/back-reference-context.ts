@@ -3,7 +3,6 @@ import type { BackReferenceDetail } from '~/apis/note.api';
 type Segment = BackReferenceDetail['contexts'][number]['segments'][number];
 const record = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
-// Local demo notes live in browser storage rather than the server reference index.
 export const localBackReferenceContexts = (content: string, targetId: string) => {
     const contexts: BackReferenceDetail['contexts'] = [];
     const text = (value: unknown, segments: Segment[]) => {
@@ -58,11 +57,12 @@ export const localBackReferenceContexts = (content: string, targetId: string) =>
             if (contexts.length > 3) return;
         }
     };
+    const summarizeContexts = () => ({ contexts: contexts.slice(0, 3), hasMoreContexts: contexts.length > 3 });
     try {
         const blocks: unknown = JSON.parse(content);
         if (Array.isArray(blocks)) visit(blocks);
     } catch {
-        /* Legacy plain-text notes have no structured references. */
+        return summarizeContexts();
     }
-    return { contexts: contexts.slice(0, 3), hasMoreContexts: contexts.length > 3 };
+    return summarizeContexts();
 };

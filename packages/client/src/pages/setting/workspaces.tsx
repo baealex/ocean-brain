@@ -109,7 +109,6 @@ export default function Workspaces() {
                 return;
             }
             await client.invalidateQueries({ queryKey: queryKeys.workspaces.all(), exact: false });
-            // Showing or hiding a workspace changes what the combined note list contains.
             await client.invalidateQueries({ queryKey: queryKeys.notes.listAll() });
             if (response.updateWorkspace.id === workspaceId && response.updateWorkspace.archivedAt) {
                 await navigate({

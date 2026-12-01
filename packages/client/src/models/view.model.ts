@@ -41,7 +41,6 @@ export interface View {
     tagNames: string[];
     mode: ViewTagFilterMatchMode;
     propertyFilters: ViewPropertyFilter[];
-    /** Lists every workspace shown in the combined note list instead of the view's own. */
     allWorkspaces?: boolean;
     query?: string;
     pinned?: boolean;

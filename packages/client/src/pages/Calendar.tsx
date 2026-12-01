@@ -28,7 +28,6 @@ export default function Calendar() {
     });
 
     const calendarDayViews = useMemo(() => {
-        // Build notes map
         const notesMap = new Map<string, Note[]>();
         for (const note of notes) {
             const date = type === 'create' ? dayjs(Number(note.createdAt)) : dayjs(Number(note.updatedAt));
@@ -41,7 +40,6 @@ export default function Calendar() {
             notesMap.set(key, sortCalendarNotes(dayNotes, type));
         }
 
-        // Build reminders map
         const remindersMap = new Map<string, Reminder[]>();
         for (const reminder of reminders) {
             const date = dayjs(Number(reminder.reminderDate));
@@ -51,7 +49,6 @@ export default function Calendar() {
             remindersMap.set(key, existing);
         }
 
-        // Merge into stable view objects
         return buildCalendarGridDays(year, month).map((day): CalendarDayData => {
             return {
                 ...day,

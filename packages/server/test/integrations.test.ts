@@ -37,7 +37,6 @@ test('app status reports are bounded, persistent, scoped to credentials and clea
             method: 'POST',
             url: '/api/integrations/v1/status',
             payload: JSON.stringify(payload),
-            // JSON is explicit so malformed contracts exercise the same parser as external apps.
             headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
         });
     assert.equal((await report({ state: 'running', message: 'Reading notes' })).statusCode, 403);

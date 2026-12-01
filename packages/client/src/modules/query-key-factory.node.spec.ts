@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { queryKeys } from './query-key-factory';
 
 describe('queryKeys.search', () => {

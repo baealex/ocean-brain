@@ -32,8 +32,6 @@ export const createCsrfProtection = (authConfig: AuthConfig): preHandlerHookHand
                 done();
                 return;
             }
-            // Embedded integration pages have an opaque Origin. Even an explicitly open
-            // local server must not let them bypass integration grants through owner APIs.
             const origin = request.headers.origin;
             if (origin) {
                 let sameHost = false;

@@ -28,7 +28,6 @@ const OPERATORS: readonly ViewPropertyFilterOperator[] = [
     'notExists',
 ];
 
-/** The part of the note list filter that lives in the page address. */
 export interface NoteListRouteFilter {
     q?: string;
     tags?: string[];
@@ -101,7 +100,6 @@ export const toNoteListFilter = (search: NoteListRouteState): NoteListFilter => 
         query: search.q ?? '',
         tagNames: search.tags ?? [],
         mode,
-        // Fields belong to one workspace, so they only apply while one is selected.
         propertyFilters: workspaceId ? (search.fields ?? []) : [],
         pinned: search.pinned === true,
         updatedWithinDays: search.updated ?? null,
@@ -124,7 +122,6 @@ export const toNoteListRouteState = (filter: NoteListFilter): NoteListRouteState
     pinnedFirst: filter.pinnedFirst,
 });
 
-/** Conditions that narrow the list. Sorting only reorders it, and the workspace is shown as the page scope. */
 export const hasNoteListConditions = (filter: NoteListFilter) =>
     Boolean(filter.query) ||
     filter.tagNames.length > 0 ||

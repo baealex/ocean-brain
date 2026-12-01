@@ -19,7 +19,6 @@ export function normalizePath(value: string): string {
     return parts.join('/');
 }
 
-/** Browser folder picks and wrapped zips include the selected directory in every entry. */
 export function stripCommonImportRoot(files: ImportFile[]): ImportFile[] {
     const normalized = files.map((file) => ({ ...file, path: normalizePath(file.path) }));
     const first = normalized[0]?.path.split('/');
@@ -90,7 +89,6 @@ export function createPathResolver(files: ImportFile[], notes: ImportNote[]) {
     };
 }
 
-/** Match the existing upload API's accepted formats, including extensionless Notion attachments. */
 export function imageContentType(bytes?: Uint8Array): string | undefined {
     if (!bytes) return undefined;
     const starts = (...signature: number[]) => signature.every((byte, index) => bytes[index] === byte);

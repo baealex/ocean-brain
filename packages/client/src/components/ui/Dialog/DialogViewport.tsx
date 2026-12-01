@@ -19,7 +19,6 @@ const revealFocusedInput = (root: HTMLElement, viewport: VisualViewport) => {
     const bottom = Math.min(bodyBounds.bottom, viewport.offsetTop + viewport.height) - FOCUS_PADDING;
     if (bottom <= top) return;
 
-    // Scroll only the sheet body. Moving document scroll or focus fights the IME.
     if (bounds.top < top) body.scrollTop += bounds.top - top;
     else if (bounds.bottom > bottom) body.scrollTop += bounds.bottom - bottom;
 };
@@ -40,7 +39,6 @@ export const DialogViewport = ({ avoidKeyboard, children }: { avoidKeyboard: boo
         };
         const update = () => {
             frame = undefined;
-            // Preserve desktop layout and native pinch zoom behavior.
             if (!mobile.matches || viewport.scale !== 1 || viewport.height <= 0) {
                 reset();
                 return;

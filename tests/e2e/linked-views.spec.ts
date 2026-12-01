@@ -68,7 +68,6 @@ const paragraph = (text: string) => ({
 });
 
 test('a note follows the saved view when its original query changes', async ({ page }) => {
-    // Arrange: two distinct sets of records and a saved view initially matching meetings.
     const errors = collectRuntimeErrors(page);
     await signIn(page);
     const { viewId } = await createMeetingView(page);
@@ -85,7 +84,6 @@ test('a note follows the saved view when its original query changes', async ({ p
     const editor = page.locator('.bn-editor[contenteditable="true"]');
     const linked = page.locator(`[data-linked-view-id="${viewId}"]`);
 
-    // Act: insert through the command, save, then change the ORIGINAL view and reopen the note.
     await expect(editor).toBeVisible();
     await editor.click();
     await page.keyboard.type('Project context');
@@ -107,7 +105,6 @@ test('a note follows the saved view when its original query changes', async ({ p
     );
     await page.reload();
 
-    // Assert: it is a live reference, not copied rows or a frozen set of conditions.
     await expect(linked.getByRole('heading', { name: 'Project decisions' })).toBeVisible();
     await expect(linked.getByRole('link', { name: 'Decision on scope' })).toHaveAttribute('href', `/${decisionId}`);
     await expect(linked.getByRole('link', { name: 'Weekly meeting' })).toHaveCount(0);
@@ -257,7 +254,6 @@ test('a saved template creates independent notes with the current view context',
 });
 
 test('exported Markdown reconnects the same view when pasted into another note', async ({ page }) => {
-    // Arrange: the rendered source contains real result rows; the destination has its own prose.
     const errors = collectRuntimeErrors(page);
     await signIn(page);
     const { viewId, meetingId } = await createMeetingView(page);
@@ -270,7 +266,6 @@ test('exported Markdown reconnects the same view when pasted into another note',
     await page.goto(`/${sourceId}`);
     await page.getByRole('link', { name: 'Weekly meeting' }).waitFor({ state: 'visible' });
 
-    // Act: use the public export UI and paste the actual exported document into a different note.
     await page.getByRole('button', { name: 'Note actions', exact: true }).click();
     await page.getByRole('menuitem', { name: 'Download document' }).click();
     await page.getByRole('radio', { name: '.md', exact: true }).check();
@@ -286,7 +281,6 @@ test('exported Markdown reconnects the same view when pasted into another note',
     await editor.click();
     await page.keyboard.press('ControlOrMeta+End');
     await page.keyboard.press('Enter');
-    // Supply an external clipboard payload without relying on OS clipboard permissions.
     await editor.evaluate((element, text) => {
         const clipboardData = new DataTransfer();
         clipboardData.setData('text/markdown', text);
@@ -296,7 +290,6 @@ test('exported Markdown reconnects the same view when pasted into another note',
     await expect(page.getByRole('status')).toContainText('Saved');
     await page.reload();
 
-    // Assert: preserve document context and reference identity, without copying query results into the body.
     expect(markdown).toContain(`/views/notes?viewId=${viewId}`);
     expect(markdown).not.toContain('Weekly meeting');
     await expect(page.getByText('Destination context.', { exact: true })).toBeVisible();

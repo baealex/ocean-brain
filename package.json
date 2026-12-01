@@ -4,6 +4,7 @@
   "license": "MIT",
   "packageManager": "pnpm@10.25.0",
   "scripts": {
+    "check:comments": "node scripts/ci/check-comments.mjs",
     "check:encoding": "node scripts/ci/check-encoding.mjs",
     "dev": "pnpm --filter @ocean-brain/server dev",
     "dev:client": "pnpm --filter @ocean-brain/client dev",
@@ -16,11 +17,11 @@
     "lint": "pnpm --parallel -r run --if-present lint",
     "test": "pnpm test:scripts && pnpm --parallel -r run --if-present test",
     "test:ci": "pnpm check:deps && pnpm test:scripts && pnpm --parallel -r run --if-present test:ci",
-    "test:scripts": "node --test scripts/ci/smoke-cli-npx.test.mjs scripts/ci/resolve-build-aliases.test.mjs scripts/ci/report-image-security.test.mjs scripts/release/prepublish.test.mjs",
+    "test:scripts": "node --test scripts/ci/check-comments.test.mjs scripts/ci/smoke-cli-npx.test.mjs scripts/ci/resolve-build-aliases.test.mjs scripts/ci/report-image-security.test.mjs scripts/release/prepublish.test.mjs",
     "test:integration": "pnpm build && playwright test tests/e2e/core-note-flow.spec.ts",
     "test:e2e": "pnpm build && playwright test",
     "type-check": "pnpm --parallel -r run --if-present type-check",
-    "validate": "pnpm check:encoding && pnpm lint && pnpm type-check && pnpm test:ci && pnpm build",
+    "validate": "pnpm check:encoding && pnpm check:comments && pnpm lint && pnpm type-check && pnpm test:ci && pnpm build",
     "cli": "node scripts/release/prepublish.mjs && node packages/cli/dist/index.js",
     "release:bump": "node scripts/release/bump-version.mjs",
     "prepublish": "node scripts/release/prepublish.mjs",
@@ -28,8 +29,11 @@
     "check:security": "pnpm audit"
   },
   "devDependencies": {
+    "@babel/parser": "^7.29.7",
     "@playwright/test": "^1.61.1",
-    "@types/node": "^22.15.0"
+    "@types/node": "^22.15.0",
+    "jsonc-parser": "^3.3.1",
+    "parse5": "^8.0.1"
   },
   "pnpm": {
     "overrides": {

@@ -53,7 +53,6 @@ export default function NoteListFilterBar({ filter, tagScope, onChange, onClear,
     }, [filter.query]);
 
     useEffect(() => {
-        // Wait for the input method to finish so half-composed Korean is never searched.
         if (isComposing || draftQuery.trim() === filter.query) return;
         const timer = setTimeout(() => onChangeRef.current({ query: draftQuery.trim() }), QUERY_DEBOUNCE_MS);
         return () => clearTimeout(timer);

@@ -147,7 +147,6 @@ async function waitForReady(child, timeoutMs) {
             });
             if (response.status === 200) return;
         } catch {
-            // Server not ready yet.
         }
 
         await sleep(1000);
@@ -315,13 +314,11 @@ async function stopProcess(child) {
     if (child.exitCode !== null || child.signalCode !== null) return;
 
     if (process.platform === 'win32') {
-        // Ensure cmd/npx/server child tree is terminated on Windows.
         spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], {
             stdio: 'ignore'
         });
     } else {
         try {
-            // Kill the full process group started by npx so child server does not hang the job.
             process.kill(-child.pid, 'SIGTERM');
         } catch {
             child.kill('SIGTERM');

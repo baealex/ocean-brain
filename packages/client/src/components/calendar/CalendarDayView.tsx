@@ -148,7 +148,6 @@ export const CalendarDayView = ({
                                         item.isCompleted && 'line-through',
                                     )}
                                 >
-                                    {/* Inline so a wrapped second line can use the width under the icon. */}
                                     {item.type === 'reminder' ? (
                                         <Icon.Bell
                                             className={classNames(

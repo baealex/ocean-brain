@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { fetchSearchNotes, fetchSearchRelatedNotes } from '~/apis/search.api';
 import { graphQuery } from '~/modules/graph-query';
 

@@ -2,7 +2,6 @@
 
 @custom-variant dark (&:where(html.dark *));
 
-/* Text entry has focus, including BlockNote toolbars that take focus from the editor. */
 @custom-variant editing {
     :root:has(
             :is(input:not([type="checkbox"], [type="radio"], [type="file"]), textarea, [contenteditable]):focus,
@@ -339,7 +338,6 @@ html.dark {
     border-radius: 18px;
 }
 
-/* Typography scale */
 .text-display {
     font-size: 1.375rem;
     line-height: 1.3;
@@ -369,7 +367,6 @@ html.dark {
     line-height: 1.4;
 }
 
-/* Keep surfaces below utilities so hover and border overrides apply. */
 @layer components {
     .surface-base {
         background: var(--surface);
@@ -411,7 +408,6 @@ html.dark {
     border-color: var(--border-focus);
 }
 
-/* Grid layouts */
 .grid-auto-cards {
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
 }
@@ -420,7 +416,6 @@ html.dark {
     grid-template-columns: 32px 1fr 24px;
 }
 
-/* Progress bar */
 .progress-fill {
     width: var(--progress-width);
 }
@@ -463,20 +458,17 @@ html.dark {
     }
 }
 
-/* Skeleton sizing */
 .skeleton-sized {
     width: var(--skeleton-width, auto);
     height: var(--skeleton-height, 30px);
     opacity: var(--skeleton-opacity, 1);
 }
 
-/* Graph canvas */
 .graph-canvas {
     background: var(--graph-bg);
     user-select: none;
 }
 
-/* Legend dot */
 .legend-dot {
     background: var(--legend-color);
 }

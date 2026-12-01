@@ -38,7 +38,6 @@ export const useWorkspaceFields = (workspaceId: string | null) => {
         async queryFn() {
             const response = await fetchAllNotePropertyKeys(scope);
             if (response.type === 'error') throw new Error(response.errors[0].message);
-            // Same key as the Views page, so cache the whole response there and pick the keys here.
             return response.notePropertyKeys;
         },
         select: (catalog) => catalog.keys,
@@ -47,7 +46,6 @@ export const useWorkspaceFields = (workspaceId: string | null) => {
 
 export default function FieldFilterMenu({ workspaceId, filters, onChange }: FieldFilterMenuProps) {
     const { data: fields = [], isPending, isError } = useWorkspaceFields(workspaceId);
-    // The menu keeps one condition per field; choosing again replaces it.
     const setFilter = (field: NotePropertyKeySummary, operator: ViewPropertyFilterOperator, value: string | null) =>
         onChange([
             ...filters.filter((filter) => filter.key !== field.key),
@@ -81,7 +79,6 @@ export default function FieldFilterMenu({ workspaceId, filters, onChange }: Fiel
                         return (
                             <DropdownMenuSub key={field.key}>
                                 <DropdownMenuSubTrigger>{field.name}</DropdownMenuSubTrigger>
-                                {/* Portaled so the scrolling parent menu cannot clip it. */}
                                 <DropdownMenuPortal>
                                     <DropdownMenuSubContent className="z-[1100] max-h-[320px] overflow-y-auto">
                                         {choices.map((choice) => (

@@ -2,7 +2,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import type { ViteDevServer } from 'vite';
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 
 import {
     createClientRollupOptions,
@@ -26,8 +26,8 @@ const imageUploadAdapterPath = isLocalOnlyDemoBuild
 const searchAdminAdapterPath = isLocalOnlyDemoBuild
     ? './src/apis/search-admin-adapter.local.ts'
     : './src/apis/search-admin-adapter.ts';
+const nodeTestFiles = ['**/*.node.spec.{ts,tsx}'];
 
-// https://vitejs.dev/config/
 export default defineConfig({
     plugins: [
         createProductionBuildEnvironmentPlugin(),
@@ -105,9 +105,18 @@ export default defineConfig({
     test: {
         globals: true,
         pool: 'threads',
-        environment: 'jsdom',
         setupFiles: './src/test/setup.ts',
         css: true,
+        projects: [
+            {
+                extends: true,
+                test: { name: 'node', environment: 'node', include: nodeTestFiles },
+            },
+            {
+                extends: true,
+                test: { name: 'jsdom', environment: 'jsdom', exclude: [...configDefaults.exclude, ...nodeTestFiles] },
+            },
+        ],
         coverage: {
             provider: 'v8',
             reporter: ['text', 'lcov'],

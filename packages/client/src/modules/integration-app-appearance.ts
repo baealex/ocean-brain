@@ -1,4 +1,3 @@
-// Only public visual tokens cross the iframe boundary. App code stays sandboxed.
 const APP_COLOR_TOKENS = [
     '--page-bg',
     '--surface',

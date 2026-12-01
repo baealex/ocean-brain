@@ -972,8 +972,6 @@ function getNumericTildeRangeRuns(value: string) {
         const isNumericRange = isPotentialNumericTildeRangeRun(value, start, end);
 
         if (isNumericRange) {
-            // Preserve a valid legacy strike atomically when only its closing
-            // delimiter also resembles a numeric range, e.g. 1~deleted 2~3.
             if (canClose && pendingNumericBoundaryStrikeOpeners.delete(length)) {
                 continue;
             }

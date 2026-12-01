@@ -175,7 +175,7 @@ export class LocalDemoStore {
         try {
             storage.setItem(STORAGE_KEY, JSON.stringify(this.state));
         } catch {
-            // Keep the in-memory state usable when localStorage is blocked or full.
+            return;
         }
     }
 

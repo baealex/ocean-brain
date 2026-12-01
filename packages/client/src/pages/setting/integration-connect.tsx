@@ -148,7 +148,6 @@ export default function IntegrationConnect() {
                                 <div className="space-y-2">
                                     <Label htmlFor="integration-manifest-file">App manifest file</Label>
                                     <div className="flex flex-wrap items-center gap-2">
-                                        {/* The transparent native input covers the styled button and keeps clicks, focus, and drops. */}
                                         <div className="relative">
                                             <input
                                                 id="integration-manifest-file"

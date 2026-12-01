@@ -29,15 +29,12 @@ interface InputFormatPreset {
     id: string;
     label: string;
     format: InputFormat;
-    /** Model IDs this format is suggested for. Providers prefix IDs differently, so match the family name anywhere. */
     modelPattern?: RegExp;
 }
 
-// Formats recommended by each model family's model card.
 const INPUT_FORMAT_PRESETS: InputFormatPreset[] = [
     { id: 'default', label: 'Default', format: DEFAULT_INPUT_FORMAT },
     {
-        // E5-instruct models use the same query instruction format as Qwen3-Embedding.
         id: 'instruct',
         label: 'Qwen3-Embedding / E5-instruct',
         modelPattern: /qwen3[-_.]?embedding|(^|[^a-z0-9])e5[^a-z0-9].*instruct/i,
@@ -339,7 +336,6 @@ const SearchSetting = () => {
     const phaseDotClassName = status ? phaseDotClassNames[status.phase] : 'bg-fg-tertiary';
     const inputFormatPreset = findInputFormatPreset(form);
     const inputFormatLabel = inputFormatPreset?.label ?? 'Customized';
-    // Only suggest over a preset format: a customized format is the user's own choice.
     const modelInputFormatPreset = findModelInputFormatPreset(form.model);
     const suggestedInputFormatPreset =
         inputFormatPreset && modelInputFormatPreset?.id !== inputFormatPreset.id ? modelInputFormatPreset : undefined;

@@ -43,13 +43,9 @@ const getHeaderValue = (value: string | string[] | undefined) => (Array.isArray(
 const getPublicProtocol = (request: FastifyRequest): 'http' | 'https' => {
     const origin = getHeaderValue(request.headers.origin);
     if (origin && origin !== 'null') {
-        try {
-            const url = new URL(origin);
-            if (url.host === request.headers.host && (url.protocol === 'http:' || url.protocol === 'https:')) {
-                return url.protocol.slice(0, -1) as 'http' | 'https';
-            }
-        } catch {
-            // Origin validation reports malformed values before this helper is used.
+        const url = URL.parse(origin);
+        if (url && url.host === request.headers.host && (url.protocol === 'http:' || url.protocol === 'https:')) {
+            return url.protocol.slice(0, -1) as 'http' | 'https';
         }
     }
     return request.protocol === 'https' ? 'https' : 'http';
@@ -59,11 +55,8 @@ const requireAllowedOrigin = (request: FastifyRequest) => {
     const origin = request.headers.origin;
     if (!origin || origin === 'null') return;
 
-    try {
-        if (new URL(origin).host === request.headers.host) return;
-    } catch {
-        // Invalid and opaque origins are rejected below.
-    }
+    const url = URL.parse(origin);
+    if (url && url.host === request.headers.host) return;
 
     throw createAppError(403, 'APP_ORIGIN_FORBIDDEN', 'App requests must originate from Ocean Brain.');
 };
@@ -120,7 +113,6 @@ export const createAppGatewayRouter = (
                         httpOnly: true,
                         maxAge: APP_GATEWAY_ACCESS_TTL_MS / 1000,
                         path: `${APP_GATEWAY_PUBLIC_PREFIX}/${connection.id}`,
-                        // The sandbox has an opaque origin, so app subresources need an explicitly cross-site cookie.
                         sameSite: 'none',
                         secure: true,
                     })
@@ -130,8 +122,6 @@ export const createAppGatewayRouter = (
                     });
             },
         );
-        // The application-wide form parser turns form bodies into objects before reply-from can forward them.
-        // Keep proxied app payloads as streams so the target receives the original bytes for every content type.
         app.removeContentTypeParser('application/x-www-form-urlencoded');
         app.decorateRequest('appGatewayCorsAllowed', false);
         app.decorateRequest('appGatewayConnection', null);

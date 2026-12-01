@@ -130,7 +130,6 @@ export const listOpenAiCompatibleEmbeddingModels = async (
     const endpoint = buildModelsUrl(baseUrl);
     const fetchImpl = options.fetch ?? fetch;
     const timeoutMs = options.timeoutMs ?? DEFAULT_MODEL_DISCOVERY_TIMEOUT_MS;
-    // The destination is explicitly configured by the workspace operator and redirects are disabled.
     // codeql[js/request-forgery]
     const response = await fetchImpl(endpoint, {
         method: 'GET',
@@ -200,7 +199,6 @@ export const createOpenAiCompatibleEmbeddingClient = (
             return [];
         }
 
-        // The destination is explicitly configured by the workspace operator and redirects are disabled.
         // codeql[js/request-forgery]
         const response = await fetchImpl(endpoint, {
             method: 'POST',

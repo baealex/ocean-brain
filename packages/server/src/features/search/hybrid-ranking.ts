@@ -14,9 +14,6 @@ interface HybridRankingInput {
 }
 
 const DEFAULT_LEXICAL_WEIGHT = 1;
-// Give meaning matches a small edge in HYBRID mode so strong semantic candidates
-// are not buried by broad partial lexical matches. Exact lexical mode remains
-// available when literal matching should take priority.
 const DEFAULT_SEMANTIC_WEIGHT = 1.25;
 const DEFAULT_RANK_CONSTANT = 60;
 

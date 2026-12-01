@@ -8,7 +8,6 @@ export interface FetchNoteListParams {
     offset: number;
 }
 
-// The server reads field names from its own definitions, so only the condition is sent.
 const toFilterInput = (filter: NoteListFilter) => ({
     ...filter,
     propertyFilters: filter.propertyFilters.map(({ key, valueType, operator, value }) => ({

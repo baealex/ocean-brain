@@ -71,7 +71,6 @@ export const queryKeys = {
                     fields: normalizeFields(params.fields),
                 },
             ] as const,
-        // Shares the list prefix so every note change refreshes filtered lists too.
         filteredList: (params: FetchNoteListParams) => ['notes', 'list', 'filtered', params] as const,
         tagListAll: () => ['notes', 'tag-list'] as const,
         tagList: (params: FetchTagNotesParams = {}) =>

@@ -14,13 +14,9 @@ interface WorkspaceContextValue {
     workspaces: Workspace[];
     activeWorkspace?: Workspace;
     multiple: boolean;
-    /** Pages are showing every workspace instead of one. */
     isAll: boolean;
-    /** The current page lists notes, so the scope applies to it. Notes and settings always have one workspace. */
     isScopedPage: boolean;
-    /** Search params that carry the current scope to another page. */
     scopeSearch: { workspace?: string };
-    /** The workspace list has loaded, so the scope above is final. */
     ready: boolean;
     error: Error | null;
     followNoteWorkspace: (workspaceId: string) => void;
@@ -48,7 +44,6 @@ const readLastWorkspace = () => {
 
 const readLastAllScope = () => {
     try {
-        // A new session starts in the combined scope, so nothing is hidden behind a workspace the user did not pick.
         return window.sessionStorage.getItem(ALL_SCOPE_STORAGE_KEY) !== 'false';
     } catch {
         return true;
@@ -56,7 +51,6 @@ const readLastAllScope = () => {
 };
 
 export const WorkspaceProvider = ({ children }: { children: ReactNode }) => {
-    // Keep the search and route identity on the same rendered navigation snapshot.
     const { search, isSettings, isNote } = useMatches({
         select: (matches) => ({
             search: matches.at(-1)?.search ?? {},
@@ -71,7 +65,6 @@ export const WorkspaceProvider = ({ children }: { children: ReactNode }) => {
     const [noteWorkspaceId, setNoteWorkspaceId] = useState<string>();
     const explicitId =
         'workspace' in search && search.workspace !== undefined ? validateWorkspaceId(search.workspace) : undefined;
-    // The combined scope has no workspace of its own, so actions keep using the last one.
     const workspaceId = (isNote ? noteWorkspaceId : undefined) ?? explicitId ?? rememberedId;
     const isScopedPage = !isNote && !isSettings;
     const query = useQuery({
@@ -91,13 +84,12 @@ export const WorkspaceProvider = ({ children }: { children: ReactNode }) => {
         try {
             window.sessionStorage.setItem(STORAGE_KEY, workspaceId);
         } catch {
-            /* Navigation remains usable without browser storage. */
+            return;
         }
     }, [workspaceId]);
     const workspaces = query.data ?? [];
     const multiple = workspaces.length > 1;
     const isAll = multiple && isScopedPage && explicitId === undefined;
-    // Notes and settings sit inside one workspace; leaving them returns to the scope the user had before.
     const carriesAll = isScopedPage ? isAll : rememberedAll;
     useEffect(() => {
         if (!isScopedPage || query.isPending) return;
@@ -105,7 +97,7 @@ export const WorkspaceProvider = ({ children }: { children: ReactNode }) => {
         try {
             window.sessionStorage.setItem(ALL_SCOPE_STORAGE_KEY, String(isAll));
         } catch {
-            /* Navigation remains usable without browser storage. */
+            return;
         }
     }, [isAll, isScopedPage, query.isPending]);
     return (

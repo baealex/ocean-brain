@@ -7,7 +7,6 @@ import { useTheme } from '~/store/theme';
 import { type GraphData, type GraphVisualNode, getNodeSize } from './graph-data';
 import { getGraphAreaShape, getGraphViewportFit } from './graph-fit';
 import {
-    doGraphLabelBoundsOverlap,
     GRAPH_DIMMED_LABEL_OPACITY,
     type GraphLabelBounds,
     getGraphAreaLabelText,
@@ -19,7 +18,6 @@ import {
     shouldShowGraphNodeLabel,
 } from './graph-labels';
 import {
-    getGraphClusterAreaFill,
     getGraphClusterLabelColor,
     getGraphLabelFont,
     getGraphLinkColor,
@@ -354,56 +352,6 @@ export function GraphCanvas({
     const handleNodeHover = useCallback((node: CanvasNode | null) => {
         setHoveredNodeId(node ? String(node.id) : null);
     }, []);
-
-    const drawClusterRegions = useCallback(
-        (ctx: CanvasRenderingContext2D) => {
-            const selectedClusterId = selectedNodeId ? (clusterByNodeIdRef.current.get(selectedNodeId) ?? null) : null;
-            const focusedId = focusedClusterIdRef.current;
-
-            for (const cluster of graphData.clusters) {
-                const nodes = nodesByCluster.get(cluster.id) ?? [];
-                if (nodes.length === 0) {
-                    continue;
-                }
-
-                const { centerX, centerY, radiusX, radiusY } = getGraphAreaShape(nodes, cluster);
-                const transform = ctx.getTransform();
-                const areaBounds = {
-                    left: transform.a * (centerX - radiusX) + transform.e,
-                    right: transform.a * (centerX + radiusX) + transform.e,
-                    top: transform.d * (centerY - radiusY) + transform.f,
-                    bottom: transform.d * (centerY + radiusY) + transform.f,
-                };
-
-                if (
-                    !doGraphLabelBoundsOverlap(areaBounds, {
-                        left: 0,
-                        top: 0,
-                        right: ctx.canvas.width,
-                        bottom: ctx.canvas.height,
-                    })
-                ) {
-                    continue;
-                }
-
-                if (focusedId || selectedClusterId || cluster.id !== hoveredClusterId) {
-                    continue;
-                }
-
-                ctx.save();
-                ctx.beginPath();
-                ctx.ellipse(centerX, centerY, radiusX, radiusY, 0, 0, Math.PI * 2);
-                ctx.fillStyle = getGraphClusterAreaFill(theme, cluster.colorIndex, {
-                    isFocused: false,
-                    isDimmed: false,
-                });
-                ctx.fill();
-
-                ctx.restore();
-            }
-        },
-        [graphData.clusters, hoveredClusterId, nodesByCluster, selectedNodeId, theme],
-    );
 
     const nodeCanvasObject = useCallback(
         (node: CanvasNode, ctx: CanvasRenderingContext2D, globalScale: number) => {
@@ -804,7 +752,6 @@ export function GraphCanvas({
                     linkCanvasObject={linkCanvasObject}
                     linkCanvasObjectMode={() => 'replace'}
                     linkDirectionalParticles={0}
-                    onRenderFramePre={drawClusterRegions}
                     onRenderFramePost={drawNodeLabels}
                     onNodeClick={handleNodeClick}
                     onNodeHover={handleNodeHover}

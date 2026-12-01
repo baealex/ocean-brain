@@ -55,6 +55,7 @@ describe('<MobileCaptureButton />', () => {
     it.each([
         ['the notes list', HOME_ROUTE],
         ['a saved note', '/42'],
+        ['the calendar', CALENDAR_ROUTE],
     ])('opens an unsaved new note when tapped on %s', async (_screen, path) => {
         const user = userEvent.setup();
         const router = await renderAt(path);
@@ -76,12 +77,6 @@ describe('<MobileCaptureButton />', () => {
 
     it('is not offered on the unsaved new note it would open', async () => {
         await renderAt('/new');
-
-        expect(screen.queryByRole('button', { name: 'Capture a new note' })).not.toBeInTheDocument();
-    });
-
-    it('is not offered on screens other than notes', async () => {
-        await renderAt(CALENDAR_ROUTE);
 
         expect(screen.queryByRole('button', { name: 'Capture a new note' })).not.toBeInTheDocument();
     });

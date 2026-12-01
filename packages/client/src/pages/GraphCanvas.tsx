@@ -846,6 +846,7 @@ export function GraphCanvas({
                     cooldownTicks={100}
                     d3AlphaDecay={0.045}
                     d3VelocityDecay={0.32}
+                    enableNodeDrag={false}
                     enableZoomInteraction={(event) => event.ctrlKey || event.metaKey}
                     enablePanInteraction={true}
                     minZoom={MIN_ZOOM}

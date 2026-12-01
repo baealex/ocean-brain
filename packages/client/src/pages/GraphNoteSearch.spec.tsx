@@ -24,6 +24,27 @@ const node = (id: string, title: string): GraphVisualNode => ({
 const nodes = [node('1', 'API response'), node('2', 'api design'), node('3', '주간 팀 미팅'), node('4', '결제 모듈')];
 
 describe('<GraphNoteSearch />', () => {
+    it.each(['', '   '])('finds a blank title %j by its displayed Untitled name', async (title) => {
+        const user = userEvent.setup();
+        const onSelectNode = vi.fn();
+        render(
+            <GraphNoteSearch
+                clusters={[]}
+                onFocusCluster={vi.fn()}
+                nodes={[node('blank', title), ...nodes]}
+                onSelectNode={onSelectNode}
+            />,
+        );
+
+        await user.type(screen.getByRole('combobox', { name: 'Find a note' }), 'uNtItLeD');
+
+        expect(screen.getAllByRole('option')).toHaveLength(1);
+        expect(screen.getByRole('option', { name: 'Untitled · Work area' })).toBeInTheDocument();
+        await user.keyboard('{Enter}');
+        expect(onSelectNode).toHaveBeenCalledExactlyOnceWith('blank');
+        expect(screen.getByRole('combobox')).toHaveValue('Untitled');
+    });
+
     it('filters titles case-insensitively and supports Korean text', async () => {
         const user = userEvent.setup();
         render(<GraphNoteSearch clusters={[]} onFocusCluster={vi.fn()} nodes={nodes} onSelectNode={vi.fn()} />);

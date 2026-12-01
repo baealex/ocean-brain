@@ -9,7 +9,6 @@ import { getGraphAreaName } from './graph-labels';
 
 interface GraphCanvasControlsProps {
     onClearSelection: () => void;
-    onOpenNode: (nodeId: string) => void;
     onSelectNode: (nodeId: string) => void;
     selectedConnectedNodes: GraphVisualNode[];
     selectedNode: GraphVisualNode;
@@ -17,7 +16,6 @@ interface GraphCanvasControlsProps {
 
 export function GraphCanvasControls({
     onClearSelection,
-    onOpenNode,
     onSelectNode,
     selectedConnectedNodes,
     selectedNode,
@@ -68,14 +66,10 @@ export function GraphCanvasControls({
                     {selectedConnectedNodes.length} {selectedConnectedNodes.length === 1 ? 'connection' : 'connections'}
                 </span>
             </Text>
-            <Button
-                type="button"
-                variant="raised"
-                size="sm"
-                className="mt-3"
-                onClick={() => onOpenNode(selectedNode.id)}
-            >
-                Open note
+            <Button asChild variant="raised" size="sm" className="mt-3">
+                <Link to={NOTE_ROUTE} params={{ id: selectedNode.id }}>
+                    Open note
+                </Link>
             </Button>
             {selectedConnectedNodes.length > 0 && (
                 <GraphConnectedNodeList

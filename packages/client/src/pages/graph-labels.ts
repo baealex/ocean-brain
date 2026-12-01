@@ -38,7 +38,6 @@ export interface GraphAreaLabel {
     area: GraphLabelBounds;
     anchor?: GraphLabelBounds;
     noteCount: number;
-    isSelected: boolean;
 }
 
 interface GraphAreaLabelLayoutOptions {
@@ -54,10 +53,7 @@ export function layoutGraphAreaLabels({ labels, width, height, obstacles, nodes 
     const margin = 8;
     const gap = 6;
     const ordered = [...labels].sort(
-        (first, second) =>
-            Number(second.isSelected) - Number(first.isSelected) ||
-            second.noteCount - first.noteCount ||
-            first.id.localeCompare(second.id),
+        (first, second) => second.noteCount - first.noteCount || first.id.localeCompare(second.id),
     );
 
     if (width <= margin * 2 || height <= margin * 2) return placed;
@@ -97,17 +93,6 @@ export function layoutGraphAreaLabels({ labels, width, height, obstacles, nodes 
             )
                 continue;
             candidates.push({ x: obstacle.right + gap, y: above }, { x: obstacle.left - gap - labelWidth, y: above });
-        }
-
-        if (label.isSelected) {
-            candidates.push({ x: center - labelWidth / 2, y: label.area.bottom + gap });
-            for (let y = margin; y + label.height <= height - margin; y += label.height + gap) {
-                candidates.push(
-                    { x: center - labelWidth / 2, y },
-                    { x: margin, y },
-                    { x: width - margin - labelWidth, y },
-                );
-            }
         }
 
         for (const candidate of candidates) {

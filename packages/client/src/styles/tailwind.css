@@ -700,6 +700,11 @@ html.dark {
         opacity: 1;
         pointer-events: auto;
     }
+
+    .graph-note-panel-anchored[data-offscreen="true"] {
+        visibility: hidden;
+    }
+
     .graph-note-panel-anchored > section {
         border: 1px solid var(--border-subtle);
     }

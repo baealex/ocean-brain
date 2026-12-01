@@ -202,6 +202,7 @@ function GraphContent() {
                         focusedClusterId={activeClusterId}
                         graphData={graphData}
                         notePanelRef={notePanelRef}
+                        searchInputRef={searchRef}
                         focusRequest={focusRequest}
                         onClearFocus={handleClearMapFocus}
                         onFocusCluster={handleFocusCluster}
@@ -224,7 +225,6 @@ function GraphContent() {
                                 clearSelection();
                                 searchRef.current?.focus({ preventScroll: true });
                             }}
-                            onOpenNode={openNode}
                             onSelectNode={handleSelectNodeFromControl}
                             selectedConnectedNodes={selectedConnectedNodes}
                             selectedNode={selectedNode}

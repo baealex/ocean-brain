@@ -197,7 +197,7 @@ for (const scenario of [
         const selected = page.getByRole('region', { name: hubTitle, exact: true });
         await expect(selected.getByRole('heading', { name: hubTitle, exact: true })).toBeFocused();
         await expect(selected.getByRole('link', { name: hubTitle, exact: true })).toHaveAttribute('href', `/${hubId}`);
-        await expect(selected.getByRole('button', { name: 'Open note', exact: true })).toBeVisible();
+        await expect(selected.getByRole('link', { name: 'Open note', exact: true })).toHaveAttribute('href', `/${hubId}`);
         await expect(selected.getByText(`${hubTitle} area · 12 connections`, { exact: true })).toBeVisible();
         await expect(allAreas).toBeVisible();
         const selectedBounds = await selected.boundingBox();
@@ -236,9 +236,10 @@ for (const scenario of [
         await expect(connectedCard.getByRole('button', { name: '1 connection', exact: true })).toHaveAttribute('aria-expanded', 'false');
         if (scenario.width >= 1000) {
             await expectAnchoredCard(canvas, connectedCard);
-            const pan = async (start: number, end: number) => {
+            const pan = async (start: number, end: number, focusCard = false) => {
                 await page.mouse.move(mapBounds!.x + mapBounds!.width * start, mapBounds!.y + mapBounds!.height * 0.8);
                 await page.mouse.down();
+                if (focusCard) await connectedCard.getByRole('link', { name: 'Open note', exact: true }).focus();
                 await page.mouse.move(mapBounds!.x + mapBounds!.width * end, mapBounds!.y + mapBounds!.height * 0.8, { steps: 12 });
                 await page.mouse.up();
             };
@@ -246,14 +247,20 @@ for (const scenario of [
             await expectAnchoredCard(canvas, connectedCard);
             const shifted = await connectedCard.boundingBox();
             expect(shifted!.x + shifted!.width).toBeLessThan(mapBounds.x + (await selectedNodePosition(canvas)).x);
-            await pan(0.9, 0.05);
-            const panel = connectedCard.locator('..');
+            await pan(0.9, 0.05, true);
+            const panel = page.locator('.graph-note-panel-anchored');
             await expect(panel).toHaveCSS('opacity', '0');
             await expect(panel).toHaveCSS('pointer-events', 'none');
-            await expect(connectedCard).toHaveCount(1);
-            await expect(connectedCard.getByRole('button', { name: 'Open note', exact: true })).toHaveCount(1);
+            await expect(panel).toHaveCSS('visibility', 'hidden');
+            await expect(panel).toHaveAttribute('inert', '');
+            await expect(panel).toHaveAttribute('aria-hidden', 'true');
+            await expect(connectedCard).toHaveCount(0);
+            await expect(search).toBeFocused();
             await pan(0.05, 0.9);
             await expectAnchoredCard(canvas, connectedCard);
+            await expect(panel).not.toHaveAttribute('inert');
+            await expect(panel).not.toHaveAttribute('aria-hidden');
+            await expect(connectedCard.getByRole('link', { name: 'Open note', exact: true })).toBeVisible();
         }
         await connectedCard.getByRole('button', { name: 'Deselect node', exact: true }).click();
         await expect(search).toBeFocused();

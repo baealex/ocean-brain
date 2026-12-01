@@ -1,4 +1,13 @@
-import { type PointerEvent, type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+    type PointerEvent,
+    type RefObject,
+    useCallback,
+    useEffect,
+    useLayoutEffect,
+    useMemo,
+    useRef,
+    useState,
+} from 'react';
 import ForceGraph2D, { type ForceGraphMethods, type LinkObject, type NodeObject } from 'react-force-graph-2d';
 
 import * as Icon from '~/components/icon';
@@ -49,6 +58,7 @@ interface GraphCanvasProps {
     focusedClusterId: string | null;
     graphData: GraphData;
     notePanelRef: RefObject<HTMLDivElement | null>;
+    searchInputRef: RefObject<HTMLInputElement | null>;
     focusRequest: number;
     onClearFocus: () => void;
     onFocusCluster: (clusterId: string) => void;
@@ -93,6 +103,7 @@ export function GraphCanvas({
     focusedClusterId,
     graphData,
     notePanelRef,
+    searchInputRef,
     focusRequest,
     onClearFocus,
     onFocusCluster,
@@ -357,7 +368,14 @@ export function GraphCanvas({
             const panel = notePanelRef.current;
             const node = selectedNodeIdRef.current ? nodeById.get(selectedNodeIdRef.current) : undefined;
             const graph = graphRef.current;
-            if (!panel || !node || !graph || window.innerWidth < 1000) return null;
+            if (!panel) return null;
+            if (!node || window.innerWidth < 1000) {
+                delete panel.dataset.offscreen;
+                panel.removeAttribute('inert');
+                panel.removeAttribute('aria-hidden');
+                return null;
+            }
+            if (!graph || dimensions.width <= 0) return null;
             const point = graph.graph2ScreenCoords(node.x, node.y);
             const rect = panel.getBoundingClientRect();
             const placement = getGraphCardPlacement({
@@ -373,7 +391,13 @@ export function GraphCanvas({
             });
             panel.style.setProperty('--graph-note-x', `${placement.x}px`);
             panel.style.setProperty('--graph-note-y', `${placement.y}px`);
+            if (!placement.visible && panel.contains(document.activeElement)) {
+                searchInputRef.current?.focus({ preventScroll: true });
+            }
             panel.dataset.offscreen = String(!placement.visible);
+            panel.toggleAttribute('inert', !placement.visible);
+            if (placement.visible) panel.removeAttribute('aria-hidden');
+            else panel.setAttribute('aria-hidden', 'true');
             return placement.visible
                 ? {
                       left: placement.x,
@@ -383,8 +407,12 @@ export function GraphCanvas({
                   }
                 : null;
         },
-        [dimensions, nodeById, notePanelRef],
+        [dimensions, nodeById, notePanelRef, searchInputRef],
     );
+
+    useLayoutEffect(() => {
+        positionNotePanel(graphRef.current?.zoom() ?? 1);
+    }, [positionNotePanel, selectedNodeId]);
 
     const nodeCanvasObject = useCallback(
         (node: CanvasNode, ctx: CanvasRenderingContext2D, globalScale: number) => {
@@ -439,8 +467,6 @@ export function GraphCanvas({
             if (dimensions.width <= 0) return;
             const palette = graphThemeRef.current;
             const selectedId = selectedNodeIdRef.current;
-            const selectedClusterId = selectedId ? clusterByNodeIdRef.current.get(selectedId) : null;
-            const activeClusterId = selectedClusterId ?? focusedClusterIdRef.current;
             const transform = ctx.getTransform();
             const pixelRatio = ctx.canvas.width / dimensions.width;
             const toScreen = (x: number, y: number) => ({
@@ -485,7 +511,7 @@ export function GraphCanvas({
                 nodes: nodeBounds,
                 labels: graphData.clusters.flatMap((cluster) => {
                     const nodes = nodesByCluster.get(cluster.id) ?? [];
-                    if (nodes.length === 0 || activeClusterId) return [];
+                    if (nodes.length === 0 || selectedId || focusedClusterIdRef.current) return [];
                     const points = nodes.map((node) => {
                         const point = toScreen(node.x ?? 0, node.y ?? 0);
                         const radius = getDrawnNodeRadius(node.connections, globalScale) * globalScale;
@@ -506,7 +532,6 @@ export function GraphCanvas({
                     };
                     const hub = nodeById.get(cluster.hubNodeId);
                     const sharesHubLabel = hub && isGraphAreaHubLabel(hub, cluster);
-                    if (sharesHubLabel && hub.id === selectedId) return [];
                     const hubPoint = hub ? toScreen(hub.x, hub.y) : null;
                     const hubRadius = hub ? getDrawnNodeRadius(hub.connections, globalScale) * globalScale : 0;
                     const text = sharesHubLabel
@@ -533,7 +558,6 @@ export function GraphCanvas({
                                       }
                                     : undefined,
                             noteCount: cluster.nodeIds.length,
-                            isSelected: activeClusterId === cluster.id,
                         },
                     ];
                 }),

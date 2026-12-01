@@ -41,7 +41,6 @@ describe('screen-space area label layout', () => {
         height: 14,
         area: { left: 100, top: 150, right: 240, bottom: 280 },
         noteCount: 30,
-        isSelected: false,
         ...overrides,
     });
     const viewport = { width: 358, height: 506, obstacles: [], nodes: [] };
@@ -69,17 +68,6 @@ describe('screen-space area label layout', () => {
         expect(crowded[0].bounds.bottom).toBe(hub.area.top - 6);
     });
 
-    it('gives a selected smaller area priority and leaves a gap above its nodes', () => {
-        const selected = label({ id: 'selected', isSelected: true, noteCount: 2 });
-        const placed = layoutGraphAreaLabels({
-            ...viewport,
-            labels: [label(), selected],
-            nodes: [{ left: 160, top: 150, right: 180, bottom: 170 }],
-        });
-        expect(placed.map((item) => item.id)).toEqual(['selected']);
-        expect(placed[0].bounds.bottom).toBe(selected.area.top - 6);
-    });
-
     it('moves the full label past a floating panel instead of letting its start be covered', () => {
         const panel = { left: 16, top: 16, right: 296, bottom: 370 };
         const placed = layoutGraphAreaLabels({
@@ -103,30 +91,19 @@ describe('screen-space area label layout', () => {
         ).toEqual([]);
     });
 
-    it('keeps the selected label visible below its area when an expanded panel covers the top', () => {
-        const panel = { left: 16, top: 16, right: 296, bottom: 370 };
-        const selected = label({ isSelected: true, area: { left: 100, top: 150, right: 240, bottom: 390 } });
-        const placed = layoutGraphAreaLabels({ ...viewport, labels: [selected], obstacles: [panel] });
-        expect(placed).toHaveLength(1);
-        expect(placed[0].bounds.top).toBe(selected.area.bottom + 6);
-        expect(doGraphLabelBoundsOverlap(placed[0].bounds, panel)).toBe(false);
-    });
-
     it('hides labels that would touch another area’s nodes or the zoom controls', () => {
         const occupied = { left: 100, top: 125, right: 240, bottom: 145 };
         expect(layoutGraphAreaLabels({ ...viewport, labels: [label()], nodes: [occupied] })).toEqual([]);
         expect(layoutGraphAreaLabels({ ...viewport, labels: [label()], obstacles: [occupied] })).toEqual([]);
     });
 
-    it('docks an offscreen selected label inside the viewport without overlapping nodes', () => {
-        const placed = layoutGraphAreaLabels({
-            ...viewport,
-            labels: [label({ isSelected: true, area: { left: -100, top: -60, right: 40, bottom: 300 } })],
-            nodes: [{ left: 0, top: 300, right: 160, bottom: 350 }],
-        });
-        expect(placed).toHaveLength(1);
-        expect(placed[0].bounds.left).toBeGreaterThanOrEqual(8);
-        expect(placed[0].bounds.top).toBeGreaterThanOrEqual(8);
+    it('hides an area label whose area is above the viewport', () => {
+        expect(
+            layoutGraphAreaLabels({
+                ...viewport,
+                labels: [label({ area: { left: -100, top: -60, right: 40, bottom: 300 } })],
+            }),
+        ).toEqual([]);
     });
 });
 

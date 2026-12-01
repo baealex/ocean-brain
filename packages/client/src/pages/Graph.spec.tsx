@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { createTestQueryClient } from '~/test/test-utils';
@@ -467,14 +467,13 @@ describe('<Graph />', () => {
         expect(screen.getByRole('heading', { name: 'Product direction' })).toHaveFocus();
     });
 
-    it('opens a selected note from its explicit action or a second canvas click', async () => {
+    it('offers a native open-note link and opens the note on a second canvas click', async () => {
         routeState.search = { selected: '2' };
-        const user = userEvent.setup();
         renderGraph();
         const panel = await screen.findByRole('region', { name: 'Graph ideas' });
-        await user.click(within(panel).getByRole('button', { name: 'Open note' }));
-        expect(routeState.navigate).toHaveBeenLastCalledWith({ to: '/$id', params: { id: '2' } });
-        routeState.navigate.mockClear();
+        const link = within(panel).getByRole('link', { name: 'Open note' });
+        expect(link).toHaveAttribute('href', '/2');
+        expect(routeState.navigate).not.toHaveBeenCalled();
         act(() => forceGraphState.props?.onNodeClick?.({ id: '2' }));
         expect(routeState.navigate).toHaveBeenLastCalledWith({ to: '/$id', params: { id: '2' } });
     });
@@ -532,27 +531,78 @@ describe('<Graph />', () => {
         expect(forceGraphState.props).toBe(props);
     });
 
-    it('hides an offscreen card without removing its semantics or keyboard focus and shows it again', async () => {
+    it('makes an offscreen card inert, moves focus to search, and restores its controls on return', async () => {
         mockGraphGeometry();
         routeState.search = { selected: '2' };
         renderGraph();
         const region = await screen.findByRole('region', { name: 'Graph ideas' });
         const card = region.parentElement!;
-        const heading = within(region).getByRole('heading', { name: 'Graph ideas' });
+        const link = within(region).getByRole('link', { name: 'Open note' });
+        const search = screen.getByRole('combobox', { name: 'Find a note' });
         await waitFor(() => expect(forceGraphState.props?.width).toBe(900));
-        heading.focus();
+        act(() => link.focus());
         forceGraphState.graph2ScreenCoords.mockReturnValue({ x: -20, y: 300 });
         act(() => forceGraphState.props?.onRenderFramePost?.(graphLabelContext(), 1));
         expect(card).toHaveAttribute('data-offscreen', 'true');
-        expect(card).not.toHaveAttribute('hidden');
-        expect(card).not.toHaveAttribute('aria-hidden');
-        expect(heading).toHaveFocus();
-        expect(screen.getByRole('region', { name: 'Graph ideas' })).toBe(region);
+        expect(card).toHaveAttribute('inert');
+        expect(card).toHaveAttribute('aria-hidden', 'true');
+        expect(search).toHaveFocus();
+        expect(screen.queryByRole('region', { name: 'Graph ideas' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('link', { name: 'Open note' })).not.toBeInTheDocument();
 
         forceGraphState.graph2ScreenCoords.mockReturnValue({ x: 300, y: 300 });
         act(() => forceGraphState.props?.onRenderFramePost?.(graphLabelContext(), 1));
         expect(card).toHaveAttribute('data-offscreen', 'false');
-        expect(heading).toHaveFocus();
+        expect(card).not.toHaveAttribute('inert');
+        expect(card).not.toHaveAttribute('aria-hidden');
+        expect(screen.getByRole('region', { name: 'Graph ideas' })).toBe(region);
+        expect(screen.getByRole('link', { name: 'Open note' })).toBe(link);
+        expect(search).toHaveFocus();
+        act(() => link.focus());
+        expect(link).toHaveFocus();
+    });
+
+    it('keeps focus outside the card when its node moves offscreen', async () => {
+        const user = userEvent.setup();
+        mockGraphGeometry();
+        routeState.search = { selected: '2' };
+        renderGraph();
+        const card = (await screen.findByRole('region', { name: 'Graph ideas' })).parentElement!;
+        const zoom = screen.getByRole('button', { name: 'Zoom in' });
+        await user.click(zoom);
+
+        forceGraphState.graph2ScreenCoords.mockReturnValue({ x: -20, y: 300 });
+        act(() => forceGraphState.props?.onRenderFramePost?.(graphLabelContext(), 1));
+
+        expect(card).toHaveAttribute('inert');
+        expect(zoom).toHaveFocus();
+    });
+
+    it.each(['mobile', 'unlinked note'])('restores an offscreen card when switching to %s', async (destination) => {
+        mockGraphGeometry();
+        const viewportWidth = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(1440);
+        routeState.search = { selected: '2' };
+        renderGraph();
+        const card = (await screen.findByRole('region', { name: 'Graph ideas' })).parentElement!;
+        await waitFor(() => expect(forceGraphState.props?.width).toBe(900));
+        forceGraphState.graph2ScreenCoords.mockReturnValue({ x: -20, y: 300 });
+        act(() => forceGraphState.props?.onRenderFramePost?.(graphLabelContext(), 1));
+        expect(card).toHaveAttribute('inert');
+
+        if (destination === 'mobile') {
+            viewportWidth.mockReturnValue(390);
+            fireEvent.resize(window);
+        } else {
+            act(() => routeState.navigate({ search: () => ({ selected: '6' }) }));
+        }
+
+        expect(card).not.toHaveAttribute('inert');
+        expect(card).not.toHaveAttribute('aria-hidden');
+        expect(card).not.toHaveAttribute('data-offscreen');
+        expect(screen.getByRole('link', { name: 'Open note' })).toHaveAttribute(
+            'href',
+            destination === 'mobile' ? '/2' : '/6',
+        );
     });
 
     it('leaves the mobile card in document flow without an imperative position', async () => {
@@ -696,6 +746,36 @@ describe('<Graph />', () => {
         expect(screen.getByRole('status')).toHaveTextContent('Reading queue area highlighted');
         expect(screen.getByRole('button', { name: 'All areas' })).toBeInTheDocument();
         expect(forceGraphState.screen2GraphCoords).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        { query: 'Graph ideas', group: 'Notes', status: 'Graph ideas selected' },
+        { query: 'Unlinked scratch', group: 'Notes', status: 'Unlinked scratch selected' },
+        { query: 'Area 1', group: 'Areas', status: 'Area 1 area highlighted' },
+    ])('suppresses area labels after choosing $query from $group', async ({ query, group, status }) => {
+        const user = userEvent.setup();
+        mockGraphGeometry();
+        renderGraph();
+        const search = await screen.findByRole('combobox', { name: 'Find a note' });
+        await waitFor(() => expect(forceGraphState.props?.width).toBe(900));
+        const clusters = forceGraphState.props!.graphData!.clusters;
+        for (const [index, cluster] of clusters.entries()) cluster.label = `Area ${index + 1}`;
+        const context = graphLabelContext();
+        act(() => forceGraphState.props?.onRenderFramePost?.(context, 1));
+        expect(context.fillText).toHaveBeenCalledWith(
+            'Area 1',
+            expect.any(Number),
+            expect.any(Number),
+            expect.any(Number),
+        );
+
+        await user.type(search, query);
+        await user.click(within(screen.getByRole('group', { name: group })).getByRole('option'));
+        expect(screen.getByRole('status')).toHaveTextContent(status);
+        vi.mocked(context.fillText).mockClear();
+        act(() => forceGraphState.props?.onRenderFramePost?.(context, 1));
+
+        expect(vi.mocked(context.fillText).mock.calls.some(([text]) => text.startsWith('Area '))).toBe(false);
     });
 
     it.each([

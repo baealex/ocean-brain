@@ -3,7 +3,7 @@ import { type RefObject, useEffect, useId, useMemo, useRef, useState } from 'rea
 
 import * as Icon from '~/components/icon';
 import { Input, Text } from '~/components/ui';
-import { filterGraphNodes, type GraphCluster, type GraphVisualNode } from './graph-data';
+import type { GraphCluster, GraphVisualNode } from './graph-data';
 import { getGraphAreaName } from './graph-labels';
 
 interface GraphNoteSearchProps {
@@ -43,13 +43,17 @@ export function GraphNoteSearch({ inputRef, clusters, nodes, onFocusCluster, onS
                 description: `${cluster.nodeIds.length} ${cluster.nodeIds.length === 1 ? 'note' : 'notes'}`,
                 group: 'Areas',
             }));
-        const notes: SearchMatch[] = filterGraphNodes(nodes, query).map((node) => ({
-            id: node.id,
-            key: `note-${node.id}`,
-            title: node.title || 'Untitled',
-            description: getGraphAreaName({ label: node.clusterLabel, isIsolated: node.isIsolated }),
-            group: 'Notes',
-        }));
+        const notes: SearchMatch[] = nodes
+            .map(
+                (node): SearchMatch => ({
+                    id: node.id,
+                    key: `note-${node.id}`,
+                    title: node.title.trim() || 'Untitled',
+                    description: getGraphAreaName({ label: node.clusterLabel, isIsolated: node.isIsolated }),
+                    group: 'Notes',
+                }),
+            )
+            .filter((note) => note.title.toLowerCase().includes(normalizedQuery));
         return [...areas, ...notes].slice(0, 8);
     }, [clusters, nodes, query]);
     const activeOption = isOpen ? matches[activeIndex] : undefined;

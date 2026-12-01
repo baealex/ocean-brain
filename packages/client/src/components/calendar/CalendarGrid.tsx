@@ -1,10 +1,9 @@
 import type { ReactNode } from 'react';
 import { Text } from '~/components/ui';
 
-const DAYS_OF_WEEK = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+const DAYS_OF_WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 interface CalendarGridProps {
-    variant?: 'default' | 'quiet';
     children: ReactNode;
     isLoading: boolean;
     className?: string;
@@ -13,43 +12,28 @@ interface CalendarGridProps {
 
 export const CalendarGrid = ({
     children,
-    variant = 'default',
     isLoading,
     className = '',
     ariaLabel = 'Month overview',
 }: CalendarGridProps) => (
     <section aria-label={ariaLabel} aria-busy={isLoading} className={`min-w-0 ${className}`}>
-        <div className="overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="overflow-x-auto overscroll-x-contain p-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <div className="min-w-[17.5rem]">
-                <div className="grid grid-cols-7 gap-px">
-                    {DAYS_OF_WEEK.map((day, index) => (
+                <div className="grid grid-cols-7 lg:gap-x-1">
+                    {DAYS_OF_WEEK.map((day) => (
                         <Text
                             key={day}
                             as="div"
                             variant="label"
-                            weight="semibold"
-                            tracking="wider"
-                            transform="uppercase"
-                            tone={variant === 'quiet' ? 'tertiary' : index === 0 ? 'weekend' : 'secondary'}
-                            className="py-3 text-center"
+                            tone="tertiary"
+                            className="px-2 py-3 text-center min-[641px]:px-3 min-[641px]:text-left"
                         >
-                            <span aria-hidden="true" className="sm:hidden">
-                                {day.slice(0, 1)}
-                            </span>
-                            <span className="hidden sm:inline">{day}</span>
+                            {day}
                         </Text>
                     ))}
                 </div>
 
-                <div
-                    className={
-                        variant === 'quiet'
-                            ? 'grid grid-cols-7 gap-px overflow-hidden border-t border-border-subtle bg-border-subtle'
-                            : 'grid grid-cols-7 gap-1 sm:gap-1.5'
-                    }
-                >
-                    {children}
-                </div>
+                <div className="grid grid-cols-7 min-[641px]:gap-y-2 lg:gap-x-1">{children}</div>
             </div>
         </div>
     </section>

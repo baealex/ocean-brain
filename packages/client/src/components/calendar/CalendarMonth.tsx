@@ -21,14 +21,17 @@ export const CalendarMonth = ({ days, type, isLoading, selectedDayKey, onSelecte
         if (window.matchMedia?.('(min-width: 1280px)').matches) return;
         requestAnimationFrame(() => {
             const heading = detailRef.current?.querySelector<HTMLElement>('[data-day-heading]');
-            heading?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
-            heading?.focus({ preventScroll: true });
+            if (!heading) return;
+            const { top, bottom } = heading.getBoundingClientRect();
+            if (top >= 0 && bottom <= window.innerHeight) return;
+            heading.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+            heading.focus({ preventScroll: true });
         });
     };
 
     return (
-        <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_18rem] 2xl:grid-cols-[minmax(0,1fr)_22rem]">
-            <CalendarGrid variant="quiet" isLoading={isLoading} className="surface-base overflow-hidden">
+        <div className="grid min-w-0 items-start gap-2 min-[641px]:gap-4 xl:grid-cols-[minmax(0,1fr)_18rem] 2xl:grid-cols-[minmax(0,1fr)_22rem]">
+            <CalendarGrid isLoading={isLoading} className="surface-base p-1 min-[641px]:p-1.5">
                 {days.map((day) => (
                     <CalendarDay
                         key={day.key}

@@ -24,7 +24,7 @@ describe('<CalendarEntryCard />', () => {
                     toneClassName="bg-muted"
                     header={<span>Header slot</span>}
                     title="Card title"
-                    meta="09:30"
+                    time="09:30"
                 />
             ),
         });
@@ -39,7 +39,10 @@ describe('<CalendarEntryCard />', () => {
             await router.load();
         });
 
-        expect(screen.getByRole('link', { name: /header slot card title 09:30/i })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: /09:30 header slot card title/i })).toHaveAttribute(
+            'href',
+            '/test-note',
+        );
         expect(screen.getByText('Header slot')).toBeInTheDocument();
         expect(screen.getByText('Card title')).toBeInTheDocument();
         expect(screen.getByText('09:30')).toBeInTheDocument();

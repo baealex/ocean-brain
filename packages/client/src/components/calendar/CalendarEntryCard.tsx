@@ -9,8 +9,10 @@ interface CalendarEntryCardProps {
     toneClassName?: string;
     header?: React.ReactNode;
     title: React.ReactNode;
+    time?: string;
     meta?: React.ReactNode;
     titleClassName?: string;
+    isCompleted?: boolean;
 }
 
 export const CalendarEntryCard = ({
@@ -18,31 +20,37 @@ export const CalendarEntryCard = ({
     toneClassName = '',
     header,
     title,
+    time,
     meta,
     titleClassName = '',
+    isCompleted = false,
 }: CalendarEntryCardProps) => {
     return (
-        <Link to={NOTE_ROUTE} params={params} className="focus-ring-soft group block outline-none">
+        <Link to={NOTE_ROUTE} params={params} className="focus-ring-soft group block rounded-md outline-none">
             <div
                 className={classNames(
-                    'flex min-h-14 items-start gap-2 px-1 py-3 transition-colors group-hover:bg-hover-subtle',
+                    'grid min-h-12 items-start gap-x-3 rounded-md px-1 py-3 transition-colors group-hover:bg-hover-subtle',
+                    time ? 'grid-cols-[3rem_minmax(0,1fr)]' : 'grid-cols-1',
                     toneClassName,
                 )}
             >
-                {header ? (
-                    <span className="mt-[2px] flex h-4 w-4 shrink-0 items-center justify-center text-fg-tertiary">
-                        {header}
-                    </span>
-                ) : (
-                    <span aria-hidden="true" className="mt-[6px] h-1.5 w-1.5 shrink-0 rounded-full bg-fg-placeholder" />
-                )}
-
-                <div className="min-w-0 flex-1">
-                    <Text as="div" variant="body" weight="bold" className={classNames('line-clamp-1', titleClassName)}>
-                        {title}
-                    </Text>
+                {time ? <span className="text-[13px] leading-5 text-fg-tertiary tabular-nums">{time}</span> : null}
+                <div className="min-w-0">
+                    <div className="flex min-w-0 items-start gap-2">
+                        <span className="flex h-5 shrink-0 items-center">
+                            {header ?? <span aria-hidden="true" className="size-1.5 rounded-full bg-accent-primary" />}
+                        </span>
+                        <Text
+                            as="div"
+                            variant="meta"
+                            tone={isCompleted ? 'tertiary' : 'default'}
+                            className={classNames('line-clamp-2 min-w-0', titleClassName)}
+                        >
+                            {title}
+                        </Text>
+                    </div>
                     {meta ? (
-                        <Text as="div" variant="label" tone="tertiary" className="mt-0.5">
+                        <Text as="div" variant="label" tone="tertiary" className="mt-1 pl-3.5">
                             {meta}
                         </Text>
                     ) : null}

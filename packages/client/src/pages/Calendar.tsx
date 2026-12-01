@@ -140,7 +140,7 @@ export default function Calendar() {
             {isError ? (
                 <Callout>Failed to load calendar data. Please try again later.</Callout>
             ) : (
-                <div className="space-y-5">
+                <div className="space-y-3 min-[641px]:space-y-5">
                     <div>
                         <CalendarHeader
                             month={month}

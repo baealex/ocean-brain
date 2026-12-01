@@ -16,13 +16,13 @@ import {
     getCalendarMonthRange,
     toCalendarTimestamp,
 } from '~/components/calendar/calendar-data';
-import * as Icon from '~/components/icon';
+import { getCalendarCellClassName, getCalendarDayNumberClassName } from '~/components/calendar/calendar-styles';
 import { Button, Modal, Text } from '~/components/ui';
 import type { View } from '~/models/view.model';
 import { queryKeys } from '~/modules/query-key-factory';
 import type { ViewNavigationState, ViewRouteStateUpdater } from '~/modules/view-route-state';
 
-const MAX_PREVIEW_NOTES = 2;
+const MAX_PREVIEW_NOTES = 3;
 
 interface ViewCalendarDay extends CalendarGridDay {
     notes: ViewCalendarNote[];
@@ -170,7 +170,6 @@ export default function ViewCalendarRenderer({
                     </Text>
                 </div>
                 <CalendarMonthNavigation
-                    variant="raised"
                     onToday={() => setVisibleMonth(today.year(), today.month() + 1)}
                     onPrevMonth={() => moveMonth(-1)}
                     onNextMonth={() => moveMonth(1)}
@@ -193,7 +192,7 @@ export default function ViewCalendarRenderer({
                 </div>
             ) : (
                 <div className="min-w-0 pb-4">
-                    <CalendarGrid variant="quiet" isLoading={isPending} ariaLabel={`${monthLabel} note calendar`}>
+                    <CalendarGrid isLoading={isPending} ariaLabel={`${monthLabel} note calendar`}>
                         {days.map((day) => {
                             const isSelected = day.key === selectedDayKey;
                             const previewItems = day.notes.slice(0, MAX_PREVIEW_NOTES).map((note) => ({
@@ -204,24 +203,20 @@ export default function ViewCalendarRenderer({
 
                             return (
                                 <CalendarDayView
-                                    variant="quiet"
                                     key={day.key}
                                     day={day.day}
                                     dateLabel={dayjs(new Date(day.year, day.month - 1, day.day)).format(
                                         'dddd, MMMM D, YYYY',
                                     )}
-                                    cellClassName={
-                                        !day.isCurrentMonth
-                                            ? 'bg-subtle text-fg-tertiary'
-                                            : isSelected
-                                              ? 'bg-accent-soft-primary'
-                                              : 'bg-surface hover:bg-subtle'
-                                    }
-                                    dayNumberClassName={
-                                        day.isToday
-                                            ? 'bg-accent-soft-primary font-bold text-accent-primary'
-                                            : 'text-fg-tertiary'
-                                    }
+                                    cellClassName={getCalendarCellClassName({
+                                        isCurrentMonth: day.isCurrentMonth,
+                                        isSelected,
+                                    })}
+                                    dayNumberClassName={getCalendarDayNumberClassName({
+                                        isCurrentMonth: day.isCurrentMonth,
+                                        isToday: day.isToday,
+                                        isSelected,
+                                    })}
                                     isCurrentMonth={day.isCurrentMonth}
                                     isToday={day.isToday}
                                     isSelected={isSelected}
@@ -266,9 +261,8 @@ export default function ViewCalendarRenderer({
                             <CalendarEntryCard
                                 key={note.id}
                                 params={{ id: note.id }}
-                                header={<Icon.FileNote size={12} />}
                                 title={note.title || 'Untitled'}
-                                meta={
+                                time={
                                     isDateProperty
                                         ? undefined
                                         : dayjs(toCalendarTimestamp(note.calendarDate)).format('HH:mm')

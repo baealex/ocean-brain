@@ -1,12 +1,11 @@
 import dayjs from 'dayjs';
-import { isReminderOverdue } from '~/components/reminder/reminder-time';
 import type { Note } from '~/models/note.model';
 import type { Reminder } from '~/models/reminder.model';
 import { CalendarDayView } from './CalendarDayView';
 import { getCalendarCellClassName, getCalendarDayNumberClassName } from './calendar-styles';
 import type { CalendarDayPreviewItem } from './types';
 
-const MAX_PREVIEW_ITEMS = 2;
+const MAX_PREVIEW_ITEMS = 3;
 
 interface Props {
     year: number;
@@ -27,7 +26,6 @@ const CalendarDayComponent = ({
     month,
     day,
     isCurrentMonth,
-    isSunday,
     isToday,
     isSelected,
     isPast,
@@ -46,7 +44,6 @@ const CalendarDayComponent = ({
         title: reminder.content || reminder.note?.title || 'No title',
         isCompleted: reminder.completed,
         priority: reminder.priority || 'low',
-        isOverdue: !reminder.completed && isReminderOverdue(Number(reminder.reminderDate)),
     }));
     const previewItems = (isPast ? [...noteItems, ...reminderItems] : [...reminderItems, ...noteItems]).slice(
         0,
@@ -57,20 +54,22 @@ const CalendarDayComponent = ({
 
     return (
         <CalendarDayView
-            variant="quiet"
             day={day}
             dateLabel={date.format('dddd, MMMM D, YYYY')}
             cellClassName={getCalendarCellClassName({ isCurrentMonth, isSelected })}
             dayNumberClassName={getCalendarDayNumberClassName({
                 isCurrentMonth,
-                isWeekend: isSunday || date.day() === 6,
                 isToday,
+                isSelected,
             })}
             isCurrentMonth={isCurrentMonth}
             isToday={isToday}
             isSelected={isSelected}
             noteCount={notes.length}
             reminderCount={reminders.length}
+            reminderPriority={['high', 'medium', 'low'].find((priority) =>
+                reminders.some((reminder) => reminder.priority === priority),
+            )}
             previewItems={previewItems}
             overflowCount={Math.max(0, notes.length + reminders.length - MAX_PREVIEW_ITEMS)}
             adjacentMonthLabel={isCurrentMonth ? undefined : `go to ${date.format('MMMM')}`}

@@ -42,38 +42,24 @@ export const CalendarHeader = ({ month, year, type, onPrevMonth, onNextMonth, on
     const dateLabel = DATE_OPTIONS.find((option) => option.value === type)?.label;
 
     return (
-        <header className="flex flex-wrap items-baseline gap-x-3 gap-y-3">
-            <Text as="h1" variant="display" weight="bold" tracking="tighter">
-                {MONTHS[month - 1]} {year}
+        <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 min-[641px]:flex min-[641px]:flex-wrap min-[641px]:gap-y-3">
+            <Text as="h1" variant="display" weight="bold" tracking="tighter" className="flex items-baseline gap-2">
+                {MONTHS[month - 1]} <span className="text-heading font-normal text-fg-secondary">{year}</span>
             </Text>
             <CalendarMonthNavigation
-                variant="raised"
+                className="col-start-2 row-start-1 min-[641px]:order-3"
                 onPrevMonth={onPrevMonth}
                 onNextMonth={onNextMonth}
-                onToday={onToday}
             />
-            <div className="ml-auto">
+            <div className="col-span-2 row-start-2 flex items-center gap-1 min-[641px]:order-2 min-[641px]:ml-auto min-[641px]:gap-2">
+                <Button type="button" variant="ghost" size="toolbar" className="min-[641px]:order-2" onClick={onToday}>
+                    Today
+                </Button>
                 <Popover.Root open={isDateOpen} onOpenChange={setIsDateOpen}>
                     <Popover.Trigger asChild>
-                        <Button
-                            variant="raised"
-                            size="icon"
-                            className="min-h-11 min-w-11 sm:w-auto sm:px-5"
-                            aria-label="Note date"
-                            aria-describedby={dateValueId}
-                        >
-                            <Icon.Calendar size={16} aria-hidden="true" />
-                            <span className="sr-only sm:not-sr-only">Date</span>
-                            <Text
-                                id={dateValueId}
-                                as="span"
-                                variant="meta"
-                                tone="tertiary"
-                                className="sr-only sm:not-sr-only"
-                            >
-                                {dateLabel}
-                            </Text>
-                            <Icon.ChevronDown size={14} aria-hidden="true" className="hidden sm:block" />
+                        <Button variant="ghost" size="toolbar" aria-label="Note date" aria-describedby={dateValueId}>
+                            <span id={dateValueId}>{dateLabel}</span>
+                            <Icon.ChevronDown size={14} aria-hidden="true" />
                         </Button>
                     </Popover.Trigger>
                     <Popover.Portal>

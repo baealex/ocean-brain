@@ -11,6 +11,8 @@ import { fetchView } from '~/apis/view.api';
 import { RouteErrorView, RouteNotFoundView, RoutePendingView } from '~/components/app';
 import { SiteLayout } from '~/components/layout';
 import {
+    stripDefaultPagination,
+    stripDefaultTagPagination,
     validateCalendarSearch,
     validateGraphSearch,
     validateHomeSearch,
@@ -130,6 +132,7 @@ const tagRoute = createRoute({
     component: lazyRouteComponent(() => import('~/pages/Tag')),
     pendingComponent: () => <RoutePendingView title="Loading tags" description="Preparing the tag catalog." />,
     validateSearch: validateTagSearch,
+    search: { middlewares: [stripDefaultTagPagination] },
 });
 
 const noteRoute = createRoute({
@@ -150,6 +153,7 @@ const tagNotesRoute = createRoute({
         <RoutePendingView title="Loading tagged notes" description="Preparing notes for the selected tag." />
     ),
     validateSearch: validatePaginationSearch,
+    search: { middlewares: [stripDefaultPagination] },
 });
 
 const viewNotesRoute = createRoute({

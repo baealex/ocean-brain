@@ -1,3 +1,4 @@
+import { type SearchSchemaInput, stripSearchParams } from '@tanstack/react-router';
 import dayjs from 'dayjs';
 
 import type { SearchMode } from '~/apis/search.api';
@@ -107,6 +108,9 @@ export interface TagRouteSearch extends PaginationRouteSearch {
     sortOrder: SortOrder;
 }
 
+export const stripDefaultPagination = stripSearchParams<PaginationRouteSearch>({ page: 1 });
+export const stripDefaultTagPagination = stripSearchParams<TagRouteSearch>({ page: 1, limit: TAG_DEFAULT_LIMIT });
+
 export interface CalendarRouteSearch {
     year: number;
     month: number;
@@ -150,9 +154,11 @@ export const validateHomeSearch = (search: SearchRecord): HomeRouteSearch => ({
     ...validateNoteListRouteFilter(search),
 });
 
-export const validatePaginationSearch = (search: SearchRecord): PaginationRouteSearch => ({
-    page: parsePositiveInt(search.page, 1),
-});
+export function validatePaginationSearch(search: SearchRecord): PaginationRouteSearch;
+export function validatePaginationSearch(search: SearchRecord & SearchSchemaInput): PaginationRouteSearch;
+export function validatePaginationSearch(search: SearchRecord): PaginationRouteSearch {
+    return { page: parsePositiveInt(search.page, 1) };
+}
 
 export const validateReminderSearch = (search: SearchRecord): ReminderRouteSearch => {
     const status = parseEnum(search.status, REMINDER_STATUSES, 'open');
@@ -172,13 +178,17 @@ export const validateSearchPageSearch = (search: SearchRecord): SearchRouteSearc
     mode: parseEnum(search.mode, SEARCH_MODES, 'hybrid'),
 });
 
-export const validateTagSearch = (search: SearchRecord): TagRouteSearch => ({
-    page: parsePositiveInt(search.page, 1),
-    query: parseString(search.query, ''),
-    limit: parseNumberEnum(search.limit, TAG_LIMIT_OPTIONS, TAG_DEFAULT_LIMIT),
-    sortBy: parseEnum(search.sortBy, TAG_SORT_BY, 'referenceCount'),
-    sortOrder: parseEnum(search.sortOrder, SORT_ORDER, 'desc'),
-});
+export function validateTagSearch(search: SearchRecord): TagRouteSearch;
+export function validateTagSearch(search: SearchRecord & SearchSchemaInput): TagRouteSearch;
+export function validateTagSearch(search: SearchRecord): TagRouteSearch {
+    return {
+        page: parsePositiveInt(search.page, 1),
+        query: parseString(search.query, ''),
+        limit: parseNumberEnum(search.limit, TAG_LIMIT_OPTIONS, TAG_DEFAULT_LIMIT),
+        sortBy: parseEnum(search.sortBy, TAG_SORT_BY, 'referenceCount'),
+        sortOrder: parseEnum(search.sortOrder, SORT_ORDER, 'desc'),
+    };
+}
 
 export const validateCalendarSearch = (search: SearchRecord): CalendarRouteSearch => ({
     year: parsePositiveInt(search.year, dayjs().year(), {

@@ -25,14 +25,34 @@ const hasCoarsePointer = (page: Page) => page.evaluate(() => window.matchMedia('
 test.describe('touch phone', () => {
     test.use({ viewport: PHONE_VIEWPORT, hasTouch: true, isMobile: true });
 
-    test('home settings stay collapsed until the display settings control is pressed', async ({ page }) => {
+    test('home display settings stay beside the trigger without shifting the results', async ({ page }) => {
         const runtimeErrors = collectRuntimeErrors(page);
         await signIn(page);
-        await expect(page.getByText('Pinned First')).toBeHidden();
+        const settings = page.getByRole('dialog', { name: 'Sort and display' });
+        const sort = page.getByRole('button', { name: 'Sort and display settings' });
+        const results = page.getByRole('status').filter({ hasText: /^\d+ notes?$/ });
+        await expect(results).toBeVisible();
+        const initialTop = (await results.boundingBox())?.y;
 
-        await page.getByRole('button', { name: 'Display settings' }).click();
+        await expect(settings).toBeHidden();
+        await sort.click();
+        await expect(settings.getByRole('checkbox', { name: 'Pinned First' })).toBeVisible();
+        await expect(settings.getByRole('radio', { name: 'Updated' })).toBeChecked();
+        expect((await results.boundingBox())?.y).toBe(initialTop);
 
-        await expect(page.getByText('Pinned First')).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(settings).toBeHidden();
+        await expect(sort).toBeFocused();
+
+        await page.getByRole('button', { name: 'Filters', exact: true }).click();
+        const filters = page.getByRole('dialog', { name: 'Note filters' });
+        const updated = filters.getByRole('button', { name: /^Updated/ });
+        await updated.click();
+        await expect(filters.getByRole('button', { name: 'Last 7 days' })).toBeVisible();
+        await expect(updated).toBeHidden();
+        await expect(page.getByRole('menu')).toHaveCount(0);
+        await filters.getByRole('button', { name: 'Back to filters' }).click();
+        await expect(updated).toBeFocused();
         expect(runtimeErrors).toEqual([]);
     });
 

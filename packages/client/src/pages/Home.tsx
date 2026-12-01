@@ -1,19 +1,21 @@
-import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { type FetchNoteListParams, fetchNoteList } from '~/apis/note-list.api';
 import { createView, createViewGroup, fetchViewWorkspace } from '~/apis/view.api';
 import { QueryBoundary } from '~/components/app';
 import * as Icon from '~/components/icon';
 import NoteListCard from '~/components/note/NoteListCard';
-import { NoteListFilterBar, SaveViewDialog } from '~/components/note-list';
-import { Button, Empty, NoteFilters, PageLayout, Pagination, Skeleton } from '~/components/shared';
+import { NoteListFilterBar, SaveViewForm } from '~/components/note-list';
+import useNoteGridScrollAnchor from '~/components/note-list/useNoteGridScrollAnchor';
+import { Button, Empty, NoteFilters, PageLayout, Skeleton } from '~/components/shared';
 import { Text, useToast } from '~/components/ui';
 import useNoteMutate from '~/hooks/resource/useNoteMutate';
 import type { Note } from '~/models/note.model';
 import type { NoteListFilter } from '~/models/note-list.model';
 import type { Workspace } from '~/models/workspace.model';
 import { IS_LOCAL_ONLY_DEMO_MODE } from '~/modules/demo-mode';
+import { HOME_COMPACT_BATCH_SIZE, HOME_DEFAULT_LIMIT } from '~/modules/home-pagination';
 import {
     hasNoteListConditions,
     toNoteListFilter,
@@ -21,7 +23,7 @@ import {
     validateNoteListRouteFilter,
 } from '~/modules/note-list-filter';
 import { queryKeys } from '~/modules/query-key-factory';
-import { type HomeRouteSearch, validateHomeSearch } from '~/modules/route-search';
+import { validateHomeSearch } from '~/modules/route-search';
 import { HOME_ROUTE, SETTINGS_IMPORT_ROUTE, SETTINGS_WORKSPACES_ROUTE, VIEWS_ROUTE } from '~/modules/url';
 import { ALL_LISTED_WORKSPACES, workspaceScope } from '~/modules/workspace-scope';
 import { useWorkspace } from '~/store/workspace';
@@ -35,18 +37,104 @@ const NoteListResults = ({
     render,
 }: {
     params: FetchNoteListParams;
-    render: (data: { notes: Note[]; totalCount: number }) => React.ReactNode;
+    render: (data: {
+        notes: Note[];
+        totalCount: number;
+        gridRef: React.RefObject<HTMLElement | null>;
+    }) => React.ReactNode;
 }) => {
-    const { data } = useSuspenseQuery({
-        queryKey: queryKeys.notes.filteredList(params),
-        async queryFn() {
-            const response = await fetchNoteList(params);
-            if (response.type === 'error') throw response;
-            return response.noteList;
-        },
-    });
+    const footerRef = useRef<HTMLDivElement>(null);
+    const gridRef = useRef<HTMLElement>(null);
+    const useCompactBatch =
+        params.offset === 0 &&
+        params.limit === HOME_DEFAULT_LIMIT &&
+        typeof window !== 'undefined' &&
+        window.innerWidth < 640;
+    const { data, fetchNextPage, hasNextPage, isFetching, isFetchingNextPage, isFetchNextPageError } =
+        useSuspenseInfiniteQuery({
+            queryKey: queryKeys.notes.filteredListPages(params),
+            initialPageParam: {
+                offset: params.offset,
+                limit: useCompactBatch ? HOME_COMPACT_BATCH_SIZE : params.limit,
+            },
+            async queryFn({ pageParam }) {
+                const response = await fetchNoteList({ filter: params.filter, ...pageParam });
+                if (response.type === 'error') throw response;
+                return response.noteList;
+            },
+            getNextPageParam(lastPage, _, { offset, limit }) {
+                const nextOffset = offset + lastPage.notes.length;
+                return nextOffset > offset && nextOffset < lastPage.totalCount
+                    ? { offset: nextOffset, limit }
+                    : undefined;
+            },
+        });
 
-    return render(data);
+    useEffect(() => {
+        const footer = footerRef.current;
+        if (
+            !hasNextPage ||
+            isFetching ||
+            isFetchNextPageError ||
+            !footer ||
+            typeof IntersectionObserver === 'undefined'
+        ) {
+            return;
+        }
+
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (entries.some((entry) => entry.isIntersecting)) {
+                    observer.disconnect();
+                    void fetchNextPage({ cancelRefetch: false });
+                }
+            },
+            { root: footer.closest('main'), rootMargin: '0px 0px 200px 0px' },
+        );
+        observer.observe(footer);
+        return () => observer.disconnect();
+    }, [data.pages.length, fetchNextPage, hasNextPage, isFetching, isFetchNextPageError]);
+
+    const notes = useMemo(
+        () =>
+            Array.from(
+                new Map(data.pages.flatMap((page) => page.notes.map((note) => [note.id, note] as const))).values(),
+            ),
+        [data.pages],
+    );
+    const totalCount = data.pages.at(-1)?.totalCount ?? 0;
+    useNoteGridScrollAnchor(gridRef, notes.length > 0);
+
+    return (
+        <>
+            {render({ notes, totalCount, gridRef })}
+            <span className="sr-only" role="status">{`${notes.length} of ${totalCount} notes loaded`}</span>
+            {hasNextPage && (
+                <div ref={footerRef} className="flex flex-col items-center gap-2">
+                    {isFetchNextPageError && (
+                        <Text as="p" variant="meta" tone="secondary" role="status">
+                            Could not load more notes.
+                        </Text>
+                    )}
+                    <Button
+                        type="button"
+                        variant="subtle"
+                        size="sm"
+                        aria-disabled={isFetching}
+                        onClick={() => {
+                            if (!isFetching) void fetchNextPage({ cancelRefetch: false });
+                        }}
+                    >
+                        {isFetchingNextPage
+                            ? 'Loading more notes…'
+                            : isFetchNextPageError
+                              ? 'Retry loading more notes'
+                              : 'Load more notes'}
+                    </Button>
+                </div>
+            )}
+        </>
+    );
 };
 
 const describeScope = (workspaces: Workspace[], isAll: boolean, activeWorkspace?: Workspace) => {
@@ -55,24 +143,20 @@ const describeScope = (workspaces: Workspace[], isAll: boolean, activeWorkspace?
     }
 
     const hidden = workspaces.filter((workspace) => !workspace.includedInAll && !workspace.archivedAt);
-    const shown = workspaces.filter((workspace) => workspace.includedInAll && !workspace.archivedAt);
+    if (!hidden.length) return null;
+    const allHidden = workspaces.every((workspace) => workspace.archivedAt || !workspace.includedInAll);
 
     return (
         <Text as="p" variant="meta" weight="medium" tone="tertiary">
-            {shown.length === 0
-                ? 'Every workspace is hidden from this list.'
-                : `Notes from ${shown.map((workspace) => workspace.name).join(', ')}.`}
-            {hidden.length > 0 && (
-                <>
-                    {` ${hidden.map((workspace) => workspace.name).join(', ')} ${hidden.length === 1 ? 'is' : 'are'} hidden here. `}
-                    <Link
-                        to={SETTINGS_WORKSPACES_ROUTE}
-                        className="font-semibold text-fg-secondary underline decoration-border-secondary underline-offset-2 hover:text-fg-default"
-                    >
-                        Change
-                    </Link>
-                </>
-            )}
+            {allHidden
+                ? 'Every workspace is hidden from this list. '
+                : `${hidden.length} ${hidden.length === 1 ? 'workspace is' : 'workspaces are'} hidden. `}
+            <Link
+                to={SETTINGS_WORKSPACES_ROUTE}
+                className="font-semibold text-fg-secondary underline decoration-border-secondary underline-offset-2 hover:text-fg-default"
+            >
+                Change
+            </Link>
         </Text>
     );
 };
@@ -84,8 +168,9 @@ export default function Home() {
     const { workspaces, workspaceId, activeWorkspace, multiple, isAll, ready } = useWorkspace();
     const queryClient = useQueryClient();
     const toast = useToast();
-    const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
+    const [panel, setPanel] = useState<'filters' | 'sort' | 'save' | null>(null);
     const { onDelete, onPinned, deleteWarningDialog } = useNoteMutate();
+    const pageRef = useRef<HTMLDivElement>(null);
 
     const filter = toNoteListFilter({
         ...search,
@@ -98,13 +183,24 @@ export default function Home() {
         ...validateNoteListRouteFilter(search),
         workspace: isAll ? undefined : workspaceId,
     });
+    const listParams = { filter, limit, offset: (page - 1) * limit };
+    const listKey = JSON.stringify(listParams);
+    const previousListKey = useRef(listKey);
+
+    useLayoutEffect(() => {
+        if (previousListKey.current === listKey) return;
+        previousListKey.current = listKey;
+        const scrollContainer = pageRef.current?.closest('main');
+        if (scrollContainer) scrollContainer.scrollTop = 0;
+    }, [listKey]);
+
     const workspaceNameById = new Map(workspaces.map((workspace) => [workspace.id, workspace.name]));
-    const title = multiple ? (isAll ? 'All notes' : (activeWorkspace?.name ?? 'Notes')) : '';
+    const workspaceName = multiple && !isAll ? activeWorkspace?.name : undefined;
     const viewWorkspaceName = activeWorkspace?.name ?? 'Notes';
 
     const { data: viewGroups = [], isPending: isViewGroupsPending } = useQuery({
         queryKey: queryKeys.views.workspace(workspaceId),
-        enabled: isSaveDialogOpen,
+        enabled: panel === 'save',
         async queryFn() {
             const response = await fetchViewWorkspace(workspaceId);
             if (response.type === 'error') throw response;
@@ -117,8 +213,6 @@ export default function Home() {
         navigate({
             search: { ...validateHomeSearch({}), limit, ...toNoteListRouteState({ ...filter, ...changes }) },
         });
-    const updateSearchParams = (updates: Partial<HomeRouteSearch>) =>
-        navigate({ search: (prev) => ({ ...prev, ...updates }) });
 
     const saveView = useMutation({
         mutationFn: async (input: { title: string; groupId: string | null }) => {
@@ -152,7 +246,7 @@ export default function Home() {
         },
         onSuccess: async (groupId) => {
             await queryClient.invalidateQueries({ queryKey: queryKeys.views.all() });
-            setIsSaveDialogOpen(false);
+            setPanel(null);
             toast(`Saved to Views in ${viewWorkspaceName}.`);
             await navigate({
                 to: VIEWS_ROUTE,
@@ -163,12 +257,10 @@ export default function Home() {
     });
 
     return (
-        <PageLayout
-            title={title}
-            variant={title ? 'default' : 'none'}
-            description={multiple ? describeScope(workspaces, isAll, activeWorkspace) : undefined}
-        >
-            <div className="flex flex-col gap-4">
+        <PageLayout title={workspaceName || 'Notes'} variant={workspaceName ? 'subtle' : 'none'}>
+            <div ref={pageRef} className="flex flex-col gap-4">
+                {!workspaceName && <h1 className="sr-only">Notes</h1>}
+                {multiple && describeScope(workspaces, isAll, activeWorkspace)}
                 <NoteListFilterBar
                     filter={filter}
                     tagScope={filter.workspaceId ? workspaceScope(filter.workspaceId) : ALL_LISTED_WORKSPACES}
@@ -183,13 +275,27 @@ export default function Home() {
                             updatedWithinDays: null,
                         })
                     }
-                    actions={
-                        hasNoteListConditions(filter) && (
-                            <Button variant="subtle" size="sm" onClick={() => setIsSaveDialogOpen(true)}>
-                                <Icon.Bookmark className="h-4 w-4 shrink-0" />
-                                Save as view
-                            </Button>
-                        )
+                    panel={panel}
+                    onPanelChange={setPanel}
+                    saveForm={
+                        <SaveViewForm
+                            workspaceName={viewWorkspaceName}
+                            groups={viewGroups}
+                            groupsLoading={isViewGroupsPending}
+                            busy={saveView.isPending}
+                            onClose={() => setPanel(null)}
+                            onSubmit={(input) => saveView.mutate(input)}
+                        />
+                    }
+                    displaySettings={
+                        <NoteFilters
+                            sortBy={filter.sortBy}
+                            onSortByChange={(sortBy) => updateFilter({ sortBy })}
+                            sortOrder={filter.sortOrder}
+                            onSortOrderChange={(sortOrder) => updateFilter({ sortOrder })}
+                            pinnedFirst={filter.pinnedFirst}
+                            onPinnedFirstChange={(pinnedFirst) => updateFilter({ pinnedFirst })}
+                        />
                     }
                 />
                 <QueryBoundary
@@ -202,55 +308,37 @@ export default function Home() {
                     }
                     errorTitle="Failed to load notes"
                     errorDescription="Retry loading the current note list."
-                    resetKeys={[JSON.stringify(filter), page, limit, ready]}
+                    resetKeys={[listKey, ready]}
                 >
                     {ready ? (
                         <NoteListResults
-                            params={{ filter, limit, offset: (page - 1) * limit }}
-                            render={({ notes, totalCount }) => (
+                            key={listKey}
+                            params={listParams}
+                            render={({ notes, totalCount, gridRef }) => (
                                 <>
-                                    <div className="flex flex-wrap items-center justify-between gap-3">
-                                        <Text as="p" variant="body" weight="semibold" tone="secondary">
-                                            {formatNoteCount(totalCount)}
-                                        </Text>
-                                        <NoteFilters
-                                            itemsPerPage={limit}
-                                            onItemsPerPageChange={(count) =>
-                                                updateSearchParams({ limit: count, page: 1 })
-                                            }
-                                            sortBy={filter.sortBy}
-                                            onSortByChange={(sortBy) => updateFilter({ sortBy })}
-                                            sortOrder={filter.sortOrder}
-                                            onSortOrderChange={(sortOrder) => updateFilter({ sortOrder })}
-                                            pinnedFirst={filter.pinnedFirst}
-                                            onPinnedFirstChange={(pinnedFirst) => updateFilter({ pinnedFirst })}
-                                        />
-                                    </div>
+                                    <Text as="p" variant="label" weight="medium" tone="secondary" role="status">
+                                        {formatNoteCount(totalCount)}
+                                    </Text>
                                     {notes.length > 0 ? (
-                                        <>
-                                            <div className="grid-auto-cards grid gap-5">
-                                                {notes.map((note) => (
-                                                    <NoteListCard
-                                                        key={note.id}
-                                                        {...note}
-                                                        workspaceName={
-                                                            isAll && note.workspaceId
-                                                                ? workspaceNameById.get(note.workspaceId)
-                                                                : undefined
-                                                        }
-                                                        onPinned={() => onPinned(note.id, note.pinned)}
-                                                        onDelete={() => onDelete(note.id)}
-                                                    />
-                                                ))}
-                                            </div>
-                                            {limit < totalCount && (
-                                                <Pagination
-                                                    page={page}
-                                                    last={Math.ceil(totalCount / limit)}
-                                                    onChange={(page) => updateSearchParams({ page })}
+                                        <section
+                                            ref={gridRef}
+                                            aria-label="Note results"
+                                            className="grid-auto-cards grid gap-5"
+                                        >
+                                            {notes.map((note) => (
+                                                <NoteListCard
+                                                    key={note.id}
+                                                    {...note}
+                                                    workspaceName={
+                                                        isAll && note.workspaceId
+                                                            ? workspaceNameById.get(note.workspaceId)
+                                                            : undefined
+                                                    }
+                                                    onPinned={() => onPinned(note.id, note.pinned)}
+                                                    onDelete={() => onDelete(note.id)}
                                                 />
-                                            )}
-                                        </>
+                                            ))}
+                                        </section>
                                     ) : hasNoteListConditions(filter) ? (
                                         <Empty
                                             title="No notes match these filters"
@@ -280,15 +368,6 @@ export default function Home() {
                     ) : null}
                 </QueryBoundary>
             </div>
-            <SaveViewDialog
-                open={isSaveDialogOpen}
-                workspaceName={viewWorkspaceName}
-                groups={viewGroups}
-                groupsLoading={isViewGroupsPending}
-                busy={saveView.isPending}
-                onClose={() => setIsSaveDialogOpen(false)}
-                onSubmit={(input) => saveView.mutate(input)}
-            />
             {deleteWarningDialog}
         </PageLayout>
     );

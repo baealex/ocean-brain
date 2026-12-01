@@ -5,7 +5,9 @@ import type { Reminder } from '~/models/reminder.model';
 import ReminderCard from './ReminderCard';
 
 vi.mock('@tanstack/react-router', () => ({
-    Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
+    Link: ({ children, params }: { children: React.ReactNode; params: { id: string } }) => (
+        <a href={`/${params.id}`}>{children}</a>
+    ),
 }));
 
 const createReminder = (patch: Partial<Reminder> = {}): Reminder => ({
@@ -58,5 +60,24 @@ describe('<ReminderCard />', () => {
         await user.click(screen.getByRole('checkbox', { name: 'Reopen reminder: Follow up' }));
 
         expect(onUpdate).toHaveBeenCalledWith('reminder-1', '1', { completed: false });
+    });
+
+    it('links an untitled source note below the reminder text', () => {
+        render(<ReminderCard reminder={createReminder()} onUpdate={vi.fn()} onDelete={vi.fn()} />);
+
+        expect(screen.getByText('Follow up')).toBeVisible();
+        expect(screen.getByRole('link', { name: 'Untitled note' })).toHaveAttribute('href', '/1');
+    });
+
+    it('opens the selected reminder for editing from its actions menu', async () => {
+        const user = userEvent.setup();
+        const reminder = createReminder();
+        const onEdit = vi.fn();
+        render(<ReminderCard reminder={reminder} onUpdate={vi.fn()} onDelete={vi.fn()} onEdit={onEdit} />);
+
+        await user.click(screen.getByRole('button', { name: 'Reminder actions' }));
+        await user.click(screen.getByRole('menuitem', { name: 'Edit' }));
+
+        expect(onEdit).toHaveBeenCalledWith(reminder);
     });
 });

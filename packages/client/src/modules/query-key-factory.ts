@@ -180,6 +180,7 @@ export const queryKeys = {
     reminders: {
         all: () => ['reminders'] as const,
         listAll: () => ['reminders', 'list'] as const,
+        listPages: (params: FetchRemindersParams) => ['reminders', 'list', 'pages', params] as const,
         list: ({ filter, limit = 25, offset = 0, scope }: FetchRemindersParams) =>
             [
                 'reminders',

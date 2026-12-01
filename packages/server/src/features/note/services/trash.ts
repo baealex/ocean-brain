@@ -7,7 +7,7 @@ import {
 } from '~/modules/recovery-retention.js';
 import { replaceNoteReferences } from './note-reference-index.js';
 import { resolveRestoredPropertyTarget } from './property-restore.js';
-import { buildNoteSearchProjection, extractVisibleSearchTextFromContent } from './search.js';
+import { buildNoteSearchProjection, extractNoteContentPreviewText } from './search.js';
 
 const TRASHED_NOTE_CONTENT_PREVIEW_MAX_LENGTH = 240;
 
@@ -165,8 +165,8 @@ interface NoteTrashServiceDeps {
     restoreDeletedNote: (note: DeletedNoteRecord) => Promise<RestoredNoteRecord>;
 }
 
-const buildTrashedNoteContentPreview = (content: string) => {
-    const text = extractVisibleSearchTextFromContent(content);
+const buildTrashedNoteContentPreview = (content: string, title: string) => {
+    const text = extractNoteContentPreviewText(content, title);
 
     if (text.length <= TRASHED_NOTE_CONTENT_PREVIEW_MAX_LENGTH) {
         return text;
@@ -183,7 +183,7 @@ const serializeTrashedNote = (note: DeletedNoteRecord): TrashedNoteSummary => {
         createdAt: note.createdAt.toISOString(),
         updatedAt: note.updatedAt.toISOString(),
         deletedAt: note.deletedAt.toISOString(),
-        contentPreview: buildTrashedNoteContentPreview(note.content),
+        contentPreview: buildTrashedNoteContentPreview(note.content, note.title),
         pinned: note.pinned,
         order: note.order,
         layout: note.layout,

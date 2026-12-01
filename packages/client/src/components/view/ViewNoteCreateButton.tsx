@@ -13,9 +13,10 @@ interface ViewNoteCreateButtonProps {
     viewId: string;
     groupValue?: string | null;
     label?: string;
+    compact?: boolean;
 }
 
-const ViewNoteCreateButton = ({ viewId, groupValue, label }: ViewNoteCreateButtonProps) => {
+const ViewNoteCreateButton = ({ viewId, groupValue, label, compact = false }: ViewNoteCreateButtonProps) => {
     const queryClient = useQueryClient();
     const navigate = useNavigate();
     const [open, setOpen] = useState(false);
@@ -74,12 +75,13 @@ const ViewNoteCreateButton = ({ viewId, groupValue, label }: ViewNoteCreateButto
                 type="button"
                 size="sm"
                 variant="raised"
+                className="min-h-11 min-w-11"
                 aria-label={label}
                 isLoading={pending}
                 onClick={() => preparation.mutate()}
             >
-                <Icon.Plus className="size-3.5" />
-                New note
+                <Icon.Plus aria-hidden="true" className="size-3.5" />
+                <span className={compact ? 'max-[540px]:sr-only' : undefined}>New note</span>
             </Button>
             {open ? (
                 <Modal isOpen onClose={close} variant="form" className="sm:max-w-[520px]">

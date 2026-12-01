@@ -3,7 +3,7 @@ import { type ReactNode, useState } from 'react';
 import { fetchAllNotePropertyKeys } from '~/apis/note.api';
 import * as Icon from '~/components/icon';
 import NoteContentSection from '~/components/shared/NoteContentSection';
-import { Button, Text } from '~/components/ui';
+import { Button } from '~/components/ui';
 import type { View } from '~/models/view.model';
 import { queryKeys } from '~/modules/query-key-factory';
 import {
@@ -16,6 +16,8 @@ import type { ViewNavigationState } from '~/modules/view-route-state';
 import { workspaceScope } from '~/modules/workspace-scope';
 import { useWorkspace } from '~/store/workspace';
 import useViewNotes from './useViewNotes';
+import ViewChip from './ViewChip';
+import ViewHeader from './ViewHeader';
 import ViewNoteCreateButton from './ViewNoteCreateButton';
 import ViewRenderer from './ViewRenderer';
 import ViewSortMenu from './ViewSortMenu';
@@ -52,51 +54,54 @@ const LinkedViewContent = ({
 
     return (
         <NoteContentSection label={view.title}>
-            <div className="mb-2 flex min-h-8 items-center justify-between gap-2">
-                <Text
-                    as="h3"
-                    variant="body"
-                    weight="semibold"
-                    className="min-w-0 truncate"
-                    title={`${getViewDisplayTypeLabel(view.displayType)}${filters ? ` · ${filters}` : ''}`}
-                >
-                    {view.title}
-                </Text>
-                <div className="flex shrink-0 items-center gap-1">
-                    {!readOnly ? <ViewNoteCreateButton viewId={view.id} /> : null}
-                    {results.isPaginated ? (
-                        <ViewSortMenu
-                            compact
-                            sortBy={results.sortBy}
-                            sortOrder={results.sortOrder}
-                            disabled={results.isPending || results.isPlaceholderData}
-                            summary={filters}
-                            onChange={results.setViewSort}
-                        />
-                    ) : null}
-                    {actions}
-                </div>
-            </div>
-            <ViewRenderer
-                compact
-                readOnly={readOnly}
-                view={view}
-                notes={results.notes}
-                isPending={results.isPending}
-                isError={results.isError}
-                onRetry={() => void results.refetch()}
-                onEdit={onEdit}
-                onSortChange={results.updateViewSort}
-                isSortPending={results.isPlaceholderData}
-                activeSortBy={results.sortBy}
-                activeSortOrder={results.sortOrder}
-                availableProperties={properties.data?.keys ?? []}
-                isPropertiesLoading={properties.isPending}
-                isPropertiesError={properties.isError}
-                onRetryProperties={() => void properties.refetch()}
-                navigationState={navigation}
-                onNavigationStateChange={setNavigation}
+            <ViewHeader
+                title={view.title}
+                displayType={view.displayType}
+                meta={
+                    <>
+                        <ViewChip size="compact">{getViewDisplayTypeLabel(view.displayType)}</ViewChip>
+                        {filters ? <ViewChip size="compact">{filters}</ViewChip> : null}
+                    </>
+                }
+                actions={
+                    <>
+                        {!readOnly ? <ViewNoteCreateButton compact viewId={view.id} /> : null}
+                        {results.isPaginated ? (
+                            <ViewSortMenu
+                                compact
+                                sortBy={results.sortBy}
+                                sortOrder={results.sortOrder}
+                                disabled={results.isPending || results.isPlaceholderData}
+                                summary={filters}
+                                onChange={results.setViewSort}
+                            />
+                        ) : null}
+                        {actions}
+                    </>
+                }
             />
+            <div className="view-body min-w-0">
+                <ViewRenderer
+                    compact
+                    readOnly={readOnly}
+                    view={view}
+                    notes={results.notes}
+                    isPending={results.isPending}
+                    isError={results.isError}
+                    onRetry={() => void results.refetch()}
+                    onEdit={onEdit}
+                    onSortChange={results.updateViewSort}
+                    isSortPending={results.isPlaceholderData}
+                    activeSortBy={results.sortBy}
+                    activeSortOrder={results.sortOrder}
+                    availableProperties={properties.data?.keys ?? []}
+                    isPropertiesLoading={properties.isPending}
+                    isPropertiesError={properties.isError}
+                    onRetryProperties={() => void properties.refetch()}
+                    navigationState={navigation}
+                    onNavigationStateChange={setNavigation}
+                />
+            </div>
             {results.isPaginated && !results.isPending && !results.isError && results.totalCount > 0 ? (
                 <div
                     className="mt-2 flex min-h-7 items-center justify-between gap-2 text-xs text-fg-tertiary"

@@ -30,7 +30,7 @@ interface ViewRendererProps {
 }
 
 const PropertyMetadataError = ({ displayName, onRetry }: { displayName: string; onRetry: () => void }) => (
-    <div className="m-4 rounded-lg bg-subtle p-4">
+    <div className="rounded-lg bg-subtle p-4">
         <Text as="p" variant="body" weight="semibold">
             Failed to load {displayName} properties
         </Text>
@@ -73,7 +73,7 @@ const ViewRenderer = ({
 
         if (!groupProperty && isPropertiesLoading) {
             return (
-                <div className="flex gap-3 overflow-hidden px-4 py-3.5">
+                <div className="flex gap-3 overflow-hidden">
                     <div className="h-[248px] w-[18rem] shrink-0 animate-pulse rounded-[18px] bg-subtle/50" />
                     <div className="h-[248px] w-[18rem] shrink-0 animate-pulse rounded-[18px] bg-subtle/50" />
                     <div className="h-[248px] w-[18rem] shrink-0 animate-pulse rounded-[18px] bg-subtle/50" />
@@ -87,7 +87,7 @@ const ViewRenderer = ({
 
         if (!groupProperty || groupProperty.options.length === 0) {
             return (
-                <div className="m-4 rounded-lg bg-subtle px-4 py-5">
+                <div className="rounded-lg bg-subtle px-4 py-5">
                     <Text as="p" variant="body" weight="semibold">
                         Board grouping is unavailable
                     </Text>
@@ -144,7 +144,7 @@ const ViewRenderer = ({
 
         if (view.displayOptions.calendarDateField === 'property' && !calendarDateProperty) {
             if (isPropertiesLoading) {
-                return <div className="m-4 h-[320px] animate-pulse rounded-[18px] bg-subtle/50" />;
+                return <div className="h-[320px] animate-pulse rounded-[18px] bg-subtle/50" />;
             }
 
             if (isPropertiesError) {
@@ -152,7 +152,7 @@ const ViewRenderer = ({
             }
 
             return (
-                <div className="m-4 rounded-lg bg-subtle px-4 py-5">
+                <div className="rounded-lg bg-subtle px-4 py-5">
                     <Text as="p" variant="body" weight="semibold">
                         Calendar date property is unavailable
                     </Text>

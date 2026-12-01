@@ -80,7 +80,7 @@ const ViewListRenderer = ({ notes, isPending, isError, onRetry, compact = false 
 
     if (isError) {
         return (
-            <div className={compact ? 'px-2 py-3' : 'px-5 py-4 max-[540px]:px-4'}>
+            <div className={compact ? 'py-3' : 'py-4'}>
                 <Text as="p" variant="body" weight="semibold">
                     Failed to load this view
                 </Text>
@@ -98,7 +98,7 @@ const ViewListRenderer = ({ notes, isPending, isError, onRetry, compact = false 
 
     if (notes.length === 0) {
         return (
-            <div className={compact ? 'px-2 py-3' : 'px-5 py-5 max-[540px]:px-4'}>
+            <div className={compact ? 'py-3' : 'py-5'}>
                 <Text as="p" variant="body" weight="semibold">
                     No notes match yet
                 </Text>
@@ -118,7 +118,7 @@ const ViewListRenderer = ({ notes, isPending, isError, onRetry, compact = false 
                     params={{ id: note.id }}
                     className={classNames(
                         viewPreviewRowClassName,
-                        compact ? 'min-h-10 px-2 py-2' : 'min-h-[72px] px-5 py-4 max-[540px]:px-4',
+                        compact ? 'min-h-10 px-2 py-2' : 'min-h-[72px] rounded-sm px-3 py-3',
                     )}
                 >
                     <div className={classNames('min-w-0 flex-1', compact && 'flex items-center gap-3')}>
@@ -130,13 +130,7 @@ const ViewListRenderer = ({ notes, isPending, isError, onRetry, compact = false 
                                     aria-label="Pinned"
                                 />
                             ) : null}
-                            <Text
-                                as="div"
-                                variant="body"
-                                weight={compact ? 'medium' : 'semibold'}
-                                tracking="tight"
-                                className="line-clamp-1"
-                            >
+                            <Text as="div" variant="body" weight="regular" tracking="tight" className="line-clamp-1">
                                 {note.title || 'Untitled'}
                             </Text>
                         </div>

@@ -298,14 +298,17 @@ describe('<ViewBoardRenderer />', () => {
         expect(within(card).queryByText(/Updated/)).not.toBeInTheDocument();
     });
 
-    it('shows only the chosen properties with the selected date fields', async () => {
-        renderBadgeBoard({ tableColumns: ['title', 'properties', 'updatedAt'], tablePropertyKeys: ['due'] });
+    it.each([
+        [['title', 'properties', 'createdAt', 'updatedAt'], /^Created .* · Updated /],
+        [['title', 'properties', 'updatedAt'], /^Updated [^·]*$/],
+    ] as const)('shows only the chosen properties and the chosen timestamps (%j)', async (tableColumns, dates) => {
+        renderBadgeBoard({ tableColumns: [...tableColumns], tablePropertyKeys: ['due'] });
 
         const card = await screen.findByRole('article');
         expect(within(card).getByTitle('Due: 2026-11-01')).toBeInTheDocument();
         expect(within(card).queryByText('Ocean Brain')).not.toBeInTheDocument();
         expect(within(card).queryByText('@product')).not.toBeInTheDocument();
-        expect(within(card).getByText(/^Updated /)).toBeInTheDocument();
+        expect(within(card).getByText(dates)).toBeInTheDocument();
     });
 
     it('hides property badges when the properties field is turned off', async () => {

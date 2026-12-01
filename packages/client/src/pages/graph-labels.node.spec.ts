@@ -11,6 +11,7 @@ import {
     getGraphNodeLabelText,
     isGraphAreaHubLabel,
     layoutGraphAreaLabels,
+    layoutGraphNodeLabel,
     shouldShowGraphNodeLabel,
 } from './graph-labels';
 
@@ -126,6 +127,45 @@ describe('screen-space area label layout', () => {
         expect(placed).toHaveLength(1);
         expect(placed[0].bounds.left).toBeGreaterThanOrEqual(8);
         expect(placed[0].bounds.top).toBeGreaterThanOrEqual(8);
+    });
+});
+
+describe('selected note label placement', () => {
+    const options = {
+        point: { x: 100, y: 100 },
+        radius: 12,
+        labelWidth: 100,
+        labelHeight: 16,
+        width: 358,
+        height: 506,
+        obstacles: [],
+        nodes: [],
+        isSelected: true,
+    };
+
+    it('moves the selected label around a card and crowded nodes instead of hiding it', () => {
+        const panel = { left: 16, top: 16, right: 296, bottom: 300 };
+        const bounds = layoutGraphNodeLabel({
+            ...options,
+            obstacles: [panel],
+            nodes: [{ left: 0, top: 0, right: 358, bottom: 350 }],
+        });
+        expect(bounds).toBeDefined();
+        expect(doGraphLabelBoundsOverlap(bounds!, panel)).toBe(false);
+        expect(bounds!.top).toBeGreaterThan(350);
+    });
+
+    it('keeps the selected label even when every position collides, while ordinary labels may hide', () => {
+        const occupied = { left: 0, top: 0, right: 358, bottom: 506 };
+        expect(
+            layoutGraphNodeLabel({ ...options, obstacles: [occupied], nodes: [occupied], isSelected: false }),
+        ).toBeUndefined();
+        const bounds = layoutGraphNodeLabel({ ...options, obstacles: [occupied], nodes: [occupied] });
+        expect(bounds).toBeDefined();
+        expect(bounds!.left).toBeGreaterThanOrEqual(8);
+        expect(bounds!.right).toBeLessThanOrEqual(350);
+        expect(bounds!.top).toBeGreaterThanOrEqual(8);
+        expect(bounds!.bottom).toBeLessThanOrEqual(498);
     });
 });
 

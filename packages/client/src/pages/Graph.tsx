@@ -17,6 +17,7 @@ import {
     getSelectedGraphNode,
     sortGraphNodes,
 } from './graph-data';
+import { getGraphAreaName } from './graph-labels';
 import { useGraphSelection } from './useGraphSelection';
 
 function GraphHeader({ description, controls }: { description?: ReactNode; controls?: ReactNode }) {
@@ -48,6 +49,7 @@ const graphPageFallback = (
 
 function GraphContent() {
     const notePanelRef = useRef<HTMLDivElement>(null);
+    const searchRef = useRef<HTMLInputElement>(null);
     const scope = useWorkspaceScope();
     const [focusedClusterId, setFocusedClusterId] = useState<string | null>(null);
     const [focusRequest, setFocusRequest] = useState(0);
@@ -85,10 +87,7 @@ function GraphContent() {
     const activeClusterId = graphData?.clusters.some((cluster) => cluster.id === focusedClusterId)
         ? focusedClusterId
         : null;
-    const areaNodes = useMemo(
-        () => graphNodes.filter((node) => node.clusterId === activeClusterId),
-        [activeClusterId, graphNodes],
-    );
+    const focusedCluster = graphData?.clusters.find((cluster) => cluster.id === activeClusterId);
 
     const handleSelectNode = useCallback(
         (nodeId: string) => {
@@ -137,65 +136,60 @@ function GraphContent() {
         <PageLayout title="Knowledge Graph" variant="none">
             <GraphHeader
                 description={graphDescription}
-                controls={<GraphNoteSearch nodes={selectableNodes} onSelectNode={handleSelectNode} />}
+                controls={
+                    <GraphNoteSearch
+                        inputRef={searchRef}
+                        clusters={graphData.clusters}
+                        nodes={selectableNodes}
+                        onFocusCluster={handleFocusCluster}
+                        onSelectNode={handleSelectNode}
+                    />
+                }
             />
             <div className="relative min-w-0">
                 {graphData.nodes.length > 0 ? (
-                    <>
-                        <GraphCanvas
-                            adjacencyMap={adjacencyMap}
-                            focusedClusterId={activeClusterId}
-                            graphData={graphData}
-                            notePanelRef={notePanelRef}
-                            focusRequest={focusRequest}
-                            onClearFocus={handleClearMapFocus}
-                            onFocusCluster={handleFocusCluster}
+                    <GraphCanvas
+                        adjacencyMap={adjacencyMap}
+                        focusedClusterId={activeClusterId}
+                        graphData={graphData}
+                        notePanelRef={notePanelRef}
+                        focusRequest={focusRequest}
+                        onClearFocus={handleClearMapFocus}
+                        onFocusCluster={handleFocusCluster}
+                        onOpenNode={openNode}
+                        onSelectNode={handleSelectNode}
+                        selectedNodeId={selectedNode?.id ?? null}
+                    />
+                ) : (
+                    <div className="surface-base graph-viewport flex w-full items-center justify-center p-6">
+                        <Empty title="No connections yet" />
+                    </div>
+                )}
+                {selectedNode && (
+                    <div
+                        ref={notePanelRef}
+                        className={`graph-note-panel mt-4 min-[1000px]:absolute min-[1000px]:left-4 min-[1000px]:z-10 min-[1000px]:mt-0 min-[1000px]:w-[280px] min-[1000px]:overflow-y-auto min-[1000px]:overscroll-contain ${activeClusterId ? 'min-[1000px]:top-[4.5rem] min-[1000px]:max-h-[calc(100%-5.5rem)]' : 'min-[1000px]:top-4 min-[1000px]:max-h-[calc(100%-2rem)]'}`}
+                    >
+                        <GraphCanvasControls
+                            onClearSelection={() => {
+                                clearSelection();
+                                searchRef.current?.focus({ preventScroll: true });
+                            }}
                             onOpenNode={openNode}
                             onSelectNode={handleSelectNode}
-                            selectedNodeId={selectedNode?.id ?? null}
+                            selectedConnectedNodes={selectedConnectedNodes}
+                            selectedNode={selectedNode}
                         />
-                        <div
-                            ref={notePanelRef}
-                            className="graph-note-panel mt-4 min-[1000px]:absolute min-[1000px]:top-4 min-[1000px]:left-4 min-[1000px]:z-10 min-[1000px]:mt-0 min-[1000px]:max-h-[calc(100%-2rem)] min-[1000px]:w-[280px] min-[1000px]:overflow-y-auto min-[1000px]:overscroll-contain"
-                        >
-                            <GraphCanvasControls
-                                clusters={graphData.clusters}
-                                focusedClusterId={activeClusterId}
-                                areaNodes={areaNodes}
-                                onClearSelection={clearSelection}
-                                onClearFocus={handleClearMapFocus}
-                                onFocusCluster={handleFocusCluster}
-                                onOpenNode={openNode}
-                                onSelectNode={handleSelectNode}
-                                selectedConnectedNodes={selectedConnectedNodes}
-                                selectedNode={selectedNode}
-                            />
-                        </div>
-                    </>
-                ) : (
-                    <>
-                        <div className="surface-base graph-viewport flex w-full items-center justify-center p-6">
-                            <Empty title="No connections yet" />
-                        </div>
-                        {selectedNode && (
-                            <div className="mt-4">
-                                <GraphCanvasControls
-                                    clusters={graphData.clusters}
-                                    focusedClusterId={null}
-                                    areaNodes={[]}
-                                    onClearSelection={clearSelection}
-                                    onClearFocus={handleClearMapFocus}
-                                    onFocusCluster={handleFocusCluster}
-                                    onOpenNode={openNode}
-                                    onSelectNode={handleSelectNode}
-                                    selectedConnectedNodes={selectedConnectedNodes}
-                                    selectedNode={selectedNode}
-                                />
-                            </div>
-                        )}
-                    </>
+                    </div>
                 )}
             </div>
+            <Text as="p" role="status" aria-live="polite" className="sr-only">
+                {selectedNode
+                    ? `${selectedNode.title || 'Untitled'} selected in ${getGraphAreaName({ label: selectedNode.clusterLabel, isIsolated: selectedNode.isIsolated })}, with ${selectedConnectedNodes.length} direct connections.`
+                    : focusedCluster
+                      ? `${getGraphAreaName(focusedCluster)} highlighted.`
+                      : `${graphData.clusters.length} connection areas available.`}
+            </Text>
             <GraphInsights isolatedNodes={graphData.isolatedNodes} />
         </PageLayout>
     );

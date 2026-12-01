@@ -15,6 +15,7 @@ import {
     getGraphNodeLabelText,
     isGraphAreaHubLabel,
     layoutGraphAreaLabels,
+    layoutGraphNodeLabel,
     shouldShowGraphNodeLabel,
 } from './graph-labels';
 import {
@@ -32,6 +33,11 @@ type CanvasLink = LinkObject<GraphVisualNode, object>;
 const MIN_ZOOM = 0.3;
 const MAX_ZOOM = 5;
 const AREA_LABEL_FONT_SIZE = 12;
+const MAX_NODE_SCREEN_RADIUS = 12;
+
+function getDrawnNodeRadius(connections: number, globalScale: number) {
+    return Math.min(getNodeSize(connections), MAX_NODE_SCREEN_RADIUS / globalScale);
+}
 
 type ClusterForce = ((alpha: number) => void) & {
     initialize: (nodes: CanvasNode[]) => void;
@@ -95,6 +101,7 @@ export function GraphCanvas({
 }: GraphCanvasProps) {
     const containerRef = useRef<HTMLDivElement>(null);
     const zoomControlsRef = useRef<HTMLDivElement>(null);
+    const allAreasRef = useRef<HTMLButtonElement>(null);
     const areaLabelBoundsRef = useRef<Array<{ id: string; bounds: GraphLabelBounds }>>([]);
     const graphRef = useRef<ForceGraphMethods<GraphVisualNode, object> | undefined>(undefined);
     const [dimensions, setDimensions] = useState({
@@ -221,7 +228,7 @@ export function GraphCanvas({
         const canvasRect = containerRef.current?.getBoundingClientRect();
         const panelRect = notePanelRef.current?.getBoundingClientRect();
         const panelClearance =
-            canvasRect && panelRect && panelRect.top < canvasRect.bottom
+            !isMobile && canvasRect && panelRect && panelRect.top < canvasRect.bottom
                 ? panelRect.right - canvasRect.left + 24
                 : edgePadding;
         const controlsRect = zoomControlsRef.current?.getBoundingClientRect();
@@ -238,7 +245,7 @@ export function GraphCanvas({
             width: dimensions.width,
             height: dimensions.height,
             padding: {
-                top: edgePadding + AREA_LABEL_FONT_SIZE + 6,
+                top: focusedClusterId ? 72 : edgePadding + AREA_LABEL_FONT_SIZE + 6,
                 right: !isMobile && controlsRect ? Math.max(edgePadding, controlsRect.width + 24) : edgePadding,
                 bottom: isMobile && controlsRect ? Math.max(edgePadding, controlsRect.height + 24) : edgePadding,
                 left: panelClearance,
@@ -384,7 +391,7 @@ export function GraphCanvas({
     const nodeCanvasObject = useCallback(
         (node: CanvasNode, ctx: CanvasRenderingContext2D, globalScale: number) => {
             const palette = graphThemeRef.current;
-            const nodeSize = getNodeSize(node.connections);
+            const nodeSize = getDrawnNodeRadius(node.connections, globalScale);
             const nx = node.x ?? 0;
             const ny = node.y ?? 0;
 
@@ -445,7 +452,7 @@ export function GraphCanvas({
             const canvasRect = containerRef.current?.getBoundingClientRect();
             const obstacles: GraphLabelBounds[] = [];
             if (canvasRect) {
-                for (const element of [notePanelRef.current, zoomControlsRef.current]) {
+                for (const element of [notePanelRef.current, zoomControlsRef.current, allAreasRef.current]) {
                     if (!element) continue;
                     const rect = element.getBoundingClientRect();
                     if (rect.top >= canvasRect.bottom || rect.bottom <= canvasRect.top) continue;
@@ -459,7 +466,7 @@ export function GraphCanvas({
             }
             const nodeBounds = graphData.nodes.map((node) => {
                 const point = toScreen(node.x, node.y);
-                const radius = getNodeSize(node.connections) * globalScale + 2;
+                const radius = getDrawnNodeRadius(node.connections, globalScale) * globalScale + 2;
                 return {
                     left: point.x - radius,
                     top: point.y - radius,
@@ -484,8 +491,9 @@ export function GraphCanvas({
                     const bottomRight = toScreen(area.centerX + area.radiusX, area.centerY + area.radiusY);
                     const hub = nodeById.get(cluster.hubNodeId);
                     const sharesHubLabel = hub && isGraphAreaHubLabel(hub, cluster);
+                    if (sharesHubLabel && hub.id === selectedId) return [];
                     const hubPoint = hub ? toScreen(hub.x, hub.y) : null;
-                    const hubRadius = hub ? getNodeSize(hub.connections) * globalScale : 0;
+                    const hubRadius = hub ? getDrawnNodeRadius(hub.connections, globalScale) * globalScale : 0;
                     const text = sharesHubLabel
                         ? getGraphNodeLabelText(hub.title, { globalScale, isEmphasized: true })
                         : getGraphAreaLabelText(cluster);
@@ -605,32 +613,17 @@ export function GraphCanvas({
                 const horizontalPadding = 3;
                 const verticalPadding = 2;
                 const point = toScreen(node.x, node.y);
-                const x = point.x;
-                const y = point.y + getNodeSize(node.connections) * globalScale + 6;
-                const bounds = {
-                    left: x - textWidth / 2 - horizontalPadding,
-                    top: y,
-                    right: x + textWidth / 2 + horizontalPadding,
-                    bottom: y + fontSize + verticalPadding * 2,
-                };
-                const candidates = [
-                    bounds,
-                    {
-                        ...bounds,
-                        top: point.y - getNodeSize(node.connections) * globalScale - 6 - (bounds.bottom - bounds.top),
-                        bottom: point.y - getNodeSize(node.connections) * globalScale - 6,
-                    },
-                ];
-                const placedBounds = candidates.find(
-                    (candidate) =>
-                        candidate.left >= 8 &&
-                        candidate.right <= dimensions.width - 8 &&
-                        candidate.top >= 8 &&
-                        candidate.bottom <= dimensions.height - 8 &&
-                        ![...occupiedBounds, ...nodeBounds].some((occupied) =>
-                            doGraphLabelBoundsOverlap(occupied, candidate, 2),
-                        ),
-                );
+                const placedBounds = layoutGraphNodeLabel({
+                    point,
+                    radius: getDrawnNodeRadius(node.connections, globalScale) * globalScale,
+                    labelWidth: textWidth + horizontalPadding * 2,
+                    labelHeight: fontSize + verticalPadding * 2,
+                    width: dimensions.width,
+                    height: dimensions.height,
+                    obstacles: occupiedBounds,
+                    nodes: nodeBounds,
+                    isSelected,
+                });
                 if (!placedBounds) {
                     continue;
                 }
@@ -648,7 +641,12 @@ export function GraphCanvas({
                     placedBounds.bottom - placedBounds.top,
                 );
                 ctx.fillStyle = palette.labelText;
-                ctx.fillText(label, x, placedBounds.top + verticalPadding);
+                ctx.fillText(
+                    label,
+                    (placedBounds.left + placedBounds.right) / 2,
+                    placedBounds.top + verticalPadding,
+                    placedBounds.right - placedBounds.left - horizontalPadding * 2,
+                );
                 ctx.restore();
             }
             ctx.restore();
@@ -703,7 +701,25 @@ export function GraphCanvas({
             role="region"
             aria-label="Connection map"
             aria-describedby="graph-map-areas"
+            tabIndex={-1}
         >
+            {focusedClusterId && (
+                <Button
+                    ref={allAreasRef}
+                    type="button"
+                    variant="raised"
+                    size="sm"
+                    className="absolute top-4 left-4 z-20 shadow-[var(--surface-shadow)]"
+                    onClick={() => {
+                        onClearFocus();
+                        containerRef.current?.focus({ preventScroll: true });
+                    }}
+                    aria-label="All areas"
+                >
+                    <Icon.ChevronLeft className="size-3.5" aria-hidden="true" />
+                    All areas
+                </Button>
+            )}
             <p id="graph-map-areas" className="sr-only">
                 {graphData.clusters
                     .map(
@@ -754,7 +770,12 @@ export function GraphCanvas({
                         ctx.arc(
                             node.x ?? 0,
                             node.y ?? 0,
-                            Math.max(getNodeSize(node.connections) + 5, 10 / globalScale),
+                            Math.max(
+                                getDrawnNodeRadius(node.connections, globalScale) + 5 / globalScale,
+                                (window.innerWidth < 1000 || window.matchMedia?.('(pointer: coarse)').matches
+                                    ? 20
+                                    : 10) / globalScale,
+                            ),
                             0,
                             2 * Math.PI,
                         );

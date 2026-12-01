@@ -1,27 +1,62 @@
 import classNames from 'classnames';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { type RefObject, useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import * as Icon from '~/components/icon';
 import { Input, Text } from '~/components/ui';
-import { filterGraphNodes, type GraphVisualNode } from './graph-data';
+import { filterGraphNodes, type GraphCluster, type GraphVisualNode } from './graph-data';
 import { getGraphAreaName } from './graph-labels';
 
 interface GraphNoteSearchProps {
+    inputRef?: RefObject<HTMLInputElement | null>;
+    clusters: GraphCluster[];
     nodes: GraphVisualNode[];
+    onFocusCluster: (clusterId: string) => void;
     onSelectNode: (nodeId: string) => void;
 }
 
-export function GraphNoteSearch({ nodes, onSelectNode }: GraphNoteSearchProps) {
+type SearchMatch = {
+    id: string;
+    key: string;
+    title: string;
+    description: string;
+    group: 'Areas' | 'Notes';
+};
+
+export function GraphNoteSearch({ inputRef, clusters, nodes, onFocusCluster, onSelectNode }: GraphNoteSearchProps) {
     const [query, setQuery] = useState('');
     const [isOpen, setIsOpen] = useState(false);
     const [activeIndex, setActiveIndex] = useState(0);
     const listId = useId();
     const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
-    const matches = useMemo(() => filterGraphNodes(nodes, query).slice(0, 8), [nodes, query]);
+    const matches = useMemo(() => {
+        const normalizedQuery = query.trim().toLowerCase();
+        const areas: SearchMatch[] = [...clusters]
+            .sort(
+                (first, second) =>
+                    second.nodeIds.length - first.nodeIds.length || first.label.localeCompare(second.label),
+            )
+            .filter((cluster) => cluster.label.toLowerCase().includes(normalizedQuery))
+            .map((cluster) => ({
+                id: cluster.id,
+                key: `area-${cluster.id}`,
+                title: cluster.label,
+                description: `${cluster.nodeIds.length} ${cluster.nodeIds.length === 1 ? 'note' : 'notes'}`,
+                group: 'Areas',
+            }));
+        const notes: SearchMatch[] = filterGraphNodes(nodes, query).map((node) => ({
+            id: node.id,
+            key: `note-${node.id}`,
+            title: node.title || 'Untitled',
+            description: getGraphAreaName({ label: node.clusterLabel, isIsolated: node.isIsolated }),
+            group: 'Notes',
+        }));
+        return [...areas, ...notes].slice(0, 8);
+    }, [clusters, nodes, query]);
     const activeOption = isOpen ? matches[activeIndex] : undefined;
-    const chooseNode = (node: GraphVisualNode) => {
-        onSelectNode(node.id);
-        setQuery(node.title || 'Untitled');
+    const chooseMatch = (match: SearchMatch) => {
+        if (match.group === 'Areas') onFocusCluster(match.id);
+        else onSelectNode(match.id);
+        setQuery(match.title);
         setIsOpen(false);
     };
 
@@ -41,6 +76,7 @@ export function GraphNoteSearch({ nodes, onSelectNode }: GraphNoteSearchProps) {
                 className="pointer-events-none absolute top-3.5 left-3.5 size-4 text-fg-tertiary"
             />
             <Input
+                ref={inputRef}
                 variant="raised"
                 size="lg"
                 role="combobox"
@@ -49,7 +85,7 @@ export function GraphNoteSearch({ nodes, onSelectNode }: GraphNoteSearchProps) {
                 aria-autocomplete="list"
                 aria-expanded={isOpen}
                 aria-controls={listId}
-                aria-activedescendant={activeOption ? `${listId}-${activeOption.id}` : undefined}
+                aria-activedescendant={activeOption ? `${listId}-${activeOption.key}` : undefined}
                 autoComplete="off"
                 value={query}
                 onFocus={() => setIsOpen(true)}
@@ -73,47 +109,81 @@ export function GraphNoteSearch({ nodes, onSelectNode }: GraphNoteSearchProps) {
                         });
                     } else if (event.key === 'Enter' && activeOption) {
                         event.preventDefault();
-                        chooseNode(activeOption);
+                        chooseMatch(activeOption);
                     }
                 }}
             />
             {isOpen && (
                 <div className="absolute top-full right-0 left-0 z-30 mt-2 rounded-lg bg-elevated p-1 shadow-[var(--surface-shadow)]">
                     <ul id={listId} role="listbox" aria-label="Matching notes" className="max-h-80 overflow-y-auto">
-                        {matches.map((node, index) => (
-                            <li key={node.id} role="presentation">
-                                <button
-                                    ref={(element) => {
-                                        optionRefs.current[index] = element;
-                                    }}
-                                    id={`${listId}-${node.id}`}
-                                    type="button"
-                                    role="option"
-                                    aria-label={`${node.title || 'Untitled'} · ${getGraphAreaName({ label: node.clusterLabel, isIsolated: node.isIsolated })}`}
-                                    aria-selected={index === activeIndex}
-                                    tabIndex={-1}
-                                    onMouseDown={(event) => event.preventDefault()}
-                                    onClick={() => chooseNode(node)}
-                                    className={classNames(
-                                        'flex min-h-11 w-full min-w-0 flex-col rounded-md px-3 py-2 text-left',
-                                        index === activeIndex
-                                            ? 'bg-accent-soft-primary text-accent-primary'
-                                            : 'text-fg-default hover:bg-hover-subtle',
-                                    )}
-                                >
-                                    <Text as="span" variant="meta" tone="current" className="w-full" truncate>
-                                        {node.title || 'Untitled'}
+                        {(['Areas', 'Notes'] as const).map((group) => {
+                            const groupMatches = matches.filter((match) => match.group === group);
+                            if (!groupMatches.length) return null;
+                            return (
+                                <li key={group} role="group" aria-labelledby={`${listId}-${group}`}>
+                                    <Text
+                                        id={`${listId}-${group}`}
+                                        as="p"
+                                        variant="label"
+                                        tone="tertiary"
+                                        className="px-3 py-2"
+                                    >
+                                        {group}
                                     </Text>
-                                    <Text as="span" variant="label" tone="tertiary" className="w-full" truncate>
-                                        {getGraphAreaName({ label: node.clusterLabel, isIsolated: node.isIsolated })}
-                                    </Text>
-                                </button>
-                            </li>
-                        ))}
+                                    <ul role="presentation">
+                                        {groupMatches.map((match) => {
+                                            const index = matches.indexOf(match);
+                                            return (
+                                                <li key={match.key} role="presentation">
+                                                    <button
+                                                        ref={(element) => {
+                                                            optionRefs.current[index] = element;
+                                                        }}
+                                                        id={`${listId}-${match.key}`}
+                                                        type="button"
+                                                        role="option"
+                                                        aria-label={`${match.title} · ${match.description}`}
+                                                        aria-selected={index === activeIndex}
+                                                        tabIndex={-1}
+                                                        onMouseDown={(event) => event.preventDefault()}
+                                                        onClick={() => chooseMatch(match)}
+                                                        className={classNames(
+                                                            'flex min-h-11 w-full min-w-0 flex-col rounded-md px-3 py-2 text-left',
+                                                            index === activeIndex
+                                                                ? 'bg-accent-soft-primary text-accent-primary'
+                                                                : 'text-fg-default hover:bg-hover-subtle',
+                                                        )}
+                                                    >
+                                                        <Text
+                                                            as="span"
+                                                            variant="meta"
+                                                            tone="current"
+                                                            className="w-full"
+                                                            truncate
+                                                        >
+                                                            {match.title}
+                                                        </Text>
+                                                        <Text
+                                                            as="span"
+                                                            variant="label"
+                                                            tone="tertiary"
+                                                            className="w-full"
+                                                            truncate
+                                                        >
+                                                            {match.description}
+                                                        </Text>
+                                                    </button>
+                                                </li>
+                                            );
+                                        })}
+                                    </ul>
+                                </li>
+                            );
+                        })}
                     </ul>
                     {matches.length === 0 && (
                         <Text as="p" variant="meta" tone="tertiary" role="status" className="px-3 py-4">
-                            No matching notes
+                            No matching notes or areas
                         </Text>
                     )}
                 </div>

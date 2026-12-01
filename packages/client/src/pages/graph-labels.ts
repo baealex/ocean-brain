@@ -141,6 +141,70 @@ export function layoutGraphAreaLabels({ labels, width, height, obstacles, nodes 
     return placed;
 }
 
+interface GraphNodeLabelLayoutOptions {
+    point: { x: number; y: number };
+    radius: number;
+    labelWidth: number;
+    labelHeight: number;
+    width: number;
+    height: number;
+    obstacles: GraphLabelBounds[];
+    nodes: GraphLabelBounds[];
+    isSelected: boolean;
+}
+
+export function layoutGraphNodeLabel({
+    point,
+    radius,
+    labelWidth,
+    labelHeight,
+    width,
+    height,
+    obstacles,
+    nodes,
+    isSelected,
+}: GraphNodeLabelLayoutOptions) {
+    const margin = 8;
+    const drawnWidth = Math.min(labelWidth, Math.max(1, width - margin * 2));
+    const boundsAt = (x: number, y: number): GraphLabelBounds => ({
+        left: x,
+        top: y,
+        right: x + drawnWidth,
+        bottom: y + labelHeight,
+    });
+    const candidates = [
+        boundsAt(point.x - drawnWidth / 2, point.y + radius + 6),
+        boundsAt(point.x - drawnWidth / 2, point.y - radius - 6 - labelHeight),
+    ];
+    const insideViewport = (bounds: GraphLabelBounds) =>
+        bounds.left >= margin &&
+        bounds.right <= width - margin &&
+        bounds.top >= margin &&
+        bounds.bottom <= height - margin;
+    const avoids = (bounds: GraphLabelBounds, occupied: GraphLabelBounds[]) =>
+        !occupied.some((other) => doGraphLabelBoundsOverlap(bounds, other, 2));
+
+    if (isSelected) {
+        const x = clampGraphLabelCenter(point.x, drawnWidth, margin, width - margin) - drawnWidth / 2;
+        for (let y = margin; y + labelHeight <= height - margin; y += labelHeight + 6) {
+            candidates.push(boundsAt(x, y), boundsAt(margin, y), boundsAt(width - margin - drawnWidth, y));
+        }
+    }
+
+    const occupied = [...obstacles, ...nodes];
+    const placed = candidates.find((bounds) => insideViewport(bounds) && avoids(bounds, occupied));
+    if (placed || !isSelected) return placed;
+
+    const clearOfControls = candidates.find((bounds) => insideViewport(bounds) && avoids(bounds, obstacles));
+    return (
+        clearOfControls ??
+        boundsAt(
+            clampGraphLabelCenter(point.x, drawnWidth, margin, width - margin) - drawnWidth / 2,
+            Math.max(margin, Math.min(height - margin - labelHeight, point.y + radius + 6)),
+        )
+    );
+}
+
 export function shouldShowGraphNodeLabel(
     node: GraphVisualNode,
     {

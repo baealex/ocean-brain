@@ -22,6 +22,7 @@ const apiMocks = vi.hoisted(() => ({
 }));
 
 interface CanvasContract {
+    width?: number;
     graphData?: {
         nodes: GraphVisualNode[];
         clusters: Array<{ id: string; label: string; hubNodeId: string; x: number; y: number }>;
@@ -30,6 +31,7 @@ interface CanvasContract {
     onNodeClick?: (node: { id: string }) => void;
     onBackgroundClick?: (event: MouseEvent) => void;
     onRenderFramePost?: (ctx: CanvasRenderingContext2D, scale: number) => void;
+    nodeCanvasObject?: (node: GraphVisualNode, ctx: CanvasRenderingContext2D, scale: number) => void;
     nodePointerAreaPaint?: (node: GraphVisualNode, color: string, ctx: CanvasRenderingContext2D, scale: number) => void;
 }
 
@@ -212,29 +214,22 @@ describe('<Graph />', () => {
 
     afterEach(() => vi.restoreAllMocks());
 
-    it('puts note search in the header and starts with areas listed largest first', async () => {
+    it('starts with a full-width canvas and header search without navigation panels', async () => {
         renderGraph();
-
         const search = await screen.findByRole('combobox', { name: 'Find a note' });
-        const overview = screen.getByRole('region', { name: 'Explore areas' });
+        const canvas = screen.getByRole('region', { name: 'Connection map' });
         const insights = screen.getByRole('region', { name: 'Next steps' });
-        const areaList = within(overview).getByRole('list', { name: 'Connection areas' });
-
         expect(screen.getByRole('heading', { level: 1, name: 'Knowledge Graph' })).toHaveTextContent('Graph');
         expect(search.closest('header')).toContainElement(screen.getByRole('heading', { level: 1 }));
-        expect(screen.queryByRole('button', { name: /Explore areas/ })).not.toBeInTheDocument();
-        expect(screen.getByRole('region', { name: 'Connection map' }).compareDocumentPosition(overview)).toBe(
-            Node.DOCUMENT_POSITION_FOLLOWING,
-        );
-        expect(overview.compareDocumentPosition(insights)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+        expect(screen.queryByRole('region', { name: 'Explore areas' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('list', { name: 'Connection areas' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('list', { name: 'Area notes' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'All areas' })).not.toBeInTheDocument();
+        expect(document.querySelector('.graph-note-panel')).not.toBeInTheDocument();
+        expect(canvas).toHaveClass('w-full');
+        expect(canvas.compareDocumentPosition(insights)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
         expect(screen.getByTestId('force-graph')).toBeInTheDocument();
-        expect(
-            within(areaList)
-                .getAllByRole('button')
-                .map((button) => button.getAttribute('aria-label')),
-        ).toEqual(['Graph ideas area · 3 notes', 'Reading queue area · 2 notes']);
         expect(screen.getByRole('button', { name: 'Review notes' })).toBeInTheDocument();
-        expect(screen.queryByText(/Start with/)).not.toBeInTheDocument();
     });
 
     it('opens an inline unlinked-note review without adding notes to the canvas', async () => {
@@ -261,65 +256,73 @@ describe('<Graph />', () => {
         expect(screen.queryByRole('region', { name: 'Review notes without connections' })).not.toBeInTheDocument();
     });
 
-    it('keeps every connection area actionable from the overview', async () => {
+    it('keeps every connection area actionable through search', async () => {
         const user = userEvent.setup();
         apiMocks.fetchNoteGraph.mockResolvedValue({ type: 'success', noteGraph: fourAreaFixture });
         renderGraph();
-        const areaList = await screen.findByRole('list', { name: 'Connection areas' });
-        expect(within(areaList).getAllByRole('button')).toHaveLength(4);
-
-        await user.click(within(areaList).getByRole('button', { name: /Area 4/ }));
-        const area = screen.getByRole('region', { name: 'Area 4 area' });
-        expect(within(area).getByText('2 notes')).toBeInTheDocument();
-        expect(within(area).getByRole('list', { name: 'Area notes' }).children).toHaveLength(2);
+        await user.click(await screen.findByRole('combobox', { name: 'Find a note' }));
+        const areas = screen.getByRole('group', { name: 'Areas' });
+        expect(within(areas).getAllByRole('option')).toHaveLength(4);
+        await user.click(within(areas).getByRole('option', { name: 'Area 4 · 2 notes' }));
         expect(screen.getByRole('status')).toHaveTextContent('Area 4 area highlighted');
+        expect(screen.queryByRole('list', { name: 'Area notes' })).not.toBeInTheDocument();
+        expect(document.querySelector('.graph-note-panel')).not.toBeInTheDocument();
+        expect(
+            within(screen.getByRole('region', { name: 'Connection map' })).getByRole('button', { name: 'All areas' }),
+        ).toBeInTheDocument();
     });
 
-    it('focuses an area from the panel, sorts its notes by connections, and returns to all areas', async () => {
+    it('focuses an area through search, selects its note, and returns to the overview', async () => {
         const user = userEvent.setup();
         renderGraph();
-        const areaList = await screen.findByRole('list', { name: 'Connection areas' });
-        await user.click(within(areaList).getByRole('button', { name: /Graph ideas/ }));
-
-        const area = screen.getByRole('region', { name: 'Graph ideas area' });
-        expect(within(area).getByText('3 notes')).toBeInTheDocument();
-        expect(within(area).getByRole('heading', { name: 'Graph ideas area' })).toHaveFocus();
-        const notes = within(area).getByRole('list', { name: 'Area notes' });
-        expect(
-            within(notes)
-                .getAllByRole('button')
-                .map((button) => button.textContent),
-        ).toEqual(['Graph ideas2 connections', 'Search notes2 connections', 'Product direction1 connections']);
-        await user.click(within(notes).getByRole('button', { name: /Search notes/ }));
-        expect(routeState.navigate.mock.calls.at(-1)?.[0].search({})).toEqual({ selected: '3' });
-
+        const search = await screen.findByRole('combobox', { name: 'Find a note' });
+        await user.type(search, 'Graph ideas');
+        await user.keyboard('{Enter}');
+        expect(screen.getByRole('status')).toHaveTextContent('Graph ideas area highlighted');
+        expect(search).toHaveFocus();
+        await user.clear(search);
+        await user.type(search, 'Search notes');
+        await user.keyboard('{Enter}');
+        expect(routeState.search.selected).toBe('3');
+        expect(screen.getByRole('region', { name: 'Search notes' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'All areas' })).toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: 'All areas' }));
-        expect(screen.getByRole('list', { name: 'Connection areas' })).toBeInTheDocument();
-        expect(screen.queryByRole('list', { name: 'Area notes' })).not.toBeInTheDocument();
-        expect(screen.getByRole('heading', { name: 'Explore areas' })).toHaveFocus();
-        expect(routeState.navigate.mock.calls.at(-1)?.[0].search({ selected: '3' })).toEqual({ selected: undefined });
+        expect(screen.getByRole('region', { name: 'Connection map' })).toHaveFocus();
+        expect(screen.queryByRole('button', { name: 'All areas' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('region', { name: 'Search notes' })).not.toBeInTheDocument();
+        expect(routeState.search.selected).toBeUndefined();
     });
 
-    it('restores a selected node into a focused insight panel', async () => {
+    it('restores a selected note with its connections collapsed by default', async () => {
+        const user = userEvent.setup();
         routeState.search = { selected: '2' };
         renderGraph();
 
         const selectedNote = await screen.findByRole('region', { name: 'Graph ideas' });
 
         expect(within(selectedNote).getByRole('heading', { name: 'Graph ideas' })).toBeInTheDocument();
+        const disclosure = within(selectedNote).getByRole('button', { name: '2 connections' });
+        expect(disclosure).toHaveAttribute('aria-expanded', 'false');
+        expect(within(selectedNote).queryByRole('list', { name: 'Connected notes' })).not.toBeInTheDocument();
+        await user.click(disclosure);
+        expect(disclosure).toHaveAttribute('aria-expanded', 'true');
         expect(within(selectedNote).getByRole('button', { name: 'Product direction' })).toBeInTheDocument();
         expect(within(selectedNote).getByRole('button', { name: 'Search notes' })).toBeInTheDocument();
         expect(within(selectedNote).getByRole('link', { name: 'Graph ideas' })).toHaveAttribute('href', '/2');
-        expect(screen.getByRole('status')).toHaveTextContent('Graph ideas selected as the center of its area');
+        expect(screen.getByRole('status')).toHaveTextContent('Graph ideas selected in Graph ideas area');
     });
 
-    it('does not repeat the title of a note that anchors its area', async () => {
+    it('keeps the area and connection count in one quiet line even for an area hub', async () => {
         routeState.search = { selected: '2' };
         renderGraph();
-
         const selectedNote = await screen.findByRole('region', { name: 'Graph ideas' });
-
-        expect(within(selectedNote).getAllByText(/Graph ideas/)).toHaveLength(1);
+        expect(within(selectedNote).getByRole('heading', { name: 'Graph ideas' })).toBeInTheDocument();
+        expect(within(selectedNote).getByText('Graph ideas area').closest('p')).toHaveTextContent(
+            'Graph ideas area · 2 connections',
+        );
+        expect(within(selectedNote).getByRole('link', { name: 'Graph ideas' }).firstElementChild).toHaveClass(
+            'line-clamp-2',
+        );
     });
 
     it('names the area of a selected note that does not anchor it', async () => {
@@ -328,7 +331,9 @@ describe('<Graph />', () => {
 
         const selectedNote = await screen.findByRole('region', { name: 'Product direction' });
 
-        expect(within(selectedNote).getByText('Graph ideas area')).toBeInTheDocument();
+        expect(within(selectedNote).getByText('Graph ideas area').closest('p')).toHaveTextContent(
+            'Graph ideas area · 1 connection',
+        );
     });
 
     it('restores an isolated note with a direct open-note action', async () => {
@@ -337,7 +342,9 @@ describe('<Graph />', () => {
 
         const selectedNote = await screen.findByRole('region', { name: 'Unlinked scratch' });
 
-        expect(within(selectedNote).getByText('Unlinked notes')).toBeInTheDocument();
+        expect(within(selectedNote).getByText('Unlinked notes').closest('p')).toHaveTextContent(
+            'Unlinked notes · 0 connections',
+        );
         expect(within(selectedNote).getByRole('link', { name: 'Unlinked scratch' })).toHaveAttribute('href', '/6');
         expect(screen.getByRole('status')).toHaveTextContent('Unlinked scratch selected in Unlinked notes');
     });
@@ -392,6 +399,10 @@ describe('<Graph />', () => {
         routeState.search = { selected: '0' };
         renderGraph();
         const panel = await screen.findByRole('region', { name: 'Team meeting' });
+        const disclosure = within(panel).getByRole('button', { name: '8 connections' });
+        expect(disclosure).toHaveAttribute('aria-expanded', 'false');
+        expect(within(panel).queryByRole('list', { name: 'Connected notes' })).not.toBeInTheDocument();
+        await user.click(disclosure);
         const connections = within(panel).getByRole('list', { name: 'Connected notes' });
 
         expect(within(connections).getAllByRole('button')).toHaveLength(6);
@@ -404,6 +415,9 @@ describe('<Graph />', () => {
         await user.click(within(connections).getByRole('button', { name: 'Connected note 8' }));
 
         expect(routeState.navigate.mock.calls[0][0].search({})).toEqual({ selected: '8' });
+        expect(screen.getByRole('heading', { name: 'Connected note 8' })).toHaveFocus();
+        expect(screen.getByRole('button', { name: '1 connection' })).toHaveAttribute('aria-expanded', 'false');
+        expect(screen.queryByRole('list', { name: 'Connected notes' })).not.toBeInTheDocument();
     });
 
     it('finds a note using the keyboard and keeps the selection in the URL', async () => {
@@ -446,8 +460,9 @@ describe('<Graph />', () => {
             },
         );
         try {
+            routeState.search = { selected: '2' };
             renderGraph();
-            const panel = await screen.findByRole('region', { name: 'Explore areas' });
+            const panel = await screen.findByRole('region', { name: 'Graph ideas' });
             forceGraphState.zoom.mockReturnValue(1.5);
             const resize = callbacks.get(panel.parentElement!);
             expect(resize).toBeDefined();
@@ -471,17 +486,18 @@ describe('<Graph />', () => {
         );
         forceGraphState.screen2GraphCoords.mockReturnValue({ x: shape.centerX, y: shape.centerY });
         act(() => forceGraphState.props?.onBackgroundClick?.(new MouseEvent('click', { clientX: 450, clientY: 300 })));
-        expect(screen.getByRole('region', { name: `${cluster.label} area` })).toBeInTheDocument();
+        expect(screen.getByRole('status')).toHaveTextContent(`${cluster.label} area highlighted`);
+        expect(document.querySelector('.graph-note-panel')).not.toBeInTheDocument();
         await waitFor(() => expect(forceGraphState.centerAt).toHaveBeenCalled());
         const zoom = forceGraphState.zoom.mock.calls.filter((call) => call.length === 2 && call[1] !== 0).at(-1)![0];
         const [centerX, centerY] = forceGraphState.centerAt.mock.calls.at(-1)!;
         const right = (shape.centerX + shape.radiusX - centerX) * zoom + 450;
         expect(right).toBeLessThanOrEqual(900 - 66);
-        expect((shape.centerX - shape.radiusX - centerX) * zoom + 450).toBeGreaterThanOrEqual(320);
+        expect((shape.centerX - shape.radiusX - centerX) * zoom + 450).toBeGreaterThanOrEqual(32);
         expect((shape.centerY - shape.radiusY - centerY) * zoom + 300).toBeGreaterThanOrEqual(50);
         await user.click(screen.getByRole('button', { name: 'All areas' }));
         await user.click(screen.getByRole('button', { name: 'Fit connection map' }));
-        expect(screen.getByRole('list', { name: 'Connection areas' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'All areas' })).not.toBeInTheDocument();
         const overviewZoom = forceGraphState.zoom.mock.calls.at(-1)![0];
         expect(overviewZoom).toBeLessThan(zoom);
     });
@@ -505,8 +521,9 @@ describe('<Graph />', () => {
         });
         const user = userEvent.setup();
         renderGraph();
-        const areas = await screen.findByRole('list', { name: 'Connection areas' });
-        await user.click(within(areas).getByRole('button', { name: /Graph ideas/ }));
+        const search = await screen.findByRole('combobox', { name: 'Find a note' });
+        await user.type(search, 'Graph ideas');
+        await user.keyboard('{Enter}');
         await waitFor(() => expect(forceGraphState.centerAt).toHaveBeenCalled());
         const zoom = forceGraphState.zoom.mock.calls.at(-1)![0];
         const [centerX, centerY] = forceGraphState.centerAt.mock.calls.at(-1)!;
@@ -520,18 +537,22 @@ describe('<Graph />', () => {
         expect((shape.centerX - shape.radiusX - centerX) * zoom + 179).toBeGreaterThanOrEqual(20);
     });
 
-    it('returns from a selected area note to the same area when deselected', async () => {
+    it('keeps area focus after deselecting its note and restores focus to search', async () => {
         const user = userEvent.setup();
         renderGraph();
-        const areas = await screen.findByRole('list', { name: 'Connection areas' });
-        await user.click(within(areas).getByRole('button', { name: /Graph ideas/ }));
-        await user.click(
-            within(screen.getByRole('list', { name: 'Area notes' })).getByRole('button', { name: /Product direction/ }),
-        );
+        const search = await screen.findByRole('combobox', { name: 'Find a note' });
+        await user.type(search, 'Graph ideas');
+        await user.keyboard('{Enter}');
+        await user.clear(search);
+        await user.type(search, 'Product direction');
+        await user.keyboard('{Enter}');
         expect(screen.getByRole('region', { name: 'Product direction' })).toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: 'Deselect node' }));
-        expect(screen.getByRole('region', { name: 'Graph ideas area' })).toBeInTheDocument();
-        expect(screen.getByRole('heading', { name: 'Graph ideas area' })).toHaveFocus();
+        expect(screen.queryByRole('region', { name: 'Product direction' })).not.toBeInTheDocument();
+        expect(screen.getByRole('status')).toHaveTextContent('Graph ideas area highlighted');
+        expect(screen.getByRole('button', { name: 'All areas' })).toBeInTheDocument();
+        expect(search).toHaveFocus();
+        expect(routeState.search.selected).toBeUndefined();
     });
 
     it('centers and zooms on a search selection and can refocus the same note', async () => {
@@ -554,6 +575,7 @@ describe('<Graph />', () => {
         mockGraphGeometry();
         renderGraph();
         await screen.findByTestId('force-graph');
+        await waitFor(() => expect(forceGraphState.props?.width).toBe(900));
         const context = {
             canvas: { width: 900 },
             getTransform: () => ({ a: 1, d: 1, e: 450, f: 300 }),
@@ -570,8 +592,82 @@ describe('<Graph />', () => {
         expect(calls.filter(([text]) => text === 'Reading queue')).toHaveLength(1);
         const [, x, y] = calls.find(([text]) => text === 'Reading queue')!;
         act(() => forceGraphState.props?.onBackgroundClick?.(new MouseEvent('click', { clientX: x, clientY: y + 4 })));
-        expect(screen.getByRole('region', { name: 'Reading queue area' })).toBeInTheDocument();
+        expect(screen.getByRole('status')).toHaveTextContent('Reading queue area highlighted');
+        expect(screen.getByRole('button', { name: 'All areas' })).toBeInTheDocument();
         expect(forceGraphState.screen2GraphCoords).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        { id: '1', title: 'Product direction' },
+        { id: '2', title: 'Graph ideas' },
+    ])('always draws the selected title for $title despite collisions and zoom', async ({ id, title }) => {
+        mockGraphGeometry();
+        routeState.search = { selected: id };
+        renderGraph();
+        await screen.findByTestId('force-graph');
+        await waitFor(() => expect(forceGraphState.props?.width).toBe(900));
+        for (const node of forceGraphState.props!.graphData!.nodes) {
+            node.x = 0;
+            node.y = 0;
+        }
+        for (const scale of [0.3, 1, 5]) {
+            const context = {
+                canvas: { width: 900 },
+                getTransform: () => ({ a: scale, d: scale, e: 20, f: 20 }),
+                measureText: (text: string) => ({ width: text.length * 6 }),
+                save: vi.fn(),
+                restore: vi.fn(),
+                setTransform: vi.fn(),
+                fillRect: vi.fn(),
+                fillText: vi.fn(),
+            };
+            act(() =>
+                forceGraphState.props?.onRenderFramePost?.(context as unknown as CanvasRenderingContext2D, scale),
+            );
+            const labels = context.fillText.mock.calls.filter(([text]) => text === title);
+            expect(labels).toHaveLength(1);
+            const [, x, y, width] = labels[0];
+            expect(x - width / 2).toBeGreaterThanOrEqual(8);
+            expect(x + width / 2).toBeLessThanOrEqual(892);
+            expect(y).toBeGreaterThanOrEqual(8);
+            expect(y).toBeLessThan(592);
+            expect(x - width / 2 > 296 || y > 316).toBe(true);
+        }
+    });
+
+    it('caps drawn node radii at twelve screen pixels while preserving smaller nodes', async () => {
+        renderGraph();
+        await screen.findByTestId('force-graph');
+        const node = forceGraphState.props!.graphData!.nodes[0];
+        const context = { beginPath: vi.fn(), arc: vi.fn(), fill: vi.fn(), stroke: vi.fn() };
+        for (const connections of [1, 100]) {
+            for (const scale of [0.3, 1, 3.2, 5]) {
+                forceGraphState.props?.nodeCanvasObject?.(
+                    { ...node, connections },
+                    context as unknown as CanvasRenderingContext2D,
+                    scale,
+                );
+                expect(context.arc.mock.calls.at(-1)![2] * scale).toBeLessThanOrEqual(12);
+            }
+        }
+        expect(context.arc.mock.calls[0][2] * 0.3).toBeLessThan(12);
+    });
+
+    it('keeps touch pointer targets at least forty screen pixels across at every zoom', async () => {
+        vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
+        renderGraph();
+        await screen.findByTestId('force-graph');
+        const node = forceGraphState.props!.graphData!.nodes[0];
+        const context = { beginPath: vi.fn(), arc: vi.fn(), fill: vi.fn() };
+        for (const scale of [0.3, 1, 5]) {
+            forceGraphState.props?.nodePointerAreaPaint?.(
+                node,
+                'pointer',
+                context as unknown as CanvasRenderingContext2D,
+                scale,
+            );
+            expect(context.arc.mock.calls.at(-1)![2] * scale * 2).toBeGreaterThanOrEqual(40);
+        }
     });
 
     it('keeps node pointer targets at least twenty screen pixels across at every zoom', async () => {

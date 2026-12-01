@@ -3,10 +3,11 @@ import { createReactInlineContentSpec, type ReactCustomInlineContentRenderProps 
 import { useNavigate } from '@tanstack/react-router';
 import type { KeyboardEvent, MouseEvent } from 'react';
 
+import * as Icon from '~/components/icon';
 import { NOTE_ROUTE } from '~/modules/url';
 
 const referenceClassName =
-    'focus-ring-soft inline-flex cursor-pointer items-center rounded-[8px] border border-border-subtle bg-[color-mix(in_srgb,var(--elevated)_72%,var(--hover-subtle))] px-2 py-0.5 text-xs font-semibold text-fg-secondary transition-colors hover:border-border-secondary hover:bg-elevated hover:text-fg-default dark:bg-[color-mix(in_srgb,var(--elevated)_82%,var(--hover-subtle))]';
+    'focus-ring-soft inline-flex cursor-pointer items-baseline gap-1 rounded-[6px] px-0.5 font-medium text-accent-primary underline decoration-accent-primary/30 decoration-1 underline-offset-[3px] transition-colors hover:bg-accent-soft-primary hover:decoration-accent-primary';
 
 const referenceConfig = {
     type: 'reference',
@@ -55,7 +56,8 @@ function ReferenceContent(props: ReferenceRenderProps) {
                 navigateToReference();
             }}
         >
-            <span>[{props.inlineContent.props.title}]</span>
+            <Icon.FileNote aria-hidden="true" className="size-3.5 shrink-0 self-center" />
+            <span>{props.inlineContent.props.title}</span>
         </span>
     );
 }

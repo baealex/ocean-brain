@@ -1,6 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import classNames from 'classnames';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import {
@@ -493,7 +492,7 @@ const NotePropertiesPanel = forwardRef<NotePropertiesPanelRef, NotePropertiesPan
                     No properties yet.
                 </Text>
             ) : (
-                <div className="divide-y divide-border-subtle">
+                <div className="flex flex-col">
                     {rows.map((row) => {
                         const propertyLabelId = `note-property-${row.id}-label`;
                         const propertyValueId = getPropertyValueId(row.id);
@@ -502,7 +501,7 @@ const NotePropertiesPanel = forwardRef<NotePropertiesPanelRef, NotePropertiesPan
                         return (
                             <div
                                 key={row.id}
-                                className="group grid grid-cols-[minmax(0,5.5rem)_minmax(0,1fr)_auto] items-center gap-1 py-1.5 sm:grid-cols-[minmax(0,180px)_minmax(0,1fr)_auto] sm:gap-2 sm:py-2"
+                                className="group grid grid-cols-[minmax(0,5.5rem)_minmax(0,1fr)_auto] items-center gap-1 py-0.5 sm:grid-cols-[minmax(0,160px)_minmax(0,24rem)_auto] sm:gap-2"
                             >
                                 <div className="flex min-w-0 items-center gap-2 px-1" title={row.name}>
                                     <Text
@@ -520,7 +519,7 @@ const NotePropertiesPanel = forwardRef<NotePropertiesPanelRef, NotePropertiesPan
                                     <Select
                                         id={propertyValueId}
                                         size="sm"
-                                        variant="soft"
+                                        variant="quiet"
                                         className="min-w-0"
                                         value={row.value || 'false'}
                                         disabled={disabled}
@@ -534,7 +533,7 @@ const NotePropertiesPanel = forwardRef<NotePropertiesPanelRef, NotePropertiesPan
                                     <Select
                                         id={propertyValueId}
                                         size="sm"
-                                        variant="soft"
+                                        variant="quiet"
                                         className="min-w-0"
                                         value={row.value}
                                         placeholder="Select option"
@@ -557,7 +556,7 @@ const NotePropertiesPanel = forwardRef<NotePropertiesPanelRef, NotePropertiesPan
                                             id={propertyValueId}
                                             className="min-w-0"
                                             size="sm"
-                                            variant="soft"
+                                            variant="quiet"
                                             type="url"
                                             aria-label="Property value"
                                             placeholder="https://example.com"
@@ -588,7 +587,7 @@ const NotePropertiesPanel = forwardRef<NotePropertiesPanelRef, NotePropertiesPan
                                     <Input
                                         id={propertyValueId}
                                         size="sm"
-                                        variant="soft"
+                                        variant="quiet"
                                         type={
                                             row.valueType === 'date'
                                                 ? 'date'
@@ -621,13 +620,7 @@ const NotePropertiesPanel = forwardRef<NotePropertiesPanelRef, NotePropertiesPan
                 </div>
             )}
 
-            <div
-                ref={addControlsRef}
-                className={classNames(
-                    'flex flex-wrap items-center gap-2',
-                    rows.length > 0 ? 'mt-1 border-t border-border-subtle pt-3' : 'mt-2',
-                )}
-            >
+            <div ref={addControlsRef} className="mt-2 flex flex-wrap items-center gap-2 empty:hidden">
                 {propertyKeysQuery.isLoading ? (
                     <Button type="button" size="sm" variant="subtle" disabled>
                         Loading properties...
@@ -671,11 +664,7 @@ const NotePropertiesPanel = forwardRef<NotePropertiesPanelRef, NotePropertiesPan
                             ))}
                         </DropdownMenuContent>
                     </DropdownMenu>
-                ) : hasPropertyDefinitions ? (
-                    <Text as="span" variant="label" tone="tertiary" className="px-1">
-                        All shared properties are attached.
-                    </Text>
-                ) : (
+                ) : hasPropertyDefinitions ? null : (
                     <Button asChild size="sm" variant="subtle">
                         <Link to={SETTINGS_PROPERTIES_ROUTE} search={{ page: 1, workspace: workspaceId }}>
                             <Icon.Plus className="h-4 w-4" />

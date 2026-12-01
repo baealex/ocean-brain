@@ -18,6 +18,7 @@ export const inputVariants = cva(
                 default: ['border-border-control', 'bg-elevated'],
                 soft: ['border-border-secondary', 'bg-elevated', 'hover:bg-hover-subtle'],
                 ghost: ['border-transparent', 'bg-subtle', 'hover:bg-hover-subtle'],
+                quiet: ['border-transparent', 'bg-transparent', 'hover:bg-hover-subtle', 'focus:bg-elevated'],
                 raised: ['border-border-subtle', 'bg-elevated', 'hover:border-border-secondary'],
                 error: ['border-border-error', 'bg-accent-soft-danger/40'],
             },

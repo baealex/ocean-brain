@@ -159,8 +159,9 @@ export default function NoteEditorHeader({
                                 weight="medium"
                                 tone="tertiary"
                                 className="basis-full sm:basis-auto"
+                                title={createdAt}
                             >
-                                Created {createdAt}
+                                Created {createdAt.slice(0, 10)}
                             </Text>
                         </>
                     )}

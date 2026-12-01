@@ -155,6 +155,14 @@ describe('selected note label placement', () => {
         expect(bounds!.top).toBeGreaterThan(350);
     });
 
+    it('keeps the selected label beside its note when only other notes are in the way', () => {
+        const crowded = { left: 0, top: 0, right: 358, bottom: 506 };
+        const bounds = layoutGraphNodeLabel({ ...options, obstacles: [], nodes: [crowded] });
+        expect(bounds).toBeDefined();
+        expect(bounds!.top).toBeLessThanOrEqual(100 + 12 + 6);
+        expect(bounds!.bottom).toBeGreaterThanOrEqual(100 - 12 - 6);
+    });
+
     it('keeps the selected label even when every position collides, while ordinary labels may hide', () => {
         const occupied = { left: 0, top: 0, right: 358, bottom: 506 };
         expect(

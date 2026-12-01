@@ -1,4 +1,4 @@
-import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type PointerEvent, type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import ForceGraph2D, { type ForceGraphMethods, type LinkObject, type NodeObject } from 'react-force-graph-2d';
 
 import * as Icon from '~/components/icon';
@@ -109,6 +109,7 @@ export function GraphCanvas({
         height: 576,
     });
     const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
+    const [hoveredClusterId, setHoveredClusterId] = useState<string | null>(null);
 
     const { theme } = useTheme((state) => state);
     const graphTheme = getGraphTheme(theme);
@@ -286,21 +287,18 @@ export function GraphCanvas({
         return () => window.clearTimeout(timeoutId);
     }, [fitGraph, focusedClusterId, focusRequest, selectedNodeId]);
 
-    const handleBackgroundClick = useCallback(
-        (event: MouseEvent) => {
+    const findAreaAt = useCallback(
+        (clientX: number, clientY: number) => {
             const rect = containerRef.current?.getBoundingClientRect();
             const graph = graphRef.current;
-            if (!rect || !graph) return;
-            const x = event.clientX - rect.left;
-            const y = event.clientY - rect.top;
+            if (!rect || !graph) return undefined;
+            const x = clientX - rect.left;
+            const y = clientY - rect.top;
             const label = areaLabelBoundsRef.current.find(
                 ({ bounds }) =>
                     x >= bounds.left - 6 && x <= bounds.right + 6 && y >= bounds.top - 6 && y <= bounds.bottom + 6,
             );
-            if (label) {
-                onFocusCluster(label.id);
-                return;
-            }
+            if (label) return label.id;
             const point = graph.screen2GraphCoords(x, y);
             const areas = graphData.clusters
                 .map((cluster) => ({
@@ -318,11 +316,28 @@ export function GraphCanvas({
                     (first, second) =>
                         first.shape.radiusX * first.shape.radiusY - second.shape.radiusX * second.shape.radiusY,
                 );
-            if (areas[0]) onFocusCluster(areas[0].cluster.id);
+            return areas[0]?.cluster.id ?? null;
+        },
+        [focusedClusterId, graphData.clusters, nodesByCluster],
+    );
+
+    const handleBackgroundClick = useCallback(
+        (event: MouseEvent) => {
+            const areaId = findAreaAt(event.clientX, event.clientY);
+            if (areaId === undefined) return;
+            if (areaId) onFocusCluster(areaId);
             else onClearFocus();
         },
-        [focusedClusterId, graphData.clusters, nodesByCluster, onClearFocus, onFocusCluster],
+        [findAreaAt, onClearFocus, onFocusCluster],
     );
+
+    const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
+        const next =
+            event.pointerType !== 'mouse' || hoveredNodeId || focusedClusterId
+                ? null
+                : (findAreaAt(event.clientX, event.clientY) ?? null);
+        setHoveredClusterId((current) => (current === next ? current : next));
+    };
 
     const handleNodeClick = useCallback(
         (node: CanvasNode) => {
@@ -371,21 +386,23 @@ export function GraphCanvas({
                     continue;
                 }
 
-                const isFocused = focusedId === cluster.id || selectedClusterId === cluster.id;
-                const isDimmed = Boolean(
-                    (focusedId && focusedId !== cluster.id) || (selectedClusterId && selectedClusterId !== cluster.id),
-                );
+                if (focusedId || selectedClusterId || cluster.id !== hoveredClusterId) {
+                    continue;
+                }
 
                 ctx.save();
                 ctx.beginPath();
                 ctx.ellipse(centerX, centerY, radiusX, radiusY, 0, 0, Math.PI * 2);
-                ctx.fillStyle = getGraphClusterAreaFill(theme, cluster.colorIndex, { isFocused, isDimmed });
+                ctx.fillStyle = getGraphClusterAreaFill(theme, cluster.colorIndex, {
+                    isFocused: false,
+                    isDimmed: false,
+                });
                 ctx.fill();
 
                 ctx.restore();
             }
         },
-        [graphData.clusters, nodesByCluster, selectedNodeId, theme],
+        [graphData.clusters, hoveredClusterId, nodesByCluster, selectedNodeId, theme],
     );
 
     const nodeCanvasObject = useCallback(
@@ -697,7 +714,9 @@ export function GraphCanvas({
     return (
         <div
             ref={containerRef}
-            className={`surface-base graph-viewport graph-canvas relative w-full max-w-full overflow-hidden ${hoveredNodeId ? 'cursor-pointer' : 'cursor-default'}`}
+            className={`surface-base graph-viewport graph-canvas relative w-full max-w-full overflow-hidden ${hoveredNodeId || hoveredClusterId ? 'cursor-pointer' : 'cursor-default'}`}
+            onPointerMove={handlePointerMove}
+            onPointerLeave={() => setHoveredClusterId(null)}
             role="region"
             aria-label="Connection map"
             aria-describedby="graph-map-areas"

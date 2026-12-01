@@ -184,24 +184,25 @@ export function layoutGraphNodeLabel({
     const avoids = (bounds: GraphLabelBounds, occupied: GraphLabelBounds[]) =>
         !occupied.some((other) => doGraphLabelBoundsOverlap(bounds, other, 2));
 
-    if (isSelected) {
-        const x = clampGraphLabelCenter(point.x, drawnWidth, margin, width - margin) - drawnWidth / 2;
-        for (let y = margin; y + labelHeight <= height - margin; y += labelHeight + 6) {
-            candidates.push(boundsAt(x, y), boundsAt(margin, y), boundsAt(width - margin - drawnWidth, y));
-        }
-    }
-
     const occupied = [...obstacles, ...nodes];
-    const placed = candidates.find((bounds) => insideViewport(bounds) && avoids(bounds, occupied));
-    if (placed || !isSelected) return placed;
+    if (!isSelected) return candidates.find((bounds) => insideViewport(bounds) && avoids(bounds, occupied));
 
-    const clearOfControls = candidates.find((bounds) => insideViewport(bounds) && avoids(bounds, obstacles));
+    const sideY = point.y - labelHeight / 2;
+    candidates.push(boundsAt(point.x + radius + 6, sideY), boundsAt(point.x - radius - 6 - drawnWidth, sideY));
+    const rowX = clampGraphLabelCenter(point.x, drawnWidth, margin, width - margin) - drawnWidth / 2;
+    const rows: GraphLabelBounds[] = [];
+    for (let y = margin; y + labelHeight <= height - margin; y += labelHeight + 6) {
+        rows.push(boundsAt(rowX, y), boundsAt(margin, y), boundsAt(width - margin - drawnWidth, y));
+    }
+    const fits = (bounds: GraphLabelBounds, blocked: GraphLabelBounds[]) =>
+        insideViewport(bounds) && avoids(bounds, blocked);
+
     return (
-        clearOfControls ??
-        boundsAt(
-            clampGraphLabelCenter(point.x, drawnWidth, margin, width - margin) - drawnWidth / 2,
-            Math.max(margin, Math.min(height - margin - labelHeight, point.y + radius + 6)),
-        )
+        candidates.find((bounds) => fits(bounds, occupied)) ??
+        candidates.find((bounds) => fits(bounds, obstacles)) ??
+        rows.find((bounds) => fits(bounds, occupied)) ??
+        rows.find((bounds) => fits(bounds, obstacles)) ??
+        boundsAt(rowX, Math.max(margin, Math.min(height - margin - labelHeight, point.y + radius + 6)))
     );
 }
 

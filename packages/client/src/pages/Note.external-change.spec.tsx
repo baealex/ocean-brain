@@ -1178,21 +1178,6 @@ describe('<NoteContent /> new note', () => {
         window.localStorage.clear();
     });
 
-    it('creates a new note from the title and body the user wrote', async () => {
-        const user = userEvent.setup();
-        renderNewNote();
-        await user.type(await screen.findByRole('textbox', { name: 'Note title' }), 'Fresh idea');
-        await user.type(screen.getByRole('textbox', { name: 'Editor' }), 'First line');
-
-        await user.click(screen.getByRole('button', { name: 'Save' }));
-
-        await waitFor(() =>
-            expect(createNoteApi).toHaveBeenCalledWith(
-                expect.objectContaining({ title: 'Fresh idea', content: 'First line' }),
-            ),
-        );
-    });
-
     it('shows no properties panel before a new note is first saved', async () => {
         renderNewNote();
 
@@ -1201,7 +1186,7 @@ describe('<NoteContent /> new note', () => {
         expect(screen.queryByRole('region', { name: 'Note properties' })).not.toBeInTheDocument();
     });
 
-    it('keeps the same editor when the first save creates the note', async () => {
+    it('saves the written title and body while keeping the editor mounted', async () => {
         const user = userEvent.setup();
         const onCreated = renderNewNote();
         await user.type(await screen.findByRole('textbox', { name: 'Note title' }), 'Fresh idea');
@@ -1211,6 +1196,9 @@ describe('<NoteContent /> new note', () => {
         await user.click(screen.getByRole('button', { name: 'Save' }));
 
         await waitFor(() => expect(onCreated).toHaveBeenCalledWith('42'));
+        expect(createNoteApi).toHaveBeenCalledWith(
+            expect.objectContaining({ title: 'Fresh idea', content: 'First line' }),
+        );
         expect(screen.getByRole('textbox', { name: 'Editor' })).toBe(editor);
     });
 });

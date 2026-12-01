@@ -43,6 +43,7 @@ Run `pnpm validate` before opening a PR. It executes the standard validation che
 
 - `pnpm check:encoding`
 - `pnpm check:comments`
+- `pnpm check:e2e`
 - `pnpm lint`
 - `pnpm type-check`
 - `pnpm test:ci`

@@ -36,6 +36,15 @@ const selectTriggerVariants = cva(
                 ],
                 soft: ['border-border-secondary', 'bg-elevated', 'hover:bg-hover-subtle'],
                 ghost: ['border-transparent', 'bg-subtle', 'hover:bg-hover-subtle'],
+                quiet: [
+                    'border-transparent',
+                    'bg-transparent',
+                    'hover:bg-hover-subtle',
+                    'data-[state=open]:bg-hover-subtle',
+                    'min-[1000px]:[&>span:last-child]:opacity-0',
+                    'min-[1000px]:hover:[&>span:last-child]:opacity-100',
+                    'min-[1000px]:focus-visible:[&>span:last-child]:opacity-100',
+                ],
             },
             size: {
                 sm: 'h-8 px-3 text-sm rounded-[12px]',

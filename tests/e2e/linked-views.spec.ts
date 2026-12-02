@@ -262,7 +262,10 @@ test('exported Markdown reconnects the same view when pasted into another note',
         { type: 'linkedView', props: { viewId, viewTitle: 'Meeting notes' }, children: [] },
         paragraph('After the view.'),
     ]);
-    const destinationId = await createNote(page, 'Destination project', [paragraph('Destination context.')]);
+    const destinationId = await createNote(page, 'Destination project', [
+        paragraph('Destination context.'),
+        { type: 'paragraph', content: [], children: [] },
+    ]);
     await page.goto(`/${sourceId}`);
     await page.getByRole('link', { name: 'Weekly meeting' }).waitFor({ state: 'visible' });
 
@@ -276,28 +279,49 @@ test('exported Markdown reconnects the same view when pasted into another note',
     const chunks: Buffer[] = [];
     for await (const chunk of stream) chunks.push(Buffer.from(chunk));
     const markdown = Buffer.concat(chunks).toString('utf8');
+
+    expect(markdown).toContain(`/views/notes?viewId=${viewId}`);
+    expect(markdown).not.toContain('Weekly meeting');
     await page.goto(`/${destinationId}`);
     const editor = page.locator('.bn-editor[contenteditable="true"]');
-    await editor.click();
-    await page.keyboard.press('ControlOrMeta+End');
-    await page.keyboard.press('Enter');
+    const destinationContext = editor.getByText('Destination context.', { exact: true });
+    const beforeView = editor.getByText('Before the view.', { exact: true });
+    const afterView = editor.getByText('After the view.', { exact: true });
+    const linkedView = editor.locator(`[data-linked-view-id="${viewId}"]`);
+    const pasteParagraph = editor.locator('[data-content-type="paragraph"]').nth(1);
+    await expect(destinationContext).toBeVisible();
+    await pasteParagraph.click();
+    await expect(editor).toBeFocused();
+    await expect(pasteParagraph).toHaveAttribute('data-is-empty-and-focused', 'true');
+
     await editor.evaluate((element, text) => {
         const clipboardData = new DataTransfer();
         clipboardData.setData('text/markdown', text);
         element.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
     }, markdown);
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(page.getByRole('status')).toContainText('Saved');
+    await expect(beforeView).toBeVisible();
+    await expect(afterView).toBeVisible();
+    await expect(linkedView).toBeVisible();
+    await expect(destinationContext).toBeVisible();
+
+    const [saved] = await Promise.all([
+        page.waitForResponse((response) => {
+            const request = response.request();
+            if (!response.url().endsWith('/graphql') || request.method() !== 'POST') return false;
+            const body = request.postDataJSON();
+            return body?.query?.startsWith('mutation UpdateNote(') && body.variables?.id === destinationId;
+        }),
+        page.getByRole('button', { name: 'Save', exact: true }).click(),
+    ]);
+    expect(saved.ok()).toBeTruthy();
+    expect(await saved.json()).toMatchObject({ data: { updateNote: { id: destinationId } } });
+    await expect(page.getByRole('status')).toHaveText(/^Saved /);
     await page.reload();
 
-    expect(markdown).toContain(`/views/notes?viewId=${viewId}`);
-    expect(markdown).not.toContain('Weekly meeting');
-    await expect(page.getByText('Destination context.', { exact: true })).toBeVisible();
-    await expect(page.getByText('Before the view.', { exact: true })).toBeVisible();
-    await expect(page.getByText('After the view.', { exact: true })).toBeVisible();
-    await expect(
-        page.locator(`[data-linked-view-id="${viewId}"]`).getByRole('link', { name: 'Weekly meeting' }),
-    ).toHaveAttribute('href', `/${meetingId}`);
+    await expect(destinationContext).toBeVisible();
+    await expect(beforeView).toBeVisible();
+    await expect(afterView).toBeVisible();
+    await expect(linkedView.getByRole('link', { name: 'Weekly meeting' })).toHaveAttribute('href', `/${meetingId}`);
     expect(errors).toEqual([]);
 });
 

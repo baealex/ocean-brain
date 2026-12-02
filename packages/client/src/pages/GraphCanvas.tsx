@@ -228,12 +228,14 @@ export function GraphCanvas({
 
     const fitRetryRef = useRef(0);
     const layoutSettledRef = useRef(false);
+    const viewMovedByUserRef = useRef(false);
     const fitGraphRef = useRef<() => void>(() => undefined);
     const fitGraph = useCallback(() => {
         const graph = graphRef.current;
         if (!graph) {
             return;
         }
+        viewMovedByUserRef.current = false;
 
         const prefersReducedMotion =
             typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -297,6 +299,7 @@ export function GraphCanvas({
         if (!graph) {
             return;
         }
+        viewMovedByUserRef.current = true;
 
         graph.zoom(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, graph.zoom() * factor)), 180);
     }, []);
@@ -759,6 +762,14 @@ export function GraphCanvas({
             ref={containerRef}
             className={`surface-base graph-viewport graph-canvas relative w-full max-w-full overflow-hidden ${hoveredNodeId || hoveredClusterId ? 'cursor-pointer' : 'cursor-default'}`}
             onPointerMove={handlePointerMove}
+            onPointerDownCapture={(event) => {
+                if (event.target instanceof HTMLCanvasElement) viewMovedByUserRef.current = true;
+            }}
+            onWheelCapture={(event) => {
+                if (event.target instanceof HTMLCanvasElement && (event.ctrlKey || event.metaKey)) {
+                    viewMovedByUserRef.current = true;
+                }
+            }}
             onPointerLeave={() => setHoveredClusterId(null)}
             role="region"
             aria-label="Connection map"
@@ -835,15 +846,20 @@ export function GraphCanvas({
                     onEngineStop={() => {
                         if (!layoutSettledRef.current) {
                             layoutSettledRef.current = true;
-                            if (selectedNodeIdRef.current || focusedClusterIdRef.current) fitGraphRef.current();
+                            if (
+                                !viewMovedByUserRef.current &&
+                                (selectedNodeIdRef.current || focusedClusterIdRef.current)
+                            ) {
+                                fitGraphRef.current();
+                            }
                         }
                         positionNotePanel(graphRef.current?.zoom() ?? 1);
                     }}
                     onNodeClick={handleNodeClick}
                     onNodeHover={handleNodeHover}
                     onBackgroundClick={handleBackgroundClick}
-                    warmupTicks={45}
-                    cooldownTicks={100}
+                    warmupTicks={120}
+                    cooldownTicks={30}
                     d3AlphaDecay={0.045}
                     d3VelocityDecay={0.32}
                     enableNodeDrag={false}

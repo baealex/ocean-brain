@@ -29,6 +29,9 @@ interface CanvasContract {
     };
     enableZoomInteraction?: (event: MouseEvent) => boolean;
     enableNodeDrag?: boolean;
+    warmupTicks?: number;
+    cooldownTicks?: number;
+    onEngineStop?: () => void;
     onNodeClick?: (node: { id: string }) => void;
     onBackgroundClick?: (event: MouseEvent) => void;
     onRenderFramePost?: (ctx: CanvasRenderingContext2D, scale: number) => void;
@@ -91,7 +94,11 @@ vi.mock('react-force-graph-2d', async () => {
                 graph2ScreenCoords: forceGraphState.graph2ScreenCoords,
             }));
 
-            return <div data-testid="force-graph" />;
+            return (
+                <div data-testid="force-graph">
+                    <canvas data-testid="force-graph-canvas" />
+                </div>
+            );
         }),
     };
 });
@@ -396,6 +403,39 @@ describe('<Graph />', () => {
         const [centerX] = forceGraphState.centerAt.mock.calls.at(-1)!;
         const zoom = forceGraphState.zoom.mock.calls.at(-1)![0];
         expect((node!.x - centerX) * zoom + 450).toBeCloseTo(300);
+    });
+
+    it('settles most of the layout before the first frame', async () => {
+        renderGraph();
+
+        await screen.findByTestId('force-graph');
+        expect(forceGraphState.props?.warmupTicks).toBeGreaterThanOrEqual(100);
+        expect(forceGraphState.props?.cooldownTicks).toBeLessThanOrEqual(40);
+    });
+
+    it.each([
+        { moved: false, refits: true },
+        { moved: true, refits: false },
+    ])('refits the selected note when the layout settles only if the view was not moved (moved: $moved)', async ({
+        moved,
+        refits,
+    }) => {
+        mockGraphGeometry();
+        renderGraph();
+
+        await screen.findByTestId('force-graph');
+        const node = forceGraphState.props?.graphData?.nodes.find((item) => item.id === '2');
+        act(() => {
+            if (node) forceGraphState.props?.onNodeClick?.(node);
+        });
+        await waitFor(() => expect(forceGraphState.centerAt).toHaveBeenCalled());
+        forceGraphState.centerAt.mockClear();
+
+        if (moved) fireEvent.pointerDown(screen.getByTestId('force-graph-canvas'));
+        act(() => forceGraphState.props?.onEngineStop?.());
+
+        if (refits) expect(forceGraphState.centerAt).toHaveBeenCalled();
+        else expect(forceGraphState.centerAt).not.toHaveBeenCalled();
     });
 
     it('fits the full connection map on request', async () => {

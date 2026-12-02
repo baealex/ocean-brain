@@ -177,7 +177,7 @@ const describeScope = (workspaces: Workspace[], isAll: boolean, activeWorkspace?
 export default function Home() {
     const navigate = Route.useNavigate();
     const search = Route.useSearch();
-    const { limit, page } = search;
+    const { limit } = search;
     const { workspaces, workspaceId, activeWorkspace, multiple, isAll, ready } = useWorkspace();
     const queryClient = useQueryClient();
     const toast = useToast();
@@ -196,7 +196,7 @@ export default function Home() {
         ...validateNoteListRouteFilter(search),
         workspace: isAll ? undefined : workspaceId,
     });
-    const listParams = { filter, limit, offset: (page - 1) * limit };
+    const listParams = { filter, limit, offset: 0 };
     const listKey = JSON.stringify(listParams);
     const previousListKey = useRef(listKey);
 

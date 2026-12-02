@@ -73,15 +73,16 @@ test('Notes appends batches as the user scrolls and retries the next batch in pl
     await expect(page).toHaveURL(initialUrl);
 });
 
-test('Search starts at the first result from a legacy Notes page link', async ({ page }) => {
+test('Notes and search start at the first result from a legacy Notes page link', async ({ page }) => {
     await mockNotes(page);
     await signIn(page);
 
     const cards = page.getByRole('region', { name: 'Note results' }).getByRole('link');
     await expect(cards.first()).toHaveText('Test note 1');
     await page.goto('/?page=2&limit=50');
-    await expect(cards).toHaveCount(10);
-    await expect(cards.first()).toHaveText('Test note 51');
+    await expect(cards).toHaveCount(50);
+    await expect(cards.first()).toHaveText('Test note 1');
+    await expect(page).toHaveURL(/[?&]page=2(&|$)/);
 
     await page.getByRole('searchbox', { name: 'Filter notes by words' }).fill('Match');
     await expect(cards).toHaveCount(1);

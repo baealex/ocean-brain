@@ -44,7 +44,7 @@ export const createErrorHandler = (authConfig: AuthConfig) => {
         if (isCsrfTokenError(error)) {
             void reply.status(403).send({
                 code: 'CSRF_TOKEN_INVALID',
-                message: error instanceof Error ? error.message : 'Invalid CSRF token',
+                message: 'Invalid CSRF token',
             });
             return;
         }

@@ -45,6 +45,9 @@
     --border: #878f9b;
     --border-secondary: #d3dde9;
     --border-subtle: #e4eaf3;
+    --border-raised: #e4eaf3;
+    --border-inset: #e4eaf3;
+    --border-hover: #d3dde9;
     --border-control: #878f9b;
     --border-focus: #2f86e8;
     --border-error: #d47777;
@@ -113,6 +116,9 @@ html.dark {
     --border: #75757f;
     --border-secondary: #3d3d44;
     --border-subtle: #303036;
+    --border-raised: #3a3a41;
+    --border-inset: #3d3d44;
+    --border-hover: #4a4a52;
     --border-control: #75757f;
     --border-focus: #57abff;
     --border-error: #efaaaa;
@@ -192,6 +198,9 @@ html.dark {
     --color-border: var(--border);
     --color-border-secondary: var(--border-secondary);
     --color-border-subtle: var(--border-subtle);
+    --color-border-raised: var(--border-raised);
+    --color-border-inset: var(--border-inset);
+    --color-border-hover: var(--border-hover);
     --color-border-control: var(--border-control);
     --color-border-focus: var(--border-focus);
     --color-border-error: var(--border-error);

@@ -34,7 +34,7 @@ const Setting = () => {
     const itemClassName =
         'focus-ring-soft surface-base group flex items-start justify-between gap-3.5 px-4 py-3.5 text-left text-fg-default outline-none transition-colors hover:bg-hover-subtle';
     const leadingClassName =
-        'inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[15px] border border-border-subtle bg-muted text-fg-secondary transition-colors group-hover:border-border-secondary/70 group-hover:text-fg-default';
+        'inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[15px] border border-border-inset bg-muted text-fg-secondary transition-colors group-hover:border-border-hover/70 group-hover:text-fg-default';
     const iconClassName = 'h-6 w-6';
     const sectionLabelClassName = 'text-fg-tertiary';
     const contentClassName = 'min-w-0 flex flex-col gap-0.5 pt-0.5';

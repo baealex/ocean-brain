@@ -117,7 +117,7 @@ const PaginationItem = forwardRef<HTMLButtonElement, PaginationItemProps>(
 
         const raisedStyles = active
             ? 'cursor-default bg-accent-soft-primary border-transparent text-accent-primary'
-            : 'bg-elevated border-border-subtle text-fg-tertiary hover:border-border-secondary disabled:opacity-50';
+            : 'bg-elevated border-border-raised text-fg-tertiary hover:border-border-hover disabled:opacity-50';
         const stateStyles = active
             ? 'cursor-default bg-cta border-cta text-fg-on-filled'
             : disabled

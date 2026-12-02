@@ -272,7 +272,7 @@ const McpSetting = () => {
             backLink={<PageBackLink to={SETTINGS_INTEGRATIONS_ROUTE}>Integrations</PageBackLink>}
             description="Connect this Ocean Brain instance to MCP clients."
             headerRight={
-                <div className="inline-flex items-center gap-3 rounded-[14px] border border-border-subtle bg-muted px-3 py-2">
+                <div className="inline-flex items-center gap-3 rounded-[14px] border border-border-inset bg-muted px-3 py-2">
                     <Text as="span" variant="meta" weight="medium" tone="secondary">
                         MCP access · {enabled ? 'On' : 'Off'}
                     </Text>
@@ -355,7 +355,7 @@ const McpSetting = () => {
                             </Text>
                         </div>
 
-                        <details className="group rounded-[12px] border border-border-subtle bg-muted">
+                        <details className="group rounded-[12px] border border-border-inset bg-muted">
                             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2.5 marker:hidden">
                                 <Text as="span" variant="meta" weight="medium" tone="secondary">
                                     Connection options
@@ -365,7 +365,7 @@ const McpSetting = () => {
                                     aria-hidden="true"
                                 />
                             </summary>
-                            <div className="space-y-3 border-t border-border-subtle px-3 py-3">
+                            <div className="space-y-3 border-t border-border-inset px-3 py-3">
                                 <div className={fieldGroupClassName}>
                                     <Label className={fieldLabelClassName}>Setup shell</Label>
                                     <ToggleGroup

@@ -6,7 +6,7 @@ export const toggleGroupVariants = cva(['inline-flex', 'gap-0.5', 'overflow-hidd
             default: ['border-2', 'border-border', 'rounded-[10px]', 'bg-surface'],
             outline: ['border-2', 'border-border', 'rounded-[10px]', 'bg-transparent'],
             pills: ['surface-base', 'p-1'],
-            quiet: ['rounded-[12px]', 'border', 'border-border-subtle/80', 'bg-hover-subtle/55', 'p-0.5'],
+            quiet: ['rounded-[12px]', 'border', 'border-border-inset/80', 'bg-hover-subtle/55', 'p-0.5'],
         },
     },
     defaultVariants: { variant: 'default' },

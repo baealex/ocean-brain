@@ -9,7 +9,7 @@ import { useWorkspace } from '~/store/workspace';
 
 const launcherClassName =
     'focus-ring-soft flex min-h-10 w-full items-center justify-between gap-2 rounded-md border px-3 text-left outline-none transition-colors';
-const launcherIdleClassName = 'border-border-subtle bg-elevated text-fg-default hover:border-border-secondary';
+const launcherIdleClassName = 'border-border-raised bg-elevated text-fg-default hover:border-border-hover';
 const launcherCurrentClassName = 'border-transparent bg-accent-soft-primary text-accent-primary';
 
 const SidebarSearchLauncher = () => {

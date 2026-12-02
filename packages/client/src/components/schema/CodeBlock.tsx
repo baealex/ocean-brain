@@ -95,14 +95,14 @@ export const CodeBlock = ({ block, contentRef }: CodeBlockProps) => {
                         <span className="truncate">{richCodeLabel}</span>
                     </div>
                     <div className="flex items-center gap-1">
-                        <div className="flex items-center gap-0.5 rounded-[10px] border border-border-subtle bg-hover-subtle/55 p-0.5">
+                        <div className="flex items-center gap-0.5 rounded-[10px] border border-border-inset/80 bg-hover-subtle/55 p-0.5">
                             <button
                                 type="button"
                                 aria-pressed={showSource}
                                 className={classNames(
                                     modeButtonClassName,
                                     showSource
-                                        ? 'border-border-secondary/70 bg-elevated text-fg-default shadow-[0_8px_18px_-16px_rgba(15,18,24,0.28)]'
+                                        ? 'border-border-secondary/70 bg-accent-soft-primary text-accent-primary'
                                         : 'border-transparent text-fg-secondary hover:bg-hover-subtle hover:text-fg-default',
                                 )}
                                 contentEditable={false}
@@ -120,7 +120,7 @@ export const CodeBlock = ({ block, contentRef }: CodeBlockProps) => {
                                 className={classNames(
                                     modeButtonClassName,
                                     showPreview
-                                        ? 'border-border-secondary/70 bg-elevated text-fg-default shadow-[0_8px_18px_-16px_rgba(15,18,24,0.28)]'
+                                        ? 'border-border-secondary/70 bg-accent-soft-primary text-accent-primary'
                                         : 'border-transparent text-fg-secondary hover:bg-hover-subtle hover:text-fg-default',
                                 )}
                                 contentEditable={false}

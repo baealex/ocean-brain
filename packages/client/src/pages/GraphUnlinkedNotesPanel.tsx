@@ -41,7 +41,7 @@ export function GraphUnlinkedNotesPanel({ nodes }: GraphUnlinkedNotesPanelProps)
                 </Text>
             </div>
 
-            <div className="mt-3 flex min-h-11 items-center gap-2 rounded-[10px] border border-border-subtle bg-elevated px-3 focus-within:border-border-focus">
+            <div className="mt-3 flex min-h-11 items-center gap-2 rounded-[10px] border border-border-raised bg-elevated px-3 focus-within:border-border-focus">
                 <Icon.Search className="h-4 w-4 shrink-0 text-fg-tertiary" aria-hidden="true" />
                 <input
                     type="search"

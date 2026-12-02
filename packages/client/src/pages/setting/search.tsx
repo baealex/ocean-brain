@@ -620,7 +620,7 @@ const SearchSetting = () => {
                                 </Text>
                             )}
                             {suggestedInputFormatPreset && (
-                                <div className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-border-subtle bg-muted px-3 py-2">
+                                <div className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-border-inset bg-muted px-3 py-2">
                                     <Text as="p" variant="meta" tone="secondary" className="leading-relaxed">
                                         {suggestedInputFormatPreset.label} models have a recommended input format.
                                     </Text>
@@ -666,7 +666,7 @@ const SearchSetting = () => {
                             </div>
                         )}
 
-                        <details className="group rounded-[12px] border border-border-subtle bg-muted">
+                        <details className="group rounded-[12px] border border-border-inset bg-muted">
                             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2.5 marker:hidden">
                                 <Text as="span" variant="meta" weight="medium" tone="secondary">
                                     Can&apos;t find the model? Enter its ID manually
@@ -676,7 +676,7 @@ const SearchSetting = () => {
                                     aria-hidden="true"
                                 />
                             </summary>
-                            <div className="space-y-2 border-t border-border-subtle px-3 py-3">
+                            <div className="space-y-2 border-t border-border-inset px-3 py-3">
                                 <Label htmlFor="semantic-search-manual-model" className="font-medium text-fg-tertiary">
                                     Model ID
                                 </Label>
@@ -692,7 +692,7 @@ const SearchSetting = () => {
                             </div>
                         </details>
 
-                        <details className="group rounded-[12px] border border-border-subtle bg-muted">
+                        <details className="group rounded-[12px] border border-border-inset bg-muted">
                             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2.5 marker:hidden">
                                 <div className="min-w-0">
                                     <Text as="span" variant="meta" weight="medium" tone="secondary">
@@ -708,7 +708,7 @@ const SearchSetting = () => {
                                     aria-hidden="true"
                                 />
                             </summary>
-                            <div className="space-y-3 border-t border-border-subtle px-3 py-3">
+                            <div className="space-y-3 border-t border-border-inset px-3 py-3">
                                 <Text as="p" variant="meta" tone="secondary" className="leading-relaxed">
                                     Use the input format your embedding model documentation recommends. A preset fills
                                     the fields below; save the settings to apply it.
@@ -827,7 +827,7 @@ const SearchSetting = () => {
                         </div>
                     </div>
 
-                    <div className="ml-0 rounded-[14px] border border-border-subtle bg-muted px-3.5 py-3 sm:ml-10">
+                    <div className="ml-0 rounded-[14px] border border-border-inset bg-muted px-3.5 py-3 sm:ml-10">
                         <div className="flex flex-wrap items-center justify-between gap-4">
                             <div className="min-w-0 space-y-1">
                                 <Text as="p" variant="meta" weight="medium">

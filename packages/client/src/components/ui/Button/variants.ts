@@ -46,9 +46,16 @@ export const buttonVariants = cva(
                 soft: ['bg-muted', 'border-transparent', 'text-fg-default', 'hover:bg-emphasis', 'active:bg-emphasis'],
                 raised: [
                     'bg-elevated',
-                    'border-border-subtle',
+                    'border-border-raised',
                     'text-fg-default',
-                    'hover:border-border-secondary',
+                    'hover:border-border-hover',
+                    'active:bg-subtle',
+                ],
+                card: [
+                    'bg-surface',
+                    'border-border-raised',
+                    'text-fg-default',
+                    'hover:border-border-hover',
                     'active:bg-subtle',
                 ],
                 ghost: [

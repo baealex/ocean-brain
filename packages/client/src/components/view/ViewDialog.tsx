@@ -647,7 +647,7 @@ const ViewDialog = ({
                                     return (
                                         <div
                                             key={filter.id}
-                                            className="grid gap-2 rounded-[16px] border border-border-subtle bg-elevated p-3 md:grid-cols-[minmax(0,1fr)_minmax(10.5rem,12rem)_minmax(0,1fr)_auto] md:items-center"
+                                            className="grid gap-2 rounded-[16px] border border-border-subtle p-3 md:grid-cols-[minmax(0,1fr)_minmax(10.5rem,12rem)_minmax(0,1fr)_auto] md:items-center"
                                         >
                                             <Select
                                                 variant="raised"
@@ -753,7 +753,7 @@ const ViewDialog = ({
                         ) : null}
 
                         {showTagFilter ? (
-                            <div className="flex flex-col gap-3 rounded-[16px] border border-border-subtle bg-elevated p-3">
+                            <div className="flex flex-col gap-3 rounded-[16px] border border-border-subtle p-3">
                                 <div className="flex flex-wrap items-start justify-between gap-3">
                                     <div className="min-w-0">
                                         <Text as="p" variant="label" tone="default">

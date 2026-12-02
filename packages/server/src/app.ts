@@ -24,6 +24,11 @@ import {
 } from './routes/index.js';
 
 const MAX_REQUEST_BODY_BYTES = 50 * 1024 * 1024;
+const BASELINE_SECURITY_HEADERS = {
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'SAMEORIGIN',
+    'Referrer-Policy': 'same-origin',
+};
 
 export type CreateFastifyApplicationOptions = {
     logger?: boolean;
@@ -63,6 +68,15 @@ export const createFastifyApplication = (options: CreateFastifyApplicationOption
     });
 
 const registerRequestInfrastructure = (app: FastifyInstance, authConfig: AuthConfig) => {
+    app.addHook('onRequest', (_request, reply, done) => {
+        for (const [name, value] of Object.entries(BASELINE_SECURITY_HEADERS)) {
+            if (!reply.hasHeader(name)) {
+                reply.raw.setHeader(name, value);
+            }
+        }
+        done();
+    });
+
     app.addHook('onRequest', (request, _reply, done) => {
         const contentEncoding = request.headers['content-encoding'];
         if (contentEncoding && contentEncoding.toLowerCase() !== 'identity') {

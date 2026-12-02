@@ -46,6 +46,8 @@ Open <http://localhost:6683>.
 
 The example publishes Ocean Brain on loopback only. Before exposing it beyond the host machine, keep password mode enabled, place the instance behind HTTPS, and change the bind address only when your network or reverse proxy requires it. The container refuses to start unless password mode or open mode is selected explicitly.
 
+Ocean Brain sends `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, and `Referrer-Policy: same-origin` by default. These headers disable MIME sniffing, restrict framing to the workspace origin, and keep note URLs out of cross-origin referrers. Proxied integration apps use `Referrer-Policy: no-referrer` and retain their gateway sandbox policy.
+
 ## Local-only open mode
 
 Open mode has no login. Use it only on your own machine, keep the loopback port binding, and do not combine it with the password variables.

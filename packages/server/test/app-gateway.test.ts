@@ -183,6 +183,8 @@ test('proxied app HTTP requests use the direct target path without leaking brows
         };
         response.setHeader('Content-Type', 'application/json');
         response.setHeader('Set-Cookie', 'target-session=must-not-reach-browser; Path=/');
+        response.setHeader('Content-Security-Policy', "object-src 'none'");
+        response.setHeader('Referrer-Policy', 'unsafe-url');
         response.end(JSON.stringify({ proxied: true }));
     });
     const targetOrigin = await listen(target);
@@ -223,9 +225,15 @@ test('proxied app HTTP requests use the direct target path without leaking brows
     assert.equal(received.headers?.['x-forwarded-proto'], 'https');
     assert.equal(response.headers.get('set-cookie'), null);
     assert.equal(response.headers.get('access-control-allow-origin'), 'null');
-    assert.match(response.headers.get('content-security-policy') ?? '', /sandbox/);
-    assert.match(response.headers.get('content-security-policy') ?? '', /allow-same-site-none-cookies/);
-    assert.doesNotMatch(response.headers.get('content-security-policy') ?? '', /allow-same-origin/);
+    assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(response.headers.get('x-frame-options'), 'SAMEORIGIN');
+    assert.equal(response.headers.get('referrer-policy'), 'no-referrer');
+    const policy = response.headers.get('content-security-policy') ?? '';
+    assert.match(policy, /^object-src 'none',/);
+    assert.match(policy, /sandbox/);
+    assert.match(policy, /frame-ancestors 'self'/);
+    assert.match(policy, /allow-same-site-none-cookies/);
+    assert.doesNotMatch(policy, /allow-same-origin/);
     assert.equal(
         response.headers.get('permissions-policy'),
         'camera=(), geolocation=(), microphone=(), payment=(), usb=()',

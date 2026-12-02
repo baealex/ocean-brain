@@ -302,6 +302,7 @@ test('password mode rejects unsafe API requests without a CSRF token', async (t)
 
     assert.equal(response.status, 403);
     assert.equal(body.code, 'CSRF_TOKEN_INVALID');
+    assert.equal(body.message, 'Invalid CSRF token');
 });
 
 test('password mode ends memory sessions on server restart and returns 401 before CSRF', async (t) => {

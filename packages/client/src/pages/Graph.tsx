@@ -166,7 +166,7 @@ function GraphContent() {
                             onSelectNode={handleSelectNodeFromControl}
                         />
                         {focusedCluster && (
-                            <div className="flex min-h-11 max-w-full items-center gap-2 rounded-full border border-border-subtle bg-elevated pr-1 pl-4 shadow-[var(--surface-shadow)]">
+                            <div className="flex min-h-11 max-w-full items-center gap-2 rounded-full border border-border-raised bg-elevated pr-1 pl-4 shadow-[var(--surface-shadow)]">
                                 <Text
                                     as="span"
                                     variant="meta"

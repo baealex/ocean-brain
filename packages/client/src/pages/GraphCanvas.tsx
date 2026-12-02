@@ -786,7 +786,7 @@ export function GraphCanvas({
             </p>
             <div
                 ref={zoomControlsRef}
-                className="absolute right-3 bottom-3 z-20 flex rounded-md border border-border-subtle bg-elevated p-1 shadow-[var(--surface-shadow)] min-[1000px]:flex-col"
+                className="absolute right-3 bottom-3 z-20 flex rounded-md border border-border-raised bg-elevated p-1 shadow-[var(--surface-shadow)] min-[1000px]:flex-col"
                 role="group"
                 aria-label="Graph zoom"
             >

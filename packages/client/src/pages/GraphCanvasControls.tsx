@@ -27,7 +27,7 @@ export function GraphCanvasControls({
     return (
         <section
             aria-labelledby="graph-note-heading"
-            className="rounded-lg bg-elevated p-4 shadow-[var(--surface-shadow)]"
+            className="rounded-lg bg-surface p-4 shadow-[var(--surface-shadow)]"
         >
             <div className="flex min-w-0 items-start gap-2">
                 <Text

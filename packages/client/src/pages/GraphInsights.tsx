@@ -13,7 +13,7 @@ export function GraphInsights({ isolatedNodes }: GraphInsightsProps) {
     return (
         <section
             aria-labelledby="graph-insights-heading"
-            className="mt-4 rounded-lg bg-elevated p-4 shadow-[var(--surface-shadow)]"
+            className="mt-4 rounded-lg bg-surface p-4 shadow-[var(--surface-shadow)]"
         >
             <Text id="graph-insights-heading" as="h2" className="sr-only">
                 Next steps

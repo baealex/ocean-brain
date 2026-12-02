@@ -80,7 +80,7 @@ const PROPERTY_TYPE_LABELS: Record<PropertyType, string> = {
 };
 const propertyTypeLabel = (type: string) => PROPERTY_TYPE_LABELS[type as PropertyType] ?? type;
 
-const disclosureClassName = 'group rounded-[12px] border border-border-subtle bg-muted';
+const disclosureClassName = 'group rounded-[12px] border border-border-inset bg-muted';
 const summaryClassName =
     'flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2.5 marker:hidden [&::-webkit-details-marker]:hidden';
 const disclosureIconClassName = 'h-4 w-4 shrink-0 text-fg-tertiary transition-transform group-open:rotate-180';
@@ -211,7 +211,7 @@ function Issues({ issues }: { issues: ImportIssue[] }) {
                             </Text>
                             <Icon.ChevronDown className={disclosureIconClassName} aria-hidden="true" />
                         </summary>
-                        <div className="flex flex-col gap-2 border-t border-border-subtle px-3 py-3">
+                        <div className="flex flex-col gap-2 border-t border-border-inset px-3 py-3">
                             <Text as="p" variant="meta" tone="tertiary">
                                 {description.description}
                             </Text>
@@ -571,7 +571,7 @@ function ImportPage() {
                                         </Text>
                                         <Icon.ChevronDown className={disclosureIconClassName} aria-hidden="true" />
                                     </summary>
-                                    <div className="flex flex-col gap-2 border-t border-border-subtle px-3 py-3">
+                                    <div className="flex flex-col gap-2 border-t border-border-inset px-3 py-3">
                                         <Text as="p" variant="meta" tone="tertiary">
                                             Each one becomes a separate note with the same title.
                                         </Text>

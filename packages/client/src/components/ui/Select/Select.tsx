@@ -28,12 +28,7 @@ const selectTriggerVariants = cva(
         variants: {
             variant: {
                 default: ['border-border-control', 'bg-elevated'],
-                raised: [
-                    'border-border-subtle',
-                    'bg-elevated',
-                    'hover:border-border-secondary',
-                    'max-[999px]:min-h-10',
-                ],
+                raised: ['border-border-raised', 'bg-elevated', 'hover:border-border-hover', 'max-[999px]:min-h-10'],
                 soft: ['border-border-secondary', 'bg-elevated', 'hover:bg-hover-subtle'],
                 ghost: ['border-transparent', 'bg-subtle', 'hover:bg-hover-subtle'],
                 quiet: [

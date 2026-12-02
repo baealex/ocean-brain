@@ -410,7 +410,7 @@ const BoardColumn = ({
                 {hasNextPage ? (
                     <Button
                         type="button"
-                        variant="raised"
+                        variant="card"
                         size="sm"
                         className="mt-auto w-full"
                         disabled={isFetchingNextPage}
@@ -433,6 +433,7 @@ const BoardColumn = ({
                         viewId={view.id}
                         groupValue={column.value}
                         label={`New note in ${column.label}`}
+                        variant="card"
                     />
                 ) : null}
             </div>

@@ -14,9 +14,16 @@ interface ViewNoteCreateButtonProps {
     groupValue?: string | null;
     label?: string;
     compact?: boolean;
+    variant?: 'raised' | 'card';
 }
 
-const ViewNoteCreateButton = ({ viewId, groupValue, label, compact = false }: ViewNoteCreateButtonProps) => {
+const ViewNoteCreateButton = ({
+    viewId,
+    groupValue,
+    label,
+    compact = false,
+    variant = 'raised',
+}: ViewNoteCreateButtonProps) => {
     const queryClient = useQueryClient();
     const navigate = useNavigate();
     const [open, setOpen] = useState(false);
@@ -74,7 +81,7 @@ const ViewNoteCreateButton = ({ viewId, groupValue, label, compact = false }: Vi
             <Button
                 type="button"
                 size="sm"
-                variant="raised"
+                variant={variant}
                 className="min-h-11 min-w-11"
                 aria-label={label}
                 isLoading={pending}

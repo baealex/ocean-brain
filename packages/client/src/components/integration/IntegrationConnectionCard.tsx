@@ -19,7 +19,7 @@ export default function IntegrationConnectionCard({ integration }: { integration
           : status.label;
     return (
         <section aria-label={integration.manifest.name} className="surface-base flex items-start gap-3 px-4 py-3.5">
-            <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[15px] border border-border-subtle bg-muted text-fg-secondary">
+            <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-[15px] border border-border-inset bg-muted text-fg-secondary">
                 {integration.native ? (
                     <Icon.Code aria-hidden="true" className="h-6 w-6" />
                 ) : (

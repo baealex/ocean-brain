@@ -14,6 +14,8 @@ export const UPDATED_PERIODS = [
     { days: 365, label: 'Last year' },
 ] as const;
 
+export const UPDATED_CHOICES = [{ days: null, label: 'Any time' }, ...UPDATED_PERIODS] as const;
+
 const MAX_TAG_FILTERS = 20;
 const MAX_FIELD_FILTERS = 10;
 const VALUE_TYPES: readonly ViewPropertyFilter['valueType'][] = ['text', 'url', 'number', 'date', 'boolean', 'select'];

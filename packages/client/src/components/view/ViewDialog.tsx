@@ -4,6 +4,7 @@ import * as Icon from '~/components/icon';
 import { ModalActionRow } from '~/components/shared';
 import {
     Button,
+    Checkbox,
     Input,
     Label,
     Modal,
@@ -26,6 +27,7 @@ import type {
     ViewTableColumn,
     ViewTagFilterMatchMode,
 } from '~/models/view.model';
+import { UPDATED_CHOICES } from '~/modules/note-list-filter';
 import {
     DEFAULT_VIEW_CALENDAR_DATE_FIELD,
     DEFAULT_VIEW_TABLE_COLUMNS,
@@ -50,6 +52,9 @@ export interface ViewDialogDraft {
     tagNames: string[];
     mode: ViewTagFilterMatchMode;
     propertyFilters: Array<Pick<ViewPropertyFilter, 'key' | 'valueType' | 'operator' | 'value'>>;
+    query: string;
+    pinned: boolean;
+    updatedWithinDays: number | null;
     sortBy: ViewSortBy;
     sortOrder: ViewSortOrder;
     limit: number;
@@ -76,6 +81,7 @@ interface ViewDialogProps {
 
 const PROPERTY_PLACEHOLDER_VALUE = '__choose_property__';
 const BOARD_GROUP_PLACEHOLDER_VALUE = '__choose_board_group__';
+const ANY_UPDATED_PERIOD = 'any';
 
 const getInitialLimitValue = (view?: View | null) => String(view?.limit ?? 5);
 const getInitialDisplayTypeValue = (view?: View | null): ViewDisplayType => view?.displayType ?? 'list';
@@ -116,6 +122,9 @@ const createViewDraft = (view?: View | null) => ({
     calendarDatePropertyKey: getInitialCalendarDatePropertyKeyValue(view),
     tagInput: getInitialTagsValue(view),
     matchMode: getInitialModeValue(view),
+    query: view?.query ?? '',
+    pinned: view?.pinned ?? false,
+    updatedWithinDays: view?.updatedWithinDays ?? null,
     sortBy: getInitialSortByValue(view),
     sortOrder: getInitialSortOrderValue(view),
     limit: getInitialLimitValue(view),
@@ -215,6 +224,9 @@ const ViewDialog = ({
         calendarDatePropertyKey,
         tagInput,
         matchMode,
+        query,
+        pinned,
+        updatedWithinDays,
         sortBy,
         sortOrder,
         limit,
@@ -241,7 +253,10 @@ const ViewDialog = ({
 
     const selectedTagNames = normalizeViewTagFilterNames([tagInput]);
     const showTagFilter = isTagFilterOpen || selectedTagNames.length > 0;
-    const isAllNotesView = selectedTagNames.length === 0 && filters.length === 0;
+    const isAllNotesView =
+        !showTagFilter && filters.length === 0 && !query.trim() && !pinned && updatedWithinDays === null;
+    const savedUpdatedPeriod = initialView?.updatedWithinDays ?? null;
+    const hasCustomUpdatedPeriod = !UPDATED_CHOICES.some(({ days }) => days === savedUpdatedPeriod);
     const boardGroupProperties = availableProperties.filter(
         (property) => property.valueType === 'select' && property.options.length > 0,
     );
@@ -406,6 +421,9 @@ const ViewDialog = ({
                             tagNames,
                             mode: matchMode,
                             propertyFilters,
+                            query: query.trim(),
+                            pinned,
+                            updatedWithinDays,
                             sortBy,
                             sortOrder,
                             limit: Number(limit),
@@ -627,10 +645,63 @@ const ViewDialog = ({
                             </div>
                         </div>
 
-                        {filters.length === 0 && !showTagFilter ? (
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            <div className="flex flex-col gap-2">
+                                <Label htmlFor="view-words" size="sm">
+                                    Words
+                                </Label>
+                                <Input
+                                    variant="raised"
+                                    id="view-words"
+                                    value={query}
+                                    onChange={(event) => updateDraft({ query: event.target.value })}
+                                />
+                            </div>
+                            <div className="flex flex-col gap-2">
+                                <Label id="view-updated-label" htmlFor="view-updated" size="sm">
+                                    Updated
+                                </Label>
+                                <Select
+                                    variant="raised"
+                                    id="view-updated"
+                                    aria-labelledby="view-updated-label"
+                                    className="w-full"
+                                    value={String(updatedWithinDays ?? ANY_UPDATED_PERIOD)}
+                                    onValueChange={(value) =>
+                                        updateDraft({
+                                            updatedWithinDays: value === ANY_UPDATED_PERIOD ? null : Number(value),
+                                        })
+                                    }
+                                >
+                                    {UPDATED_CHOICES.map(({ days, label }) => (
+                                        <SelectItem key={label} value={String(days ?? ANY_UPDATED_PERIOD)}>
+                                            {label}
+                                        </SelectItem>
+                                    ))}
+                                    {hasCustomUpdatedPeriod && (
+                                        <SelectItem value={String(savedUpdatedPeriod)}>
+                                            Last {savedUpdatedPeriod} {savedUpdatedPeriod === 1 ? 'day' : 'days'}
+                                        </SelectItem>
+                                    )}
+                                </Select>
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <Checkbox
+                                id="view-pinned-only"
+                                size="sm"
+                                checked={pinned}
+                                onChange={(event) => updateDraft({ pinned: event.target.checked })}
+                            />
+                            <Label htmlFor="view-pinned-only" size="sm" className="cursor-pointer">
+                                Pinned only
+                            </Label>
+                        </div>
+
+                        {isAllNotesView ? (
                             <div className="rounded-[16px] border border-dashed border-border-subtle bg-elevated/60 px-4 py-3">
                                 <Text as="p" variant="label" tone="default">
-                                    {isAllNotesView ? 'All notes' : 'No filters'}
+                                    All notes
                                 </Text>
                                 <Text as="p" variant="meta" tone="tertiary" className="mt-1">
                                     Add a property filter, a tag filter, or leave this view open to all notes.

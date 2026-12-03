@@ -5,7 +5,7 @@ import { Button, Text } from '~/components/ui';
 import type { NoteListFilter } from '~/models/note-list.model';
 import type { ViewPropertyFilterOperator } from '~/models/view.model';
 import type { WorkspaceScope } from '~/models/workspace.model';
-import { UPDATED_PERIODS } from '~/modules/note-list-filter';
+import { UPDATED_CHOICES } from '~/modules/note-list-filter';
 import TagFilterPanel from './TagFilterPanel';
 import { useWorkspaceFields } from './useWorkspaceFields';
 
@@ -23,7 +23,6 @@ type Page = Section | { field: NotePropertyKeySummary } | null;
 const categoryButtonClass =
     'focus-ring-soft flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-md px-2 text-left text-sm font-medium text-fg-default hover:bg-hover-subtle';
 const detailIconClass = 'ml-auto size-3.5 shrink-0 text-fg-tertiary';
-const updatedChoices = [{ days: null, label: 'Any time' }, ...UPDATED_PERIODS];
 
 const fieldChoices = (field: NotePropertyKeySummary) => {
     if (field.valueType === 'select') return field.options;
@@ -60,7 +59,7 @@ export default function NoteFilterPanel({ filter, tagScope, onChange, onApply }:
     }, [page]);
 
     if (!page) {
-        const period = updatedChoices.find((item) => item.days === filter.updatedWithinDays);
+        const period = UPDATED_CHOICES.find((item) => item.days === filter.updatedWithinDays);
         return (
             <div className="grid gap-0.5">
                 <button
@@ -162,7 +161,7 @@ export default function NoteFilterPanel({ filter, tagScope, onChange, onApply }:
             )}
             {page === 'updated' && (
                 <div className="grid gap-0.5" role="group" aria-label="Updated period">
-                    {updatedChoices.map(({ days, label }) => (
+                    {UPDATED_CHOICES.map(({ days, label }) => (
                         <button
                             key={label}
                             type="button"

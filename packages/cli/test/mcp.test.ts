@@ -3,6 +3,7 @@ import test from 'node:test';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { parse, visit } from 'graphql';
 
 import {
     createMcpRequestHeaders,
@@ -13,6 +14,74 @@ import {
     OCEAN_BRAIN_MCP_VERSION_HEADER,
     registerMcpTools,
 } from '../src/mcp.js';
+
+test('MCP view tools request and return saved note-list conditions', async () => {
+    const view = {
+        id: '3',
+        groupId: '1',
+        title: 'Reef plans',
+        displayType: 'list',
+        limit: 5,
+        order: 0,
+        tagNames: [],
+        mode: 'and',
+        propertyFilters: [],
+        sortBy: 'updatedAt',
+        sortOrder: 'desc',
+        displayOptions: {
+            tableColumns: ['title'],
+            tablePropertyKeys: [],
+            boardGroupByPropertyKey: null,
+            calendarDateField: 'createdAt',
+            calendarDatePropertyKey: null,
+        },
+    };
+    const filteredView = { ...view, allWorkspaces: true, query: 'reef', pinned: true, updatedWithinDays: 14 };
+    const allNotesView = { ...view, id: '4', allWorkspaces: false, query: '', pinned: false, updatedWithinDays: null };
+    const listedViews = [filteredView, allNotesView].map((view) => ({ groupTitle: 'Plans', view }));
+    const viewSelections: Set<string>[] = [];
+    const server = new McpServer({ name: 'view-conditions-test', version: '1' });
+    const client = new Client({ name: 'view-conditions-test', version: '1' });
+    registerMcpTools(server, 'http://localhost:6683', 'token', {
+        graphqlRequest: async (_url, _token, query) => {
+            visit(parse(query), {
+                Field(field) {
+                    if (field.name.value === 'view') {
+                        const names = field.selectionSet?.selections.flatMap((selection) =>
+                            selection.kind === 'Field' ? [selection.name.value] : [],
+                        );
+                        viewSelections.push(new Set(names));
+                    }
+                },
+            });
+            return query.includes('readView(')
+                ? { readView: { view: filteredView, totalCount: 0, rows: [], groupProperty: null } }
+                : { views: { totalCount: listedViews.length, views: listedViews } };
+        },
+    });
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+
+    try {
+        await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
+        const list = await client.callTool({ name: OCEAN_BRAIN_MCP_TOOLS.listViews, arguments: {} });
+        const read = await client.callTool({ name: OCEAN_BRAIN_MCP_TOOLS.readView, arguments: { viewId: '3' } });
+
+        assert.deepEqual(
+            list.structuredContent?.views,
+            listedViews.map((item) => ({ ...item, viewId: item.view.id })),
+        );
+        assert.deepEqual(read.structuredContent?.view, filteredView);
+        assert.equal(viewSelections.length, 2);
+        for (const fields of viewSelections) {
+            for (const field of ['allWorkspaces', 'query', 'pinned', 'updatedWithinDays']) {
+                assert.ok(fields.has(field), `The GraphQL view selection should include ${field}`);
+            }
+        }
+    } finally {
+        await client.close();
+        await server.close();
+    }
+});
 
 test('MCP workspace discovery and scoped search retain explicit request ownership', async () => {
     const requests: Array<{ query: string; variables?: Record<string, unknown> }> = [];

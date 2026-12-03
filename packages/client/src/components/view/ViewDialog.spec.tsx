@@ -66,6 +66,96 @@ const createView = (patch: Partial<View> = {}): View => ({
 });
 
 describe('<ViewDialog />', () => {
+    it.each([
+        { words: '  product plans  ', period: 'Last 90 days', query: 'product plans', updatedWithinDays: 90 },
+        { words: '   ', period: 'Any time', query: '', updatedWithinDays: null },
+    ])('updates saved words, turns off pinned only, and selects $period', async ({
+        words,
+        period,
+        query,
+        updatedWithinDays,
+    }) => {
+        const user = userEvent.setup();
+        const onSubmit = vi.fn();
+        render(
+            <ViewDialog
+                open
+                mode="edit"
+                initialView={createView({ allWorkspaces: true, query: 'project', pinned: true, updatedWithinDays: 30 })}
+                availableTags={[]}
+                availableProperties={[]}
+                onClose={vi.fn()}
+                onSubmit={onSubmit}
+            />,
+        );
+        const wordsInput = screen.getByRole('textbox', { name: 'Words' });
+        const pinnedOnly = screen.getByRole('checkbox', { name: 'Pinned only' });
+        const updated = screen.getByRole('combobox', { name: 'Updated' });
+
+        expect(wordsInput).toHaveValue('project');
+        expect(pinnedOnly).toBeChecked();
+        expect(updated).toHaveTextContent('Last 30 days');
+        expect(screen.queryByText('All notes')).not.toBeInTheDocument();
+
+        await user.clear(wordsInput);
+        await user.paste(words);
+        await user.click(pinnedOnly);
+        await user.click(updated);
+        await user.click(await screen.findByRole('option', { name: period }));
+        await user.click(screen.getByRole('button', { name: 'Save view' }));
+
+        expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ query, pinned: false, updatedWithinDays }));
+    });
+
+    it('creates a view with words, pinned only, and an updated period', async () => {
+        const user = userEvent.setup();
+        const onSubmit = vi.fn();
+        render(
+            <ViewDialog
+                open
+                mode="create"
+                availableTags={[]}
+                availableProperties={[]}
+                onClose={vi.fn()}
+                onSubmit={onSubmit}
+            />,
+        );
+
+        await user.click(screen.getByRole('textbox', { name: 'View name' }));
+        await user.paste('Recent plans');
+        await user.click(screen.getByRole('textbox', { name: 'Words' }));
+        await user.paste('  plans  ');
+        await user.click(screen.getByRole('checkbox', { name: 'Pinned only' }));
+        await user.click(screen.getByRole('combobox', { name: 'Updated' }));
+        await user.click(await screen.findByRole('option', { name: 'Last 7 days' }));
+        await user.click(screen.getByRole('button', { name: 'Create view' }));
+
+        expect(onSubmit).toHaveBeenCalledWith(
+            expect.objectContaining({ title: 'Recent plans', query: 'plans', pinned: true, updatedWithinDays: 7 }),
+        );
+    });
+
+    it('shows and preserves a saved updated period outside the Notes choices', async () => {
+        const user = userEvent.setup();
+        const onSubmit = vi.fn();
+        render(
+            <ViewDialog
+                open
+                mode="edit"
+                initialView={createView({ updatedWithinDays: 14 })}
+                availableTags={[]}
+                availableProperties={[]}
+                onClose={vi.fn()}
+                onSubmit={onSubmit}
+            />,
+        );
+
+        expect(screen.getByRole('combobox', { name: 'Updated' })).toHaveTextContent('Last 14 days');
+        await user.click(screen.getByRole('button', { name: 'Save view' }));
+
+        expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ updatedWithinDays: 14 }));
+    });
+
     it('selects an existing note as the saved view default template', async () => {
         const user = userEvent.setup();
         const onSubmit = vi.fn();

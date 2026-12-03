@@ -8,6 +8,10 @@ export const viewSchema = queryConditionsSchema.extend({
     groupId: z.string().describe('ID of the view group containing this view.'),
     title: z.string(),
     displayType: z.enum(['list', 'table', 'board', 'calendar']).describe('Display format for this view.'),
+    allWorkspaces: z.boolean(),
+    query: z.string(),
+    pinned: z.boolean(),
+    updatedWithinDays: z.number().int().nullable(),
     limit: z.number(),
     order: z.number(),
     displayOptions: z.object({
@@ -19,4 +23,4 @@ export const viewSchema = queryConditionsSchema.extend({
     }),
 });
 
-export const VIEW_FIELDS = `workspaceId id groupId title defaultTemplateNoteId displayType limit order ${QUERY_CONDITION_FIELDS} displayOptions { tableColumns tablePropertyKeys boardGroupByPropertyKey calendarDateField calendarDatePropertyKey }`;
+export const VIEW_FIELDS = `workspaceId id groupId title defaultTemplateNoteId displayType allWorkspaces query pinned updatedWithinDays limit order ${QUERY_CONDITION_FIELDS} displayOptions { tableColumns tablePropertyKeys boardGroupByPropertyKey calendarDateField calendarDatePropertyKey }`;

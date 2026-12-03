@@ -120,6 +120,35 @@ test('select properties preserve Korean and punctuation as labels with valid int
     assert.match(property.option?.value ?? '', /^option-/);
 });
 
+test('an exported select label resolves to the matching option of an existing property', async () => {
+    await createNotePropertyDefinition({
+        workspaceId: 1,
+        key: 'project-status',
+        name: 'status',
+        valueType: 'select',
+        options: [
+            { value: 'planned', label: 'Planned' },
+            { value: 'in-review', label: 'In review' },
+        ],
+    });
+    const service = createMarkdownImportService();
+    const session = await service.start({
+        workspaceId: '1',
+        mappings: [{ source: 'status', mode: 'existing', key: 'project-status' }],
+    });
+    await service.create({ token: session.token, notes: [{ path: 'Project.md', title: 'Project' }] });
+
+    const result = await service.save({
+        token: session.token,
+        notes: [{ path: 'Project.md', markdown: 'Body', properties: { status: 'In review' } }],
+    });
+
+    assert.deepEqual(result, { saved: ['Project.md'], errors: [], droppedProperties: [] });
+    const property = await models.noteProperty.findFirstOrThrow({ include: { definition: true, option: true } });
+    assert.equal(property.definition.key, 'project-status');
+    assert.equal(property.option?.value, 'in-review');
+});
+
 test('trash all affects only notes created by this import', async () => {
     await models.note.create({ data: { title: 'Existing', content: '[]' } });
     const service = createMarkdownImportService();

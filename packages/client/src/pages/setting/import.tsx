@@ -292,7 +292,9 @@ function ImportPage() {
                 choices[property.name] ?? {
                     destination: property.defaultOff
                         ? 'discard'
-                        : (data.definitions.find((definition) => definition.name === property.name)?.key ?? 'new'),
+                        : (data.definitions.find((definition) => definition.name === property.name)?.key ??
+                          data.definitions.find((definition) => definition.key === property.name)?.key ??
+                          'new'),
                     valueType: property.valueType,
                     listAsTags: false,
                 },

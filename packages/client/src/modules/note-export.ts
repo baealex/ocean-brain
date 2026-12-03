@@ -1,5 +1,7 @@
 import JSZip from 'jszip';
+import type { NoteProperty } from '~/models/note.model';
 import { getSupportedImageFileExtension } from './image-upload-policy';
+import { EXPORT_PROPERTIES, TOOL_PROPERTIES } from './markdown-import/metadata';
 
 export interface NoteExportMetadata {
     workspaceId?: string;
@@ -8,6 +10,7 @@ export interface NoteExportMetadata {
     title: string;
     createdAt?: string;
     updatedAt?: string;
+    properties?: readonly NoteProperty[];
 }
 
 type FetchAsset = typeof fetch;
@@ -30,6 +33,20 @@ const MAX_FILENAME_STEM_BYTES = 120;
 const MAX_ASSET_FILENAME_STEM_BYTES = 100;
 const WINDOWS_RESERVED_FILENAME_PATTERN =
     /^(?:con|prn|aux|nul|com[1-9\u00b9\u00b2\u00b3]|lpt[1-9\u00b9\u00b2\u00b3])(?:\.|$)/i;
+const RESERVED_FRONTMATTER_KEYS = new Set([
+    'title',
+    'tags',
+    'aliases',
+    'created',
+    'created_at',
+    'date',
+    'updated',
+    'updated_at',
+    'excalidraw-plugin',
+    ...EXPORT_PROPERTIES,
+    ...TOOL_PROPERTIES,
+]);
+const decimalNumberFormat = new Intl.NumberFormat('en-US', { useGrouping: false, maximumSignificantDigits: 21 });
 
 const isControlCharacter = (character: string) => {
     const codePoint = character.codePointAt(0) ?? 0;
@@ -76,6 +93,42 @@ const normalizeTitleForFilename = (title: string) => {
 };
 
 const formatYamlString = (value: string) => JSON.stringify(value);
+const PLAIN_YAML_KEY_PATTERN = /^[\p{L}\p{N}_][\p{L}\p{N}_ .()/-]*$/u;
+const YAML_SCALAR_KEY_PATTERN = /^(?:true|false|null|yes|no|on|off|[-+]?[\d._]+)$/i;
+const formatYamlKey = (key: string) =>
+    PLAIN_YAML_KEY_PATTERN.test(key) && !key.endsWith(' ') && !YAML_SCALAR_KEY_PATTERN.test(key)
+        ? key
+        : formatYamlString(key).replace(/:/g, '\\u003a');
+
+const formatMarkdownPropertyValue = ({ value, valueType, option }: NoteProperty) => {
+    switch (valueType) {
+        case 'select':
+            return formatYamlString(option?.label ?? value);
+        case 'text':
+        case 'url':
+            return formatYamlString(value);
+        case 'number':
+            return /e/i.test(value) ? decimalNumberFormat.format(Number(value)) : value;
+        case 'boolean':
+        case 'date':
+            return value;
+    }
+};
+
+const createMarkdownPropertyLines = (properties: readonly NoteProperty[]) => {
+    const nameCounts = new Map<string, number>();
+    for (const { name } of properties) {
+        nameCounts.set(name, (nameCounts.get(name) ?? 0) + 1);
+    }
+
+    return properties.flatMap((property) => {
+        if (!property.value.trim()) return [];
+
+        const { name, key } = property;
+        const frontmatterKey = RESERVED_FRONTMATTER_KEYS.has(name) || nameCounts.get(name) !== 1 ? key : name;
+        return [`${formatYamlKey(frontmatterKey)}: ${formatMarkdownPropertyValue(property)}`];
+    });
+};
 
 const formatHtmlCommentValue = (value: string) => {
     const escapedValue = value
@@ -595,6 +648,7 @@ export const createMarkdownFrontmatter = ({
     updatedAt,
     workspaceId,
     workspaceName,
+    properties = [],
 }: NoteExportMetadata) => {
     const lines = ['---', `title: ${formatYamlString(title)}`, `note_id: ${formatYamlString(id)}`];
     const formattedCreatedAt = formatTimestamp(createdAt);
@@ -610,7 +664,7 @@ export const createMarkdownFrontmatter = ({
 
     if (workspaceId) lines.push(`workspace_id: ${formatYamlString(workspaceId)}`);
     if (workspaceName) lines.push(`workspace_name: ${formatYamlString(workspaceName)}`);
-    lines.push('source: ocean-brain', '---');
+    lines.push(...createMarkdownPropertyLines(properties), 'source: ocean-brain', '---');
 
     return lines.join('\n');
 };
@@ -628,8 +682,7 @@ export const createMarkdownDocumentExport = (
     metadata: NoteExportMetadata,
     { includeMetadata = false }: MarkdownDocumentExportOptions = {},
 ) => {
-    const markdownExport = createMarkdownExport(markdown, metadata, includeMetadata);
-    const replacements = findMarkdownImageTags(markdownExport)
+    const replacements = findMarkdownImageTags(markdown)
         .filter((imageTag) => isLocalImageAssetUrl(unescapeMarkdownDestination(imageTag.source.value)))
         .map((imageTag) => ({
             end: imageTag.end,
@@ -637,7 +690,7 @@ export const createMarkdownDocumentExport = (
             value: '',
         }));
 
-    return applyTextReplacements(markdownExport, replacements);
+    return createMarkdownExport(applyTextReplacements(markdown, replacements), metadata, includeMetadata);
 };
 
 export const createHtmlExport = (
@@ -724,8 +777,7 @@ export const createMarkdownAssetsZipExport = async (
     { fetchImpl = fetch, includeMetadata = false }: HtmlAssetsZipExportOptions = {},
 ) => {
     const zip = new JSZip();
-    const markdownExport = createMarkdownExport(markdown, metadata, includeMetadata);
-    const imageTags = findMarkdownImageTags(markdownExport);
+    const imageTags = findMarkdownImageTags(markdown);
     const replacements: Array<{ end: number; start: number; value: string }> = [];
     const usedNames = new Set<string>();
     const assetNameByRequestPath = new Map<string, string>();
@@ -753,7 +805,7 @@ export const createMarkdownAssetsZipExport = async (
         });
     }
 
-    zip.file('note.md', applyTextReplacements(markdownExport, replacements));
+    zip.file('note.md', createMarkdownExport(applyTextReplacements(markdown, replacements), metadata, includeMetadata));
 
     return zip.generateAsync({ type: 'blob' });
 };

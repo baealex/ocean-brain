@@ -27,6 +27,10 @@ Notes can be copied as Markdown or downloaded as Markdown or HTML. Local image a
 
 Notes from Markdown folders, Obsidian vaults, and Notion exports can be brought in through **Settings → Import Markdown** (beta).
 
+When downloading Markdown, turn on **Include metadata** to save note properties in the frontmatter and bring them back on import. The import preview typically suggests Text for a new select property, and you can switch it to Select. Markdown exports omit table of contents blocks.
+
+Markdown export works one note at a time. For a full backup, copy the data directory and uploaded assets. See the [Docker backup instructions](./docs/DOCKER.md#persistent-paths).
+
 ## Quick start
 
 These commands enable password mode and bind Ocean Brain to your own machine. Choose a strong password; each example generates a session secret for the current run.

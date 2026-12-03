@@ -960,6 +960,120 @@ test('markdownToBlocksJson preserves consecutive line-end hard break markers wit
     assert.equal(await blocksToMarkdown(contentJson), `${markdown}\n`);
 });
 
+const hardBreakBlocks = [
+    { type: 'paragraph', prefix: '', continuation: '', suffix: '' },
+    { type: 'quote', prefix: '> ', continuation: '> ', suffix: '' },
+    { type: 'bulletListItem', prefix: '- ', continuation: '  ', suffix: '' },
+    { type: 'numberedListItem', prefix: '1. ', continuation: '   ', suffix: '' },
+    { type: 'checkListItem', prefix: '- [x] ', continuation: '  ', suffix: '' },
+    { type: 'heading', prefix: '', continuation: '', suffix: '\n---' },
+];
+
+for (const { type, prefix, continuation, suffix } of hardBreakBlocks) {
+    test(`markdownToBlocksJson preserves both hard break markers in a ${type}`, async () => {
+        for (const marker of ['\\', '  ', '    ']) {
+            const markdown = `${prefix}line one${marker}\n${continuation}line two${suffix}`;
+            const blocks = JSON.parse(await markdownToBlocksJson(markdown, noopMarkdownImportDeps));
+
+            assert.equal(blocks.length, 1);
+            assert.equal(blocks[0].type, type);
+            assert.deepEqual(blocks[0].content, [{ type: 'text', text: 'line one\nline two', styles: {} }]);
+        }
+    });
+}
+
+const styledHardBreakContent = [
+    { type: 'text', text: 'plain\n  indented\n', styles: {} },
+    { type: 'text', text: 'bold\nbold\n', styles: { bold: true } },
+    { type: 'text', text: 'italic\n', styles: { italic: true } },
+    {
+        type: 'link',
+        href: 'https://example.com',
+        content: [{ type: 'text', text: 'link\nlabel\n', styles: {} }],
+    },
+    { type: 'text', text: 'end', styles: {} },
+];
+
+for (const type of [...hardBreakBlocks.map(({ type }) => type), 'toggleListItem', 'table']) {
+    test(`Markdown round trips preserve hard breaks and inline formatting in a ${type}`, async () => {
+        const content =
+            type === 'table'
+                ? {
+                      type: 'tableContent',
+                      headerRows: 1,
+                      rows: [{ cells: [{ type: 'tableCell', content: styledHardBreakContent }] }],
+                  }
+                : styledHardBreakContent;
+        const props = type === 'heading' ? { level: 3 } : type === 'checkListItem' ? { checked: true } : {};
+        const original = JSON.stringify([{ type, props, content }]);
+
+        const markdown = await blocksToMarkdown(original);
+        const imported = await markdownToBlocksJson(markdown, noopMarkdownImportDeps);
+        const [block] = JSON.parse(imported);
+
+        assert.equal(block.type, type === 'toggleListItem' ? 'bulletListItem' : type);
+        for (const [key, value] of Object.entries(props)) {
+            assert.equal(block.props[key], value);
+        }
+        assert.deepEqual(
+            type === 'table' ? block.content.rows[0].cells[0].content : block.content,
+            styledHardBreakContent,
+        );
+        assert.equal(await blocksToMarkdown(imported), markdown);
+    });
+}
+
+test('Markdown hard breaks preserve intentional continuation spaces and code span spaces', async () => {
+    const markdown = 'first  \n   &#32;&#32;&nbsp;before `two  spaces`';
+
+    const [block] = JSON.parse(await markdownToBlocksJson(markdown, noopMarkdownImportDeps));
+
+    assert.deepEqual(block.content, [
+        { type: 'text', text: 'first\n  \u00a0before ', styles: {} },
+        { type: 'text', text: 'two  spaces', styles: { code: true } },
+    ]);
+    const exported = await blocksToMarkdown(JSON.stringify([block]));
+    const [reimported] = JSON.parse(await markdownToBlocksJson(exported, noopMarkdownImportDeps));
+    assert.deepEqual(reimported.content, block.content);
+    assert.equal(await blocksToMarkdown(JSON.stringify([reimported])), exported);
+});
+
+test('Markdown hard breaks leave nested fenced and indented code blocks unchanged', async () => {
+    const markdown = '> ```text\n> one\\\n> two  \n> three\n> ```\n\n    four\\\n    five  \n    six';
+
+    const [quoted, indented] = JSON.parse(await markdownToBlocksJson(markdown, noopMarkdownImportDeps));
+
+    assert.equal(quoted.content[0].text, 'one\\\ntwo  \nthree');
+    assert.equal(indented.type, 'codeBlock');
+    assert.equal(indented.content[0].text, 'four\\\nfive  \nsix');
+    assert.match(await blocksToMarkdown(JSON.stringify([indented])), /four\\\nfive {2}\nsix/);
+});
+
+test('Markdown round trips preserve hard breaks at text boundaries and before Markdown block markers', async () => {
+    const content = [
+        { type: 'text', text: '\nfirst\\\n# not a heading\n=\n- not a list item\n![literal](url)\n\n', styles: {} },
+    ];
+    const markdown = await blocksToMarkdown(JSON.stringify([{ type: 'paragraph', content }]));
+    const reimported = await markdownToBlocksJson(markdown, noopMarkdownImportDeps);
+    const [block] = JSON.parse(reimported);
+
+    assert.equal(JSON.parse(reimported).length, 1);
+    assert.equal(block.type, 'paragraph');
+    assert.deepEqual(block.content, content);
+    assert.equal(await blocksToMarkdown(reimported), markdown);
+});
+
+test('Markdown round trips preserve a checklist item containing only hard breaks', async () => {
+    const content = [{ type: 'text', text: '\n\n', styles: {} }];
+    const markdown = await blocksToMarkdown(JSON.stringify([{ type: 'checkListItem', content }]));
+    const reimported = await markdownToBlocksJson(markdown, noopMarkdownImportDeps);
+    const [block] = JSON.parse(reimported);
+
+    assert.equal(block.type, 'checkListItem');
+    assert.deepEqual(block.content, content);
+    assert.equal(await blocksToMarkdown(reimported), markdown);
+});
+
 test('markdownToBlocksJson preserves trailing backslashes at paragraph boundaries', async () => {
     const markdown = 'Path: C:\\\n\nNext paragraph';
 

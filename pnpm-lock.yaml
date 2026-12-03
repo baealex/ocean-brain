@@ -60,9 +60,24 @@ catalogs:
     prisma:
       specifier: ^6.19.3
       version: 6.19.3
+    rehype-stringify:
+      specifier: ^10.0.1
+      version: 10.0.1
+    remark-gfm:
+      specifier: ^4.0.1
+      version: 4.0.1
+    remark-parse:
+      specifier: ^11.0.0
+      version: 11.0.0
+    remark-rehype:
+      specifier: ^11.1.2
+      version: 11.1.2
     sqlite-vec:
       specifier: 0.1.9
       version: 0.1.9
+    unified:
+      specifier: ^11.0.5
+      version: 11.0.5
 
 overrides:
   '@hono/node-server': 2.1.9
@@ -166,9 +181,24 @@ importers:
       prisma:
         specifier: 'catalog:'
         version: 6.19.3(typescript@7.0.2)
+      rehype-stringify:
+        specifier: 'catalog:'
+        version: 10.0.1
+      remark-gfm:
+        specifier: 'catalog:'
+        version: 4.0.1
+      remark-parse:
+        specifier: 'catalog:'
+        version: 11.0.0
+      remark-rehype:
+        specifier: 'catalog:'
+        version: 11.1.2
       sqlite-vec:
         specifier: 'catalog:'
         version: 0.1.9
+      unified:
+        specifier: 'catalog:'
+        version: 11.0.5
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -386,9 +416,24 @@ importers:
       prisma:
         specifier: 'catalog:'
         version: 6.19.3(typescript@7.0.2)
+      rehype-stringify:
+        specifier: 'catalog:'
+        version: 10.0.1
+      remark-gfm:
+        specifier: 'catalog:'
+        version: 4.0.1
+      remark-parse:
+        specifier: 'catalog:'
+        version: 11.0.0
+      remark-rehype:
+        specifier: 'catalog:'
+        version: 11.1.2
       sqlite-vec:
         specifier: 'catalog:'
         version: 0.1.9
+      unified:
+        specifier: 'catalog:'
+        version: 11.0.5
     devDependencies:
       '@biomejs/biome':
         specifier: 2.4.11
@@ -396,6 +441,9 @@ importers:
       '@types/jsdom':
         specifier: ^21.1.7
         version: 21.1.7
+      '@types/mdast':
+        specifier: ^4.0.4
+        version: 4.0.4
       '@types/ws':
         specifier: ^8.18.1
         version: 8.18.1

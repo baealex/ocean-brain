@@ -1,6 +1,7 @@
 import * as DropdownMenuPrimitive from '@baejino/react-ui/dropdown-menu';
 import classNames from 'classnames';
-import { forwardRef } from 'react';
+import { forwardRef, useId } from 'react';
+import { Text } from '../Text';
 
 const DropdownMenu = DropdownMenuPrimitive.Root;
 
@@ -90,8 +91,9 @@ const DropdownMenuItem = forwardRef<
     React.ComponentRef<typeof DropdownMenuPrimitive.Item>,
     React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Item> & {
         inset?: boolean;
+        tone?: 'default' | 'danger';
     }
->(({ className, inset, ...props }, ref) => (
+>(({ className, inset, tone = 'default', ...props }, ref) => (
     <DropdownMenuPrimitive.Item
         ref={ref}
         className={classNames(
@@ -105,15 +107,20 @@ const DropdownMenuItem = forwardRef<
             'py-2',
             'text-sm',
             'font-medium',
-            'text-fg-secondary',
             'outline-none',
             'focus-ring-soft',
             'transition-colors',
             'rounded-[10px]',
-            'focus:bg-hover-subtle',
-            'focus:text-fg-default',
             'data-[disabled]:pointer-events-none',
             'data-[disabled]:opacity-50',
+            tone === 'danger'
+                ? [
+                      'text-fg-error',
+                      'focus:bg-accent-soft-danger',
+                      'focus:text-fg-error',
+                      'active:bg-accent-soft-danger-hover',
+                  ]
+                : ['text-fg-secondary', 'focus:bg-hover-subtle', 'focus:text-fg-default'],
             inset && 'pl-8',
             className,
         )}
@@ -240,13 +247,21 @@ const DropdownMenuShortcut = ({ className, ...props }: React.HTMLAttributes<HTML
 };
 DropdownMenuShortcut.displayName = 'DropdownMenuShortcut';
 
+interface DropdownActionItem {
+    type?: 'item';
+    name: string;
+    onClick: () => void;
+    tone?: 'default' | 'danger';
+}
+
 interface DropdownProps {
     button: React.ReactElement;
     items: (
+        | DropdownActionItem
         | {
-              type?: 'item';
+              type: 'label';
               name: string;
-              onClick: () => void;
+              key?: string;
           }
         | {
               type: 'separator';
@@ -256,22 +271,59 @@ interface DropdownProps {
 }
 
 const Dropdown = ({ button, items }: DropdownProps) => {
+    const id = useId();
+
+    const renderItem = (item: DropdownActionItem) => (
+        <DropdownMenuItem key={item.name} tone={item.tone} onClick={item.onClick}>
+            {item.name}
+        </DropdownMenuItem>
+    );
+
+    const renderItems = () => {
+        const renderedItems: React.ReactNode[] = [];
+
+        for (let index = 0; index < items.length; index += 1) {
+            const item = items[index];
+
+            if (item.type === 'separator') {
+                renderedItems.push(<DropdownMenuSeparator key={item.key ?? `separator-${index}`} />);
+                continue;
+            }
+
+            if (item.type !== 'label') {
+                renderedItems.push(renderItem(item));
+                continue;
+            }
+
+            const labelId = `${id}-label-${index}`;
+            const groupItems: DropdownActionItem[] = [];
+
+            while (index + 1 < items.length) {
+                const next = items[index + 1];
+                if (next.type === 'separator' || next.type === 'label') break;
+                groupItems.push(next);
+                index += 1;
+            }
+
+            renderedItems.push(
+                <DropdownMenuGroup key={item.key ?? labelId} aria-labelledby={labelId}>
+                    <DropdownMenuLabel id={labelId} className="px-3">
+                        <Text as="span" variant="label" weight="medium" tone="tertiary">
+                            {item.name}
+                        </Text>
+                    </DropdownMenuLabel>
+                    {groupItems.map(renderItem)}
+                </DropdownMenuGroup>,
+            );
+        }
+
+        return renderedItems;
+    };
+
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>{button}</DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-                {items.map((item, index) => {
-                    if (item.type === 'separator') {
-                        return <DropdownMenuSeparator key={item.key ?? `separator-${index}`} />;
-                    }
-
-                    return (
-                        <DropdownMenuItem key={item.name} onClick={item.onClick}>
-                            {item.name}
-                        </DropdownMenuItem>
-                    );
-                })}
-            </DropdownMenuContent>
+            <DropdownMenuContent align="end">{renderItems()}</DropdownMenuContent>
         </DropdownMenu>
     );
 };

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type ComponentProps, createRef } from 'react';
 import NoteEditorHeader from './NoteEditorHeader';
@@ -52,13 +52,85 @@ describe('<NoteEditorHeader />', () => {
         expect(onTitleEnter).not.toHaveBeenCalled();
     });
 
-    it('offers no add actions before a new note is first saved', async () => {
+    it('shows the single Export group without a heading for a new note', async () => {
         const user = userEvent.setup();
         renderHeader({ isNew: true });
 
         await user.click(screen.getByRole('button', { name: 'Note actions' }));
 
         expect(screen.getByRole('menuitem', { name: 'Copy Markdown' })).toBeInTheDocument();
+        expect(screen.getByRole('menuitem', { name: 'Download document' })).toBeInTheDocument();
         expect(screen.queryByRole('menuitem', { name: /^Add / })).not.toBeInTheDocument();
+        expect(screen.queryByText('Export')).not.toBeInTheDocument();
+        expect(screen.queryAllByRole('group')).toHaveLength(0);
+    });
+
+    it('shows only export actions without a heading for a read-only note', async () => {
+        const user = userEvent.setup();
+        renderHeader({ readOnly: true });
+
+        await user.click(screen.getByRole('button', { name: 'Note actions' }));
+
+        expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+            'Copy Markdown',
+            'Download document',
+        ]);
+        expect(screen.queryByText('Export')).not.toBeInTheDocument();
+        expect(screen.queryAllByRole('group')).toHaveLength(0);
+    });
+
+    it('groups note actions in order and keeps Delete destructive and functional', async () => {
+        const user = userEvent.setup();
+        const onDelete = vi.fn();
+        renderHeader({ onMoveWorkspace: vi.fn(), onDelete });
+
+        await user.click(screen.getByRole('button', { name: 'Note actions' }));
+
+        const groups = screen.getAllByRole('group');
+        const groupNames = groups.map((group) => {
+            const labelId = group.getAttribute('aria-labelledby');
+            return labelId ? document.getElementById(labelId)?.textContent : null;
+        });
+        expect(groupNames).toEqual(['Add', 'Export', 'Note', 'History']);
+        expect(
+            within(screen.getByRole('group', { name: 'Add' }))
+                .getAllByRole('menuitem')
+                .map((item) => item.textContent),
+        ).toEqual(['Add property', 'Add reminder']);
+        expect(
+            within(screen.getByRole('group', { name: 'Export' }))
+                .getAllByRole('menuitem')
+                .map((item) => item.textContent),
+        ).toEqual(['Copy Markdown', 'Download document']);
+        expect(
+            within(screen.getByRole('group', { name: 'Note' }))
+                .getAllByRole('menuitem')
+                .map((item) => item.textContent),
+        ).toEqual(['Pin', 'Change layout', 'Move to workspace', 'Clone this note']);
+        expect(
+            within(screen.getByRole('group', { name: 'History' }))
+                .getAllByRole('menuitem')
+                .map((item) => item.textContent),
+        ).toEqual(['Restore previous version']);
+        expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+            'Add property',
+            'Add reminder',
+            'Copy Markdown',
+            'Download document',
+            'Pin',
+            'Change layout',
+            'Move to workspace',
+            'Clone this note',
+            'Restore previous version',
+            'Delete',
+        ]);
+        expect(screen.getAllByRole('separator')).toHaveLength(4);
+
+        const deleteItem = screen.getByRole('menuitem', { name: 'Delete' });
+        expect(deleteItem).toHaveClass('text-fg-error');
+
+        await user.click(deleteItem);
+
+        expect(onDelete).toHaveBeenCalledTimes(1);
     });
 });

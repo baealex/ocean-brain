@@ -1,4 +1,4 @@
-import type { RefObject } from 'react';
+import type { ComponentProps, RefObject } from 'react';
 import * as Icon from '~/components/icon';
 import { Button, Dropdown } from '~/components/shared';
 import { MoreButton, Text } from '~/components/ui';
@@ -56,29 +56,64 @@ export default function NoteEditorHeader({
     onDelete,
     onSave,
 }: NoteEditorHeaderProps) {
-    const addItems =
-        isNew || readOnly
-            ? []
-            : [
-                  { name: 'Add property', onClick: onAddProperty },
-                  { name: 'Add reminder', onClick: onAddReminder },
-                  { type: 'separator' as const, key: 'add-separator' },
-              ];
-    const noteActionItems = [
-        { type: 'separator' as const, key: 'export-separator' },
-        ...(!readOnly
+    const canManageNote = !isNew && !readOnly;
+    const actionGroups: { name: string; items: { name: string; onClick: () => void }[] }[] = [
+        ...(canManageNote
             ? [
-                  { name: isPinned ? 'Unpin' : 'Pin', onClick: onTogglePinned },
-                  { name: 'Change layout', onClick: onChangeLayout },
+                  {
+                      name: 'Add',
+                      items: [
+                          { name: 'Add property', onClick: onAddProperty },
+                          { name: 'Add reminder', onClick: onAddReminder },
+                      ],
+                  },
               ]
             : []),
-        { type: 'separator' as const },
-        ...(!readOnly ? [{ name: 'Clone this note', onClick: onCloneNote }] : []),
-        ...(onMoveWorkspace && !readOnly ? [{ name: 'Move to workspace', onClick: onMoveWorkspace }] : []),
-        ...(!readOnly ? [{ name: 'Restore previous version', onClick: onRestoreVersion }] : []),
-        { type: 'separator' as const },
-        ...(!readOnly ? [{ name: 'Delete', onClick: onDelete }] : []),
+        {
+            name: 'Export',
+            items: [
+                { name: 'Copy Markdown', onClick: onCopyMarkdown },
+                { name: 'Download document', onClick: onDownloadDocument },
+            ],
+        },
+        ...(canManageNote
+            ? [
+                  {
+                      name: 'Note',
+                      items: [
+                          { name: isPinned ? 'Unpin' : 'Pin', onClick: onTogglePinned },
+                          { name: 'Change layout', onClick: onChangeLayout },
+                          ...(onMoveWorkspace ? [{ name: 'Move to workspace', onClick: onMoveWorkspace }] : []),
+                          { name: 'Clone this note', onClick: onCloneNote },
+                      ],
+                  },
+                  {
+                      name: 'History',
+                      items: [{ name: 'Restore previous version', onClick: onRestoreVersion }],
+                  },
+              ]
+            : []),
     ];
+    const actionItems: ComponentProps<typeof Dropdown>['items'] = [];
+
+    const showGroupLabels = actionGroups.length > 1;
+
+    actionGroups.forEach((group, index) => {
+        if (index > 0) {
+            actionItems.push({ type: 'separator', key: `${group.name.toLowerCase()}-separator` });
+        }
+        if (showGroupLabels) {
+            actionItems.push({ type: 'label', name: group.name });
+        }
+        actionItems.push(...group.items);
+    });
+
+    if (canManageNote) {
+        actionItems.push(
+            { type: 'separator', key: 'delete-separator' },
+            { name: 'Delete', onClick: onDelete, tone: 'danger' },
+        );
+    }
 
     return (
         <div className="z-[1000] mb-7 sm:sticky sm:top-[calc(3.5625rem+2px)] sm:-mt-4 sm:bg-[var(--topbar-bg)] sm:pt-4 sm:backdrop-blur-md">
@@ -104,15 +139,7 @@ export default function NoteEditorHeader({
                         />
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
-                        <Dropdown
-                            button={<MoreButton label="Note actions" size="lg" />}
-                            items={[
-                                ...addItems,
-                                { name: 'Copy Markdown', onClick: onCopyMarkdown },
-                                { name: 'Download document', onClick: onDownloadDocument },
-                                ...(isNew ? [] : noteActionItems),
-                            ]}
-                        />
+                        <Dropdown button={<MoreButton label="Note actions" size="lg" />} items={actionItems} />
                         <Button
                             size="sm"
                             variant="subtle"

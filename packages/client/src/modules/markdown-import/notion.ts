@@ -1,4 +1,4 @@
-import { asList } from './metadata';
+import { asList, parseImportDate } from './metadata';
 import { basename, dirname } from './paths';
 import { type ImportFile, type ImportIssue, type ImportNote, recordSyntax, type SyntaxCount } from './types';
 
@@ -35,6 +35,16 @@ export function parseCsv(source: string): string[][] {
 }
 
 const notionId = (path: string) => / ([a-f\d]{32})(?:_all)?\.(?:md|csv)$/i.exec(path)?.[1].toLowerCase();
+const CREATED_COLUMNS = new Set(['created time', 'created', 'created at', '생성 일시', '생성일시', '作成日時']);
+const EDITED_COLUMNS = new Set([
+    'last edited time',
+    'last edited',
+    'updated',
+    'updated at',
+    '최종 편집 일시',
+    '최종 편집일시',
+    '最終更新日時',
+]);
 const cellText = (value: string) => value.replace(/[\\|[\]]/g, '\\$&').replace(/\n/g, ' / ');
 const databaseRowFolders = (csvPath: string, id: string) => {
     const name = basename(csvPath).replace(/ [a-f\d]{32}(?:_all)?\.csv$/i, '');
@@ -198,6 +208,22 @@ export function prepareNotion(
         }
         csvTargets.set(file.path, target.path);
         consumed.add(file.path);
+    }
+    for (const note of notes) {
+        if (!notionId(note.path)) continue;
+        for (const [key, value] of Object.entries(note.properties)) {
+            const column = key.trim().toLowerCase();
+            const field = CREATED_COLUMNS.has(column)
+                ? 'createdAt'
+                : EDITED_COLUMNS.has(column)
+                  ? 'updatedAt'
+                  : undefined;
+            const moment = field && !note[field] ? parseImportDate(asList(value)[0]) : undefined;
+            if (!field || !moment) continue;
+            note[field] = moment;
+            delete note.properties[key];
+            recordSyntax(syntax, 'dates', 'changed');
+        }
     }
     return { csvTargets, consumed };
 }

@@ -146,9 +146,9 @@ export const describeFieldFilter = (filter: ViewPropertyFilter, optionLabel?: st
         case 'notContains':
             return `${filter.name}: does not contain ${value}`;
         case 'before':
-            return `${filter.name}: before ${value}`;
+            return `${filter.name}: ${filter.valueType === 'number' ? '<' : 'before'} ${value}`;
         case 'after':
-            return `${filter.name}: after ${value}`;
+            return `${filter.name}: ${filter.valueType === 'number' ? '>' : 'after'} ${value}`;
         default:
             return `${filter.name}: ${value}`;
     }

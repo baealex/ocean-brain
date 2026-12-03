@@ -137,8 +137,21 @@ export const applyPropertyFilters = (notes: Note[], filters: ViewPropertyFilter[
             if (filter.operator === 'notEquals') return value !== filter.value;
             if (filter.operator === 'contains') return value.includes(String(filter.value ?? ''));
             if (filter.operator === 'notContains') return !value.includes(String(filter.value ?? ''));
-            if (filter.operator === 'before') return value < String(filter.value ?? '');
-            if (filter.operator === 'after') return value > String(filter.value ?? '');
+            if (filter.operator === 'before' || filter.operator === 'after') {
+                const threshold = filter.value?.trim();
+                const propertyValue = value.trim();
+                if (!threshold || !propertyValue) return false;
+                if (filter.valueType === 'number') {
+                    const number = Number(propertyValue);
+                    const limit = Number(threshold);
+                    if (!Number.isFinite(number) || !Number.isFinite(limit)) return false;
+                    return filter.operator === 'before' ? number < limit : number > limit;
+                }
+                if (filter.valueType === 'date') {
+                    return filter.operator === 'before' ? propertyValue < threshold : propertyValue > threshold;
+                }
+                return false;
+            }
             return true;
         }),
     );

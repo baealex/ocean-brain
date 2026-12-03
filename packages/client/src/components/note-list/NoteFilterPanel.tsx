@@ -1,7 +1,7 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import type { NotePropertyKeySummary } from '~/apis/note.api';
 import * as Icon from '~/components/icon';
-import { Button, Text } from '~/components/ui';
+import { Button, Input, Label, Text } from '~/components/ui';
 import type { NoteListFilter } from '~/models/note-list.model';
 import type { ViewPropertyFilterOperator } from '~/models/view.model';
 import type { WorkspaceScope } from '~/models/workspace.model';
@@ -18,7 +18,14 @@ interface Props {
 
 const sectionTitles = { tags: 'Tags', updated: 'Updated', fields: 'Fields' };
 type Section = keyof typeof sectionTitles;
-type Page = Section | { field: NotePropertyKeySummary } | null;
+const comparisonOperators = ['before', 'after'] as const;
+type ComparisonOperator = (typeof comparisonOperators)[number];
+const comparisonLabels = {
+    date: { before: 'Before', after: 'After' },
+    number: { before: 'Less than', after: 'Greater than' },
+};
+type ComparisonType = keyof typeof comparisonLabels;
+type Page = Section | { field: NotePropertyKeySummary; comparison?: ComparisonOperator } | null;
 
 const categoryButtonClass =
     'focus-ring-soft flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-md px-2 text-left text-sm font-medium text-fg-default hover:bg-hover-subtle';
@@ -35,12 +42,48 @@ const fieldChoices = (field: NotePropertyKeySummary) => {
     return [];
 };
 
+const ComparisonForm = ({ type, onApply }: { type: ComparisonType; onApply: (value: string) => void }) => {
+    const inputId = useId();
+    const [value, setValue] = useState('');
+    const canApply =
+        type === 'date' ? /^\d{4}-\d{2}-\d{2}$/.test(value) : value !== '' && Number.isFinite(Number(value));
+
+    return (
+        <form
+            className="grid gap-2"
+            onSubmit={(event) => {
+                event.preventDefault();
+                if (canApply) onApply(value);
+            }}
+        >
+            <Label htmlFor={inputId}>{type === 'date' ? 'Date' : 'Number'}</Label>
+            <Input
+                id={inputId}
+                type={type}
+                step={type === 'number' ? 'any' : undefined}
+                required
+                value={value}
+                onChange={(event) => setValue(event.currentTarget.value)}
+            />
+            <Button type="submit" size="sm" className="justify-self-end" disabled={!canApply}>
+                Apply
+            </Button>
+        </form>
+    );
+};
+
 export default function NoteFilterPanel({ filter, tagScope, onChange, onApply }: Props) {
     const [page, setPage] = useState<Page>(null);
     const backButton = useRef<HTMLButtonElement>(null);
     const categoryButtons = useRef<Partial<Record<Section, HTMLButtonElement | null>>>({});
+    const fieldButtons = useRef(new Map<string, HTMLButtonElement>());
+    const comparisonButtons = useRef<Partial<Record<ComparisonOperator, HTMLButtonElement | null>>>({});
     const previousPage = useRef<Page>(null);
-    const field = typeof page === 'object' ? page?.field : undefined;
+    const fieldPage = typeof page === 'object' ? page : null;
+    const field = fieldPage?.field;
+    const comparison = fieldPage?.comparison;
+    const fieldType = field?.valueType;
+    const comparisonType = fieldType === 'date' || fieldType === 'number' ? fieldType : undefined;
     const {
         data: fields = [],
         isPending,
@@ -49,14 +92,19 @@ export default function NoteFilterPanel({ filter, tagScope, onChange, onApply }:
     } = useWorkspaceFields(page === 'fields' || field ? filter.workspaceId : null);
 
     useLayoutEffect(() => {
-        if (page) {
-            backButton.current?.focus({ preventScroll: true });
-        } else if (previousPage.current) {
-            const section = typeof previousPage.current === 'string' ? previousPage.current : 'fields';
-            categoryButtons.current[section]?.focus({ preventScroll: true });
+        const previous = previousPage.current;
+        let focusTarget = backButton.current;
+        if (previous && typeof previous === 'object') {
+            if (page === 'fields') focusTarget = fieldButtons.current.get(previous.field.key) ?? focusTarget;
+            if (field && !comparison && previous.comparison) {
+                focusTarget = comparisonButtons.current[previous.comparison] ?? focusTarget;
+            }
+        } else if (!page && previous) {
+            focusTarget = categoryButtons.current[previous] ?? null;
         }
+        focusTarget?.focus({ preventScroll: focusTarget === backButton.current || page !== 'fields' });
         previousPage.current = page;
-    }, [page]);
+    }, [page, field, comparison]);
 
     if (!page) {
         const period = UPDATED_CHOICES.find((item) => item.days === filter.updatedWithinDays);
@@ -134,6 +182,9 @@ export default function NoteFilterPanel({ filter, tagScope, onChange, onApply }:
         });
     };
 
+    const backPage = field ? (comparison ? { field } : 'fields') : null;
+    const backLabel = comparison && field ? `Back to ${field.name}` : field ? 'Back to fields' : 'Back to filters';
+
     return (
         <div className="grid gap-3">
             <div className="flex min-w-0 items-center gap-2">
@@ -142,13 +193,14 @@ export default function NoteFilterPanel({ filter, tagScope, onChange, onApply }:
                     type="button"
                     variant="ghost"
                     size="icon-sm"
-                    aria-label={field ? 'Back to fields' : 'Back to filters'}
-                    onClick={() => setPage(field ? 'fields' : null)}
+                    aria-label={backLabel}
+                    onClick={() => setPage(backPage)}
                 >
                     <Icon.ChevronLeft aria-hidden="true" className="size-4 shrink-0" />
                 </Button>
                 <h2 className="min-w-0 break-words text-sm font-semibold text-fg-default">
                     {typeof page === 'string' ? sectionTitles[page] : page.field.name}
+                    {comparison && comparisonType && ` · ${comparisonLabels[comparisonType][comparison]}`}
                 </h2>
             </div>
             {page === 'tags' && (
@@ -202,6 +254,10 @@ export default function NoteFilterPanel({ filter, tagScope, onChange, onApply }:
                     {fields.map((item) => (
                         <button
                             key={item.key}
+                            ref={(button) => {
+                                if (button) fieldButtons.current.set(item.key, button);
+                                else fieldButtons.current.delete(item.key);
+                            }}
                             type="button"
                             className={categoryButtonClass}
                             onClick={() => setPage({ field: item })}
@@ -212,7 +268,10 @@ export default function NoteFilterPanel({ filter, tagScope, onChange, onApply }:
                     ))}
                 </div>
             )}
-            {field && (
+            {field && comparison && comparisonType && (
+                <ComparisonForm type={comparisonType} onApply={(value) => setFieldFilter(field, comparison, value)} />
+            )}
+            {field && !comparison && (
                 <div className="grid max-h-56 gap-0.5 overflow-y-auto">
                     {fieldChoices(field).map(({ value, label }) => (
                         <button
@@ -224,6 +283,21 @@ export default function NoteFilterPanel({ filter, tagScope, onChange, onApply }:
                             {label}
                         </button>
                     ))}
+                    {comparisonType &&
+                        comparisonOperators.map((operator) => (
+                            <button
+                                key={operator}
+                                ref={(button) => {
+                                    comparisonButtons.current[operator] = button;
+                                }}
+                                type="button"
+                                className={categoryButtonClass}
+                                onClick={() => setPage({ field, comparison: operator })}
+                            >
+                                {comparisonLabels[comparisonType][operator]}
+                                <Icon.ChevronRight aria-hidden="true" className={detailIconClass} />
+                            </button>
+                        ))}
                     <button
                         type="button"
                         className={categoryButtonClass}

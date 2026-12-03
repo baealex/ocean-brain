@@ -123,6 +123,17 @@ const assertViewWorkspace = (state: LocalDemoState, view: View) => {
     }
 };
 
+const withViewFilterNames = (state: LocalDemoState, view: View): View => ({
+    ...view,
+    propertyFilters: view.propertyFilters.map((filter) => ({
+        ...filter,
+        name:
+            state.propertyDefinitions.find((definition) => definition.key === filter.key)?.name ??
+            filter.name ??
+            filter.key,
+    })),
+});
+
 export const viewsLocalPlugin: LocalDemoPlugin = {
     name: 'views',
     graphHandlers: {
@@ -216,13 +227,19 @@ export const viewsLocalPlugin: LocalDemoPlugin = {
                 return localError(error instanceof Error ? error.message : 'Unable to create this note');
             }
         },
-        FetchViewWorkspace: ({ state, variables }) =>
-            success({ viewWorkspace: localViewWorkspace(state, variables.workspaceId ?? '1') }),
+        FetchViewWorkspace: ({ state, variables }) => {
+            const workspace = localViewWorkspace(state, variables.workspaceId ?? '1');
+            const groups = workspace.groups.map((group) => ({
+                ...group,
+                views: group.views.map((view) => withViewFilterNames(state, view)),
+            }));
+            return success({ viewWorkspace: { ...workspace, groups } });
+        },
         FetchView: ({ state, variables }) => {
             const view = state.viewWorkspace.groups
                 .flatMap((group) => group.views)
                 .find((item) => item.id === String(variables.id));
-            return success({ view: view ?? null });
+            return success({ view: view ? withViewFilterNames(state, view) : null });
         },
         FetchViewNotes: ({ state, variables }) => {
             const view = state.viewWorkspace.groups

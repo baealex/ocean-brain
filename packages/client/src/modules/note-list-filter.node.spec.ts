@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { NoteListFilter } from '~/models/note-list.model';
 import {
+    describeFieldFilter,
     hasNoteListConditions,
     toNoteListFilter,
     toNoteListRouteState,
@@ -65,6 +66,15 @@ describe('note list filter', () => {
         };
 
         expect(toNoteListFilter(toNoteListRouteState(filter))).toEqual(filter);
+    });
+
+    it.each([
+        ['date', 'before', '2026-01-01', 'Field: before 2026-01-01'],
+        ['date', 'after', '2026-01-01', 'Field: after 2026-01-01'],
+        ['number', 'before', '5', 'Field: < 5'],
+        ['number', 'after', '5', 'Field: > 5'],
+    ] as const)('describes the %s %s comparison', (valueType, operator, value, label) => {
+        expect(describeFieldFilter({ key: 'field', name: 'Field', valueType, operator, value })).toBe(label);
     });
 
     it('counts sorting and the workspace as scope, not as conditions', () => {

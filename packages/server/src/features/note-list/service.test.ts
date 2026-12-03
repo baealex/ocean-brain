@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { graphql } from 'graphql';
-import { createNotePropertyDefinition } from '~/features/note/services/properties.js';
+import { createNotePropertyDefinition, setNotePropertyValues } from '~/features/note/services/properties.js';
 import {
     createView,
     createViewGroup,
@@ -40,6 +40,32 @@ const createNote = (data: {
 
 const plain = (value: unknown) => JSON.parse(JSON.stringify(value));
 const titles = (result: { notes: { title: string }[] }) => result.notes.map((note) => note.title).sort();
+
+const due = { key: 'due', name: 'Due date', valueType: 'date' } as const;
+const cost = { key: 'cost', name: 'Cost', valueType: 'number' } as const;
+
+const createComparisonNotes = async () => {
+    const workspace = await createWorkspace('Tasks');
+    await createNotePropertyDefinition({ ...due, workspaceId: workspace.id });
+    await createNotePropertyDefinition({ ...cost, workspaceId: workspace.id });
+    for (const [title, date, number] of [
+        ['Early', '2026-01-01', '-3.5'],
+        ['Boundary', '2026-02-01', '2'],
+        ['Late', '2026-03-01', '10'],
+    ]) {
+        const note = await createNote({ title, workspaceId: workspace.id });
+        await models.$transaction((tx) =>
+            setNotePropertyValues(tx, note.id, {
+                set: [
+                    { ...due, value: date },
+                    { ...cost, value: number },
+                ],
+            }),
+        );
+    }
+    await createNote({ title: 'Missing fields', workspaceId: workspace.id });
+    return workspace.id;
+};
 
 test('the combined list leaves out workspaces that opted out or are archived, and still opens them directly', async () => {
     const tasks = await createWorkspace('Task');
@@ -112,6 +138,67 @@ test('field filters need one workspace because fields belong to a workspace', as
         }),
         /option missing is not defined/,
     );
+});
+
+test('the note list applies strict date and number comparisons from GraphQL variables', async () => {
+    const workspaceId = String(await createComparisonNotes());
+
+    for (const [{ key, valueType }, operator, value, title] of [
+        [due, 'before', '2026-02-01', 'Early'],
+        [due, 'after', '2026-02-01', 'Late'],
+        [cost, 'before', '2', 'Early'],
+        [cost, 'after', '2', 'Late'],
+    ] as const) {
+        const list = await graphql({
+            schema,
+            source: `query FetchNoteList($filter: NoteListFilterInput) {
+                noteList(filter: $filter) { totalCount notes { title } }
+            }`,
+            variableValues: { filter: { workspaceId, propertyFilters: [{ key, valueType, operator, value }] } },
+        });
+
+        assert.equal(list.errors, undefined);
+        assert.deepEqual(plain(list.data), { noteList: { totalCount: 1, notes: [{ title }] } });
+    }
+});
+
+test('a saved view preserves both comparison filters and uses them when reading its notes', async () => {
+    const workspaceId = await createComparisonNotes();
+    const group = await createViewGroup('Saved lists', workspaceId);
+    const propertyFilters = [
+        { key: due.key, valueType: due.valueType, operator: 'before', value: '2026-03-01' },
+        { key: cost.key, valueType: cost.valueType, operator: 'after', value: '-3.5' },
+    ];
+
+    const created = await graphql({
+        schema,
+        source: `mutation CreateView($groupId: ID!, $input: ViewInput!) {
+            createView(groupId: $groupId, input: $input) { id }
+        }`,
+        variableValues: { groupId: group.id, input: { title: 'Matching notes', propertyFilters } },
+    });
+    assert.equal(created.errors, undefined);
+    const view = created.data?.createView;
+    assert.ok(view && typeof view === 'object' && 'id' in view && typeof view.id === 'string');
+    const result = await graphql({
+        schema,
+        source: `query($id: ID!) {
+            view(id: $id) { propertyFilters { key name valueType operator value } }
+            viewNotes(id: $id) { totalCount notes { title } }
+        }`,
+        variableValues: { id: view.id },
+    });
+
+    assert.equal(result.errors, undefined);
+    assert.deepEqual(plain(result.data), {
+        view: {
+            propertyFilters: [
+                { ...propertyFilters[0], name: due.name },
+                { ...propertyFilters[1], name: cost.name },
+            ],
+        },
+        viewNotes: { totalCount: 1, notes: [{ title: 'Boundary' }] },
+    });
 });
 
 test('a view saved from the note list keeps its extra conditions and appears in its workspace views', async () => {

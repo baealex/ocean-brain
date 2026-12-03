@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { blocksToMarkdown, extractTagIdsFromContentJson, markdownToBlocksJson } from '~/modules/blocknote.js';
 import { createMarkdownIntentWriteService } from './markdown-intent-write.js';
 import { createNoteVersionConflictError } from './write-conflict.js';
 
@@ -10,6 +11,39 @@ const createNote = (input?: { content?: string; updatedAt?: Date }) => ({
     content: input?.content ?? 'Original sentence.',
     layout: 'wide' as const,
     updatedAt: input?.updatedAt ?? new Date('2026-05-28T00:00:00.000Z'),
+});
+
+test('markdown append preserves the hard break in an untouched quote', async () => {
+    const quoteContent = [{ type: 'text', text: 'Quote line one\nQuote line two', styles: {} }];
+    const note = createNote({ content: JSON.stringify([{ type: 'quote', content: quoteContent }]) });
+    let savedContent: string | undefined;
+    const service = createMarkdownIntentWriteService({
+        findNoteById: async () => note,
+        renderMarkdown: blocksToMarkdown,
+        parseMarkdownToContentJson: markdownToBlocksJson,
+        extractTagIds: extractTagIdsFromContentJson,
+        updateNote: async ({ data }) => {
+            savedContent = data.content;
+            return {
+                note: { ...note, content: data.content ?? '', pinned: false, order: 0, createdAt: note.updatedAt },
+                snapshot: { id: '1', createdAt: note.updatedAt.toISOString() },
+            };
+        },
+    });
+
+    const result = await service.appendNoteMarkdown({
+        id: note.id,
+        expectedUpdatedAt: note.updatedAt.toISOString(),
+        intent: 'Add a paragraph after the quote',
+        insertion: 'Appended paragraph.',
+    });
+
+    assert.equal(result.status, 'applied');
+    assert.ok(savedContent);
+    const [quote, appended] = JSON.parse(savedContent);
+    assert.equal(quote.type, 'quote');
+    assert.deepEqual(quote.content, quoteContent);
+    assert.equal(appended.content[0].text, 'Appended paragraph.');
 });
 
 test('applied writes return preservation warnings to the caller', async () => {

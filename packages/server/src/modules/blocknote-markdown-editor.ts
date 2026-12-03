@@ -1,5 +1,6 @@
 import { BlockNoteEditor } from '@blocknote/core';
 import { JSDOM } from 'jsdom';
+import { htmlToMarkdownWithHardBreaks, parseMarkdownWithHardBreaks } from './blocknote-hard-breaks.js';
 
 const restoreGlobalProperty = (key: 'window' | 'document', descriptor: PropertyDescriptor | undefined) => {
     if (descriptor) {
@@ -52,10 +53,16 @@ export class BlockNoteMarkdownEditor {
     }
 
     blocksToMarkdownLossy(blocks: Parameters<(typeof this.editor)['blocksToMarkdownLossy']>[0]): Promise<string> {
-        return this.runWithDom(() => this.editor.blocksToMarkdownLossy(blocks));
+        return this.runWithDom(() =>
+            htmlToMarkdownWithHardBreaks(this.editor.blocksToHTMLLossy(blocks), this.dom.window.document),
+        );
     }
 
     tryParseMarkdownToBlocks(markdown: string) {
-        return this.runWithDom(() => this.editor.tryParseMarkdownToBlocks(markdown));
+        return this.runWithDom(() =>
+            parseMarkdownWithHardBreaks(markdown, this.dom.window.document, (html) =>
+                this.editor.tryParseHTMLToBlocks(html),
+            ),
+        );
     }
 }

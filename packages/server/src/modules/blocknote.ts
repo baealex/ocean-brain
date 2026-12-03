@@ -1,5 +1,6 @@
 import { ensureTagByName } from '~/features/tag/services/organization.js';
 import models from '~/models.js';
+import { INLINE_HARD_BREAK } from './blocknote-hard-breaks.js';
 import { BlockNoteMarkdownEditor } from './blocknote-markdown-editor.js';
 
 interface BlockNote {
@@ -453,8 +454,6 @@ const ANGLE_BRACKET_PLACEHOLDER_PREFIX = '\uE000OBANGLE';
 const ANGLE_BRACKET_PLACEHOLDER_SUFFIX = '\uE001';
 const NUMERIC_TILDE_RANGE_PLACEHOLDER_PREFIX = '\uE000OBTILDE';
 const NUMERIC_TILDE_RANGE_PLACEHOLDER_SUFFIX = '\uE001';
-const HARD_BREAK_PLACEHOLDER_PREFIX = '\uE000OBHARDBREAK';
-const HARD_BREAK_PLACEHOLDER_SUFFIX = '\uE001';
 const MAX_SQLITE_INT_ID = 2_147_483_647;
 
 function isMarkdownAutolinkAngleBracketText(innerText: string) {
@@ -472,7 +471,7 @@ function countLiteralAngleBracketTextTokens(markdown: string) {
         const token = match[0];
         const innerText = match[1] ?? '';
 
-        if (!token || isMarkdownAutolinkAngleBracketText(innerText)) {
+        if (!token || token === INLINE_HARD_BREAK || isMarkdownAutolinkAngleBracketText(innerText)) {
             continue;
         }
 
@@ -583,64 +582,6 @@ function protectMarkdownNumericTildeRanges(markdown: string) {
 
         protectedLines.push(
             `${protectMarkdownLineNumericTildeRanges(lineBody, placeholderToToken, createPlaceholder)}${lineEnding}`,
-        );
-    }
-
-    return {
-        markdown: protectedLines.join(''),
-        placeholderToToken,
-    };
-}
-
-function protectMarkdownLineEndHardBreakMarkers(markdown: string) {
-    const protectedLines: string[] = [];
-    const placeholderToToken = new Map<string, string>();
-    const createPlaceholder = createProtectedTextPlaceholderFactory(
-        markdown,
-        HARD_BREAK_PLACEHOLDER_PREFIX,
-        HARD_BREAK_PLACEHOLDER_SUFFIX,
-    );
-    let activeFence: { marker: '`' | '~'; length: number } | null = null;
-    const lines = markdown.split(/(?<=\n)/);
-
-    for (const [index, line] of lines.entries()) {
-        const { body: lineBody, lineEnding } = splitMarkdownLineEnding(line);
-        const fenceMatch = lineBody.match(MARKDOWN_FENCED_CODE_PATTERN);
-
-        if (activeFence) {
-            protectedLines.push(line);
-
-            if (isClosingFenceLine(lineBody, activeFence)) {
-                activeFence = null;
-            }
-
-            continue;
-        }
-
-        if (fenceMatch?.[1]) {
-            const marker = fenceMatch[1][0] as '`' | '~';
-            activeFence = {
-                marker,
-                length: fenceMatch[1].length,
-            };
-            protectedLines.push(line);
-            continue;
-        }
-
-        if (/^(?: {4,}|\t)/.test(lineBody)) {
-            protectedLines.push(line);
-            continue;
-        }
-
-        const nextLineBody = splitMarkdownLineEnding(lines[index + 1] ?? '').body;
-        protectedLines.push(
-            `${protectMarkdownLineEndHardBreakMarker(
-                lineBody,
-                lineEnding,
-                isMarkdownHardBreakContinuationLine(nextLineBody),
-                placeholderToToken,
-                createPlaceholder,
-            )}${lineEnding}`,
         );
     }
 
@@ -879,7 +820,7 @@ function replaceLiteralAngleBracketTextTokens(
     createPlaceholder: () => string,
 ) {
     return text.replace(MARKDOWN_ANGLE_BRACKET_TOKEN_PATTERN, (match, innerText: string) => {
-        if (isMarkdownAutolinkAngleBracketText(innerText)) {
+        if (match === INLINE_HARD_BREAK || isMarkdownAutolinkAngleBracketText(innerText)) {
             return match;
         }
 
@@ -1013,74 +954,6 @@ function replaceNumericTildeRangeMarkers(
             })
             .join('');
     });
-}
-
-function protectMarkdownLineEndHardBreakMarker(
-    line: string,
-    lineEnding: string,
-    hasContinuationLine: boolean,
-    placeholderToToken: Map<string, string>,
-    createPlaceholder: () => string,
-) {
-    if (!lineEnding || !line.endsWith('\\')) {
-        return line;
-    }
-
-    const placeholder = createPlaceholder();
-    const shouldPreserveAsHardBreak = hasContinuationLine && !hasUnclosedInlineCodeSpanAtLineEnd(line);
-    placeholderToToken.set(placeholder, shouldPreserveAsHardBreak ? '\n' : '\\');
-
-    return `${line.slice(0, -1)}${placeholder}`;
-}
-
-function isMarkdownHardBreakContinuationLine(line: string) {
-    if (!line.trim()) {
-        return false;
-    }
-
-    const trimmedLine = line.trimStart();
-
-    if (trimmedLine.match(MARKDOWN_FENCED_CODE_PATTERN)) {
-        return false;
-    }
-
-    if (/^(?:#{1,6})(?:\s|$)/.test(trimmedLine)) {
-        return false;
-    }
-
-    if (/^>/.test(trimmedLine)) {
-        return false;
-    }
-
-    if (/^(?:[-+*])(?:\s|$)/.test(trimmedLine) || /^\d{1,9}[.)](?:\s|$)/.test(trimmedLine)) {
-        return false;
-    }
-
-    if (/^(?:-{3,}|\*{3,}|_{3,})\s*$/.test(trimmedLine)) {
-        return false;
-    }
-
-    return true;
-}
-
-function hasUnclosedInlineCodeSpanAtLineEnd(line: string) {
-    let cursor = 0;
-    let openDelimiter: string | null = null;
-
-    while (cursor < line.length) {
-        const codeStart = line.indexOf('`', cursor);
-
-        if (codeStart === -1) {
-            break;
-        }
-
-        const delimiterLength = countRepeatedCharacter(line, codeStart, '`');
-        const delimiter = '`'.repeat(delimiterLength);
-        openDelimiter = openDelimiter === delimiter ? null : delimiter;
-        cursor = codeStart + delimiterLength;
-    }
-
-    return openDelimiter !== null;
 }
 
 function decodeNumericCharacterReference(reference: string) {
@@ -1248,16 +1121,6 @@ function restoreProtectedText(text: string, placeholderToToken: Map<string, stri
     let restoredText = text;
 
     for (const [placeholder, token] of placeholderToToken.entries()) {
-        if (placeholder.startsWith(HARD_BREAK_PLACEHOLDER_PREFIX) && token === '\n') {
-            restoredText = restoredText
-                .split(`${placeholder} `)
-                .join(placeholder)
-                .split(`${placeholder}\n `)
-                .join(`${placeholder}\n`)
-                .split(`${placeholder}\r\n `)
-                .join(`${placeholder}\r\n`);
-        }
-
         restoredText = restoredText.replace(
             new RegExp(encodeURIComponent(placeholder), 'gi'),
             encodeURIComponent(token),
@@ -1525,18 +1388,13 @@ export async function markdownToBlocksJson(
     const preprocessedMarkdown = preprocessMarkdownExplicitTags(markdown);
     const preprocessedReferenceMarkdown = preprocessMarkdownExplicitReferences(preprocessedMarkdown.markdown);
     const tildeProtectedMarkdown = protectMarkdownNumericTildeRanges(preprocessedReferenceMarkdown.markdown);
-    const hardBreakProtectedMarkdown = protectMarkdownLineEndHardBreakMarkers(tildeProtectedMarkdown.markdown);
-    const basePlaceholderToToken = new Map([
-        ...tildeProtectedMarkdown.placeholderToToken,
-        ...hardBreakProtectedMarkdown.placeholderToToken,
-    ]);
     const contentJson = await parseMarkdownToContentJson(
         editor,
-        hardBreakProtectedMarkdown.markdown,
+        tildeProtectedMarkdown.markdown,
         deps,
         preprocessedMarkdown.placeholderToTag,
         preprocessedReferenceMarkdown.placeholderToReference,
-        basePlaceholderToToken,
+        tildeProtectedMarkdown.placeholderToToken,
     );
 
     if (extractLiteralAngleBracketTextTokens(preprocessedReferenceMarkdown.markdown).length === 0) {
@@ -1552,8 +1410,11 @@ export async function markdownToBlocksJson(
         return contentJson;
     }
 
-    const protectedMarkdown = protectMarkdownTextAngleBrackets(hardBreakProtectedMarkdown.markdown);
-    const placeholderToToken = new Map([...basePlaceholderToToken, ...protectedMarkdown.placeholderToToken]);
+    const protectedMarkdown = protectMarkdownTextAngleBrackets(tildeProtectedMarkdown.markdown);
+    const placeholderToToken = new Map([
+        ...tildeProtectedMarkdown.placeholderToToken,
+        ...protectedMarkdown.placeholderToToken,
+    ]);
 
     return parseMarkdownToContentJson(
         editor,

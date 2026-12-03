@@ -54,7 +54,12 @@
         "jsdom": "catalog:",
         "mercurius": "catalog:",
         "prisma": "catalog:",
+        "rehype-stringify": "catalog:",
+        "remark-gfm": "catalog:",
+        "remark-parse": "catalog:",
+        "remark-rehype": "catalog:",
         "sqlite-vec": "catalog:",
+        "unified": "catalog:",
         "zod": "^4.6.7"
     },
     "bundleDependencies": [

@@ -34,11 +34,17 @@
         "jsdom": "catalog:",
         "mercurius": "catalog:",
         "prisma": "catalog:",
-        "sqlite-vec": "catalog:"
+        "rehype-stringify": "catalog:",
+        "remark-gfm": "catalog:",
+        "remark-parse": "catalog:",
+        "remark-rehype": "catalog:",
+        "sqlite-vec": "catalog:",
+        "unified": "catalog:"
     },
     "devDependencies": {
         "@biomejs/biome": "2.4.11",
         "@types/jsdom": "^21.1.7",
+        "@types/mdast": "^4.0.4",
         "@types/ws": "^8.18.1",
         "es-module-lexer": "^2.0.0",
         "tsup": "^8.5.1",

@@ -65,6 +65,55 @@ const createView = (sortBy: View['sortBy'], sortOrder: View['sortOrder']): View 
 });
 
 describe('viewsLocalPlugin', () => {
+    it('creates and clears saved note-list conditions while keeping the combined workspace scope', () => {
+        const state = createState(createView('title', 'asc'));
+        const now = Date.now();
+        state.workspaces = ['1', '2'].map((id) => ({
+            id,
+            name: `Workspace ${id}`,
+            archivedAt: null,
+            includedInAll: true,
+            createdAt: new Date(now).toISOString(),
+            updatedAt: new Date(now).toISOString(),
+        }));
+        const recent = String(now);
+        const old = String(now - 40 * 24 * 60 * 60 * 1000);
+        state.notes = [
+            { ...createNote('matching', 'Reef plan', recent, recent), workspaceId: '2', pinned: true },
+            { ...createNote('other-words', 'Forest plan', recent, recent), pinned: true },
+            createNote('unpinned', 'Reef draft', recent, recent),
+            { ...createNote('old', 'Reef archive', old, old), pinned: true },
+        ];
+        const handlers = viewsLocalPlugin.graphHandlers;
+        const save = vi.fn();
+        const create = handlers?.CreateView({
+            state,
+            save,
+            variables: {
+                groupId: 'group-1',
+                input: { allWorkspaces: true, query: 'reef', pinned: true, updatedWithinDays: 14 },
+            },
+        });
+
+        expect(create?.type).toBe('success');
+        const { id } = create?.createView as { id: string };
+        const readNotes = () => {
+            const response = handlers?.FetchViewNotes({ state, save, variables: { id } });
+            return (response?.viewNotes as { notes: Note[] }).notes.map((note) => note.id).sort();
+        };
+        expect(readNotes()).toEqual(['matching']);
+
+        const cleared = { query: '', pinned: false, updatedWithinDays: null };
+        const update = handlers?.UpdateView({ state, save, variables: { id, input: cleared } });
+
+        expect(update?.type).toBe('success');
+        expect(handlers?.FetchView({ state, save, variables: { id } })?.view).toMatchObject({
+            allWorkspaces: true,
+            ...cleared,
+        });
+        expect(readNotes()).toEqual(['matching', 'old', 'other-words', 'unpinned']);
+    });
+
     it('inherits the template title when a new view note has no explicit title', () => {
         const view = { ...createView('updatedAt', 'desc'), defaultTemplateNoteId: 'note-2' };
         const state = createState(view);

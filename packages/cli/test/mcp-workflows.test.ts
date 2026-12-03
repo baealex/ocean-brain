@@ -55,6 +55,10 @@ test('MCP workflows use one HTTP request, preserve backlinks and structured resu
         groupId: '1',
         title: 'Tasks',
         displayType: 'board',
+        allWorkspaces: false,
+        query: 'task',
+        pinned: false,
+        updatedWithinDays: null,
         limit: 5,
         order: 0,
         displayOptions: {

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import * as api from '~/apis/markdown-import.api';
 import { ConfirmProvider } from '~/components/ui';
+import { createMarkdownExport } from '~/modules/note-export';
 import { createTestQueryClient } from '~/test/test-utils';
 import ImportPage from './import';
 
@@ -94,6 +95,48 @@ it('explains removed metadata in readable groups', async () => {
         screen.getByText('Metadata fields you chose to skip, including publishing settings disabled by default.'),
     ).toBeInTheDocument();
     expect(screen.queryByText('discarded-property (1)')).not.toBeInTheDocument();
+});
+
+it('reconnects exported properties by name first and then by unique key', async () => {
+    const option = { id: '1', label: 'In review', value: 'in-review', order: 0 };
+    vi.mocked(api.fetchImportContext).mockResolvedValue({
+        batchSize: 25,
+        definitions: [
+            { key: 'status', name: 'Review stage', valueType: 'text', options: [] },
+            { key: 'project-status', name: 'status', valueType: 'select', options: [option] },
+            { key: 'project-title', name: 'title', valueType: 'text', options: [] },
+        ],
+        titles: [],
+        tags: [],
+    });
+    const dates = { createdAt: '', updatedAt: '' };
+    const markdown = createMarkdownExport(
+        'Body',
+        {
+            id: '1',
+            title: 'Project',
+            properties: [
+                { ...dates, key: 'project-status', name: 'status', valueType: 'select', value: option.value, option },
+                { ...dates, key: 'project-title', name: 'title', valueType: 'text', value: 'Secondary title' },
+            ],
+        },
+        true,
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.upload(screen.getByLabelText('Upload folder'), file('Project.md', markdown));
+    await user.click(await screen.findByRole('button', { name: 'Import 1 note' }));
+
+    await screen.findByText('1 note imported');
+    expect(api.startMarkdownImport).toHaveBeenCalledWith('1', [
+        { source: 'status', mode: 'existing', key: 'project-status' },
+        { source: 'project-title', mode: 'existing', key: 'project-title' },
+    ]);
+    expect(vi.mocked(api.saveImportNotes).mock.calls[0][1][0].properties).toEqual({
+        status: 'In review',
+        'project-title': 'Secondary title',
+    });
 });
 
 it('resets property decisions coherently when the target workspace changes', async () => {

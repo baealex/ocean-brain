@@ -576,8 +576,18 @@ export function useNoteEditorSession({
             title,
             createdAt: note.createdAt,
             updatedAt: serverUpdatedAtRef.current || note.updatedAt,
+            properties: documentProperties,
         }),
-        [note.createdAt, note.updatedAt, note.workspaceId, noteId, serverUpdatedAtRef, title, workspaces],
+        [
+            documentProperties,
+            note.createdAt,
+            note.updatedAt,
+            note.workspaceId,
+            noteId,
+            serverUpdatedAtRef,
+            title,
+            workspaces,
+        ],
     );
 
     const handleCopyMarkdown = useCallback(async () => {

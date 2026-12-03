@@ -37,15 +37,31 @@ describe('note-export-download', () => {
         expect(await result.blob.text()).not.toContain('/assets/images/');
     });
 
-    it('creates a document-only markdown download blob', async () => {
+    it.each([
+        true,
+        false,
+    ])('includes Markdown properties only when metadata is enabled (%s)', async (includeMetadata) => {
+        const imageSyntax = '![Photo](/assets/images/a/photo.png)';
         const result = await createNoteExportBlob({
             format: 'markdown',
             includeAssets: false,
-            includeMetadata: false,
-            metadata,
+            includeMetadata,
+            metadata: {
+                ...metadata,
+                properties: [
+                    {
+                        key: 'photo-description',
+                        name: 'Photo description',
+                        valueType: 'text',
+                        value: imageSyntax,
+                        createdAt: '',
+                        updatedAt: '',
+                    },
+                ],
+            },
             source: {
                 getHtml: () => undefined,
-                getMarkdown: () => 'Hello\n![Photo](/assets/images/a/photo.png)',
+                getMarkdown: () => `Hello\n${imageSyntax}`,
             },
         });
 
@@ -53,8 +69,13 @@ describe('note-export-download', () => {
         if (result.type !== 'success') return;
         expect(result.filename).toBe('export-target.md');
         expect(result.blob.type).toBe('text/markdown;charset=utf-8');
-        expect(await result.blob.text()).toContain('Hello');
-        expect(await result.blob.text()).not.toContain('/assets/images/');
+        const markdown = await result.blob.text();
+        if (includeMetadata) {
+            expect(markdown).toContain(`Photo description: "${imageSyntax}"`);
+            expect(markdown.endsWith('---\n\nHello\n')).toBe(true);
+        } else {
+            expect(markdown).toBe('Hello\n');
+        }
     });
 
     it('keeps document-only markdown downloads portable at ambiguous emphasis boundaries', async () => {
@@ -83,15 +104,27 @@ describe('note-export-download', () => {
     });
 
     it('creates a zip download blob when assets are included', async () => {
+        const propertyImage = '![Property text](/assets/images/a/metadata.png)';
+        const fetchImpl = async (path: RequestInfo | URL) =>
+            new Response(String(path), { headers: { 'Content-Type': 'image/png' } });
         const result = await createNoteExportBlob({
             format: 'markdown',
-            fetchImpl: async () =>
-                new Response('image-bytes', {
-                    headers: { 'Content-Type': 'image/png' },
-                }),
+            fetchImpl,
             includeAssets: true,
-            includeMetadata: false,
-            metadata,
+            includeMetadata: true,
+            metadata: {
+                ...metadata,
+                properties: [
+                    {
+                        key: 'photo-description',
+                        name: 'Photo description',
+                        valueType: 'text',
+                        value: propertyImage,
+                        createdAt: '',
+                        updatedAt: '',
+                    },
+                ],
+            },
             source: {
                 getHtml: () => undefined,
                 getMarkdown: () => '![Photo](/assets/images/a/photo.png)',
@@ -105,8 +138,10 @@ describe('note-export-download', () => {
         const zip = await JSZip.loadAsync(result.blob);
         const markdown = await zip.file('note.md')?.async('string');
 
+        expect(markdown).toContain(`Photo description: "${propertyImage}"`);
         expect(markdown).toContain('./assets/photo.png');
         expect(zip.file('assets/photo.png')).toBeTruthy();
+        expect(zip.file('assets/metadata.png')).toBeNull();
     });
 
     it('returns not-ready for a missing selected format payload', async () => {

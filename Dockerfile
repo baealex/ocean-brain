@@ -116,7 +116,7 @@ EOF
 
 # Keep the current root-user behavior so existing host bind mounts remain writable.
 # The distroless runtime still removes the shell and package manager.
-FROM gcr.io/distroless/nodejs24-debian13:latest@sha256:235cae47d37e0ba4ab70a723ed0bfd4f619c04d16d4226371d5d0c71a52f9211
+FROM gcr.io/distroless/nodejs24-debian13:latest@sha256:51e7a46572a894c9c7be64145d557fc3f9ae167d52b86aa9dcf8daea99d06e55
 
 COPY --from=install /usr/local/lib/node_modules/ocean-brain /usr/local/lib/node_modules/ocean-brain
 COPY --from=install /runtime/data /data

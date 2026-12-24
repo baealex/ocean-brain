@@ -1,10 +1,16 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { act, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { createQueryClientWrapper } from '~/test/test-utils';
 
 import { QueryBoundary } from './QueryBoundary';
+
+const runScheduledTasks = async () => {
+    for (let turn = 0; turn < 5; turn += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+};
 
 describe('QueryBoundary', () => {
     let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
@@ -17,7 +23,7 @@ describe('QueryBoundary', () => {
         consoleErrorSpy.mockRestore();
     });
 
-    it('renders the suspense fallback until the query resolves', async () => {
+    it('replaces the suspense fallback as soon as the query resolves', async () => {
         let resolveQuery: ((value: string) => void) | undefined;
 
         function PendingHarness() {
@@ -43,23 +49,25 @@ describe('QueryBoundary', () => {
 
         expect(screen.getByText('Loading boundary')).toBeInTheDocument();
 
-        await act(async () => {
-            resolveQuery?.('Resolved data');
-        });
+        resolveQuery?.('Resolved data');
+        await runScheduledTasks();
 
-        expect(await screen.findByText('Resolved data')).toBeInTheDocument();
+        expect(screen.getByText('Resolved data')).toBeInTheDocument();
+        expect(screen.queryByText('Loading boundary')).not.toBeInTheDocument();
     });
 
-    it('retries a failed suspense query when the boundary resets', async () => {
+    it('shows each failed attempt until a retry recovers the suspense query', async () => {
         const user = userEvent.setup();
-        let shouldFail = true;
+        let attempts = 0;
 
         function RetriableHarness() {
             const { data } = useSuspenseQuery({
                 queryKey: ['retry-boundary'],
                 queryFn: async () => {
-                    if (shouldFail) {
-                        throw new Error('Boundary failed');
+                    attempts += 1;
+
+                    if (attempts < 3) {
+                        throw new Error(`Attempt ${attempts} failed`);
                     }
 
                     return 'Recovered data';
@@ -87,9 +95,11 @@ describe('QueryBoundary', () => {
             { wrapper: Wrapper },
         );
 
-        expect(await screen.findByText('Boundary failed')).toBeInTheDocument();
+        expect(await screen.findByText('Attempt 1 failed')).toBeInTheDocument();
 
-        shouldFail = false;
+        await user.click(screen.getByRole('button', { name: 'Retry boundary' }));
+
+        expect(await screen.findByText('Attempt 2 failed')).toBeInTheDocument();
 
         await user.click(screen.getByRole('button', { name: 'Retry boundary' }));
 

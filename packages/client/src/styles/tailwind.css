@@ -247,7 +247,7 @@ html.dark {
     --animate-slide-in-from-bottom: slide-in-from-bottom 0.2s ease-out;
     --animate-slide-in-from-left: slide-in-from-left 0.2s ease-out;
     --animate-slide-in-from-right: slide-in-from-right 0.2s ease-out;
-    --animate-shimmer: shimmer 1.5s infinite;
+    --animate-skeleton: shimmer 1.5s infinite, skeleton-in 0.2s ease-out 0.1s backwards;
 }
 
 @keyframes fade-in {
@@ -327,6 +327,12 @@ html.dark {
 
     to {
         transform: translateX(0);
+    }
+}
+
+@keyframes skeleton-in {
+    from {
+        opacity: 0;
     }
 }
 

@@ -120,6 +120,7 @@ test('an external app preserves navigation and applies permission changes', asyn
         await page.screenshot({ path: testInfo.outputPath('integration-overview-wide.png'), fullPage: true });
         await page.setViewportSize({ width: 1280, height: 720 });
         await card.getByRole('switch', { name: 'Show in top bar' }).click();
+        await expect(card.getByRole('switch', { name: 'Show in top bar' })).toBeChecked();
         const settingsUrl = page.url();
         const connectionId = new URL(settingsUrl).pathname.split('/').at(-1);
         expect(connectionId).toBeTruthy();

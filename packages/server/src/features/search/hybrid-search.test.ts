@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { NOTE_SEARCH_TEXT_SCHEMA_VERSION } from '~/features/note/services/search.js';
 import type { Note } from '~/models.js';
+import models from '~/models.js';
 import {
     createHybridNoteSearch,
     getLexicalTermCoverage,
     matchesHybridLexicalQuery,
     rankLexicalCandidates,
+    searchNotesHybrid,
 } from './hybrid-search.js';
 
 const createNote = (id: number): Note =>
@@ -230,30 +233,25 @@ test('keeps the hybrid semantic window focused on the strongest matches', async 
     );
 });
 
-test('keeps every result within the ranked candidate window reachable through pagination', async () => {
-    let requestedCandidateLimit = 0;
-    const search = createHybridNoteSearch({
-        listLexicalCandidates: async (_query, limit) => {
-            requestedCandidateLimit = limit;
-            return fullLexicalMatches(...Array.from({ length: limit }, (_, index) => index + 1));
-        },
-        trySemanticSearch: async () => ({
-            available: false,
-            used: false,
-            matches: [],
-            error: null,
-        }),
-        findNotesByIds: async (ids) => ids.map(createNote),
+test('counts every keyword match and reaches the last one through pagination', async () => {
+    await models.note.createMany({
+        data: Array.from({ length: 95 }, (_, index) => ({
+            title: `Entry ${index + 1}`,
+            content: '[]',
+            searchableText: `entry ${index + 1} weekly review`,
+            searchableTextVersion: NOTE_SEARCH_TEXT_SCHEMA_VERSION,
+        })),
     });
 
-    const result = await search({ query: 'common term', limit: 10, offset: 40, mode: 'lexical' });
-
-    assert.equal(requestedCandidateLimit, 80);
-    assert.equal(result.totalCount, 80);
-    assert.deepEqual(
-        result.notes.map((note) => note.id),
-        [41, 42, 43, 44, 45, 46, 47, 48, 49, 50],
+    const pages = await Promise.all(
+        [0, 50].map((offset) => searchNotesHybrid({ query: 'review', limit: 50, offset, mode: 'lexical' })),
     );
+
+    assert.deepEqual(
+        pages.map((page) => page.totalCount),
+        [95, 95],
+    );
+    assert.equal(new Set(pages.flatMap((page) => page.notes.map((note) => note.id))).size, 95);
 });
 
 test('measures how many search terms a note contains', () => {

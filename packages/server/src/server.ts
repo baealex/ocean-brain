@@ -10,11 +10,12 @@ type ServerFactory = (authConfig: AuthConfig) => FastifyInstance | Promise<Fasti
 
 export type StartServerOptions = {
     serverFactory?: ServerFactory;
+    defaultHost?: string;
 };
 
 export const startServer = async (options: StartServerOptions = {}) => {
     const port = Number(process.env.PORT || 6683);
-    const host = process.env.HOST || '0.0.0.0';
+    const host = process.env.HOST || options.defaultHost || '0.0.0.0';
     const authConfig = resolveAuthConfig(process.env);
 
     logAuthConfig(authConfig);

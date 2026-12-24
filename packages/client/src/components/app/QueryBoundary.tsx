@@ -1,5 +1,5 @@
-import { QueryErrorResetBoundary } from '@tanstack/react-query';
-import { Component, type ReactNode, Suspense } from 'react';
+import { QueryErrorResetBoundary, useQueryClient } from '@tanstack/react-query';
+import { Component, type ReactNode, Suspense, useLayoutEffect, useReducer } from 'react';
 
 import { QueryErrorView } from './RouteFeedback';
 
@@ -12,6 +12,11 @@ interface ResettableErrorBoundaryProps {
 
 interface ResettableErrorBoundaryState {
     error: unknown | null;
+}
+
+interface PendingFallbackProps {
+    children: ReactNode;
+    onQuerySettled: () => void;
 }
 
 interface QueryBoundaryProps {
@@ -60,6 +65,22 @@ class ResettableErrorBoundary extends Component<ResettableErrorBoundaryProps, Re
     }
 }
 
+function PendingFallback({ children, onQuerySettled }: PendingFallbackProps) {
+    const queryCache = useQueryClient().getQueryCache();
+
+    useLayoutEffect(
+        () =>
+            queryCache.subscribe((event) => {
+                if (event.type === 'updated' && (event.action.type === 'success' || event.action.type === 'error')) {
+                    onQuerySettled();
+                }
+            }),
+        [onQuerySettled, queryCache],
+    );
+
+    return children;
+}
+
 export function QueryBoundary({
     children,
     fallback,
@@ -68,6 +89,8 @@ export function QueryBoundary({
     resetKeys,
     renderError,
 }: QueryBoundaryProps) {
+    const [, retryContent] = useReducer((attempt: number) => attempt + 1, 0);
+
     return (
         <QueryErrorResetBoundary>
             {({ reset }) => (
@@ -90,7 +113,9 @@ export function QueryBoundary({
                         )
                     }
                 >
-                    <Suspense fallback={fallback}>{children}</Suspense>
+                    <Suspense fallback={<PendingFallback onQuerySettled={retryContent}>{fallback}</PendingFallback>}>
+                        {children}
+                    </Suspense>
                 </ResettableErrorBoundary>
             )}
         </QueryErrorResetBoundary>

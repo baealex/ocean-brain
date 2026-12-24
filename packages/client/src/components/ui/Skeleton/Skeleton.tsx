@@ -28,8 +28,7 @@ const Skeleton = forwardRef<HTMLDivElement, SkeletonProps>(
                     'from-pastel-lavender-200/30',
                     'via-pastel-yellow-200/20',
                     'to-pastel-lavender-200/30',
-                    'animate-shimmer',
-                    'animate-fade-in',
+                    'animate-skeleton',
                     className,
                 )}
                 style={

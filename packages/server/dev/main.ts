@@ -42,6 +42,7 @@ const createViteContentHandler = (vite: ViteDevServer): ClientContentHandler => 
 
 try {
     await startServer({
+        defaultHost: '127.0.0.1',
         serverFactory: async (authConfig) => {
             const application = createFastifyApplication();
 

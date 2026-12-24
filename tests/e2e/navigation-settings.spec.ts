@@ -17,6 +17,7 @@ test('menu layout persists mixed order and visibility, shares app pins and reset
 
     await page.goto('/setting/integrations');
     await expect(page.getByRole('heading', { name: 'Integrations', exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'MCP', exact: true })).toBeVisible();
     const dimensions = await page.evaluate(() => {
         const main = document.querySelector('main');
         const root = document.querySelector('[aria-label="MCP"]');

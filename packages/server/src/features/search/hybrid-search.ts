@@ -34,11 +34,7 @@ export interface LexicalCandidateMatch {
 }
 
 interface HybridNoteSearchDependencies {
-    listLexicalCandidates: (
-        query: string,
-        limit: number,
-        workspaceId?: WorkspaceIdFilter,
-    ) => Promise<LexicalCandidateMatch[]>;
+    listLexicalCandidates: (query: string, workspaceId?: WorkspaceIdFilter) => Promise<LexicalCandidateMatch[]>;
     trySemanticSearch: (query: string, limit: number, eligibleNoteIds?: number[]) => Promise<SemanticSearchAttempt>;
     listEligibleNoteIds?: (workspaceId: WorkspaceIdFilter) => Promise<number[]>;
     findNotesByIds: (ids: number[], workspaceId?: WorkspaceIdFilter) => Promise<Note[]>;
@@ -70,7 +66,7 @@ export interface HybridNoteSearchResult {
     semanticError: string | null;
 }
 
-const MAX_HYBRID_CANDIDATES = 80;
+const MAX_SEMANTIC_CANDIDATES = 80;
 const MAX_HYBRID_SEMANTIC_CANDIDATES = 30;
 const HYBRID_LEXICAL_MIN_TERM_COVERAGE = 0.5;
 
@@ -172,7 +168,6 @@ export const rankLexicalCandidates = (candidates: LexicalCandidate[], query: str
 
 const listDefaultLexicalCandidates = async (
     query: string,
-    limit: number,
     workspaceId?: WorkspaceIdFilter,
 ): Promise<LexicalCandidateMatch[]> => {
     const where = buildLexicalWhere(query);
@@ -216,12 +211,10 @@ const listDefaultLexicalCandidates = async (
         }))
         .filter((candidate) => matchesHybridLexicalQuery(candidate.searchableText, query));
 
-    return rankLexicalCandidates([...freshCandidates, ...matchingStaleCandidates], query)
-        .slice(0, limit)
-        .map((candidate) => ({
-            noteId: candidate.id,
-            termCoverage: getLexicalTermCoverage(candidate.searchableText, query),
-        }));
+    return rankLexicalCandidates([...freshCandidates, ...matchingStaleCandidates], query).map((candidate) => ({
+        noteId: candidate.id,
+        termCoverage: getLexicalTermCoverage(candidate.searchableText, query),
+    }));
 };
 
 const defaultDependencies: HybridNoteSearchDependencies = {
@@ -264,14 +257,13 @@ export const createHybridNoteSearch = (dependencies: HybridNoteSearchDependencie
             };
         }
 
-        const candidateLimit = MAX_HYBRID_CANDIDATES;
-        const semanticCandidateLimit = mode === 'hybrid' ? MAX_HYBRID_SEMANTIC_CANDIDATES : MAX_HYBRID_CANDIDATES;
+        const semanticCandidateLimit = mode === 'hybrid' ? MAX_HYBRID_SEMANTIC_CANDIDATES : MAX_SEMANTIC_CANDIDATES;
         const [lexicalCandidates, semanticAttempt] = await Promise.all([
             mode === 'semantic'
                 ? Promise.resolve([])
                 : workspaceId === undefined
-                  ? dependencies.listLexicalCandidates(normalizedQuery, candidateLimit)
-                  : dependencies.listLexicalCandidates(normalizedQuery, candidateLimit, workspaceId),
+                  ? dependencies.listLexicalCandidates(normalizedQuery)
+                  : dependencies.listLexicalCandidates(normalizedQuery, workspaceId),
             mode === 'lexical'
                 ? Promise.resolve({
                       available: false,

@@ -29,7 +29,7 @@ const SEARCH_PAGE_LIMIT = 10;
 const SEARCH_DEBOUNCE_MS = 400;
 const SEARCH_RESULT_STALE_TIME_MS = 30_000;
 
-const formatResultCount = (count: number) => (count === 1 ? '1 result' : `${count} results`);
+const formatResultCount = (count: number) => (count === 1 ? '1 result' : `${count.toLocaleString()} results`);
 
 const formatUpdatedAt = (updatedAt: string) => {
     const numericTimestamp = Number(updatedAt);
